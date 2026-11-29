@@ -15,13 +15,16 @@ import json
 import os
 import re
 import sqlite3
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from statistics import mean
+from zipfile import BadZipFile
 from zoneinfo import ZoneInfo
 
 import requests
 from bs4 import BeautifulSoup
 from openpyxl import load_workbook
+from openpyxl.utils.exceptions import InvalidFileException
 
 ROOT = Path(__file__).resolve().parent
 DATABASE = ROOT / "nse_stock_prices.sqlite3"
@@ -111,15 +114,27 @@ def fetch_inflation() -> dict:
 
 def fetch_fbil_yields() -> list[dict]:
     archive = get(FBIL_ARCHIVE_API, params={"authenticated": "false"}).json()
-    dates = sorted({str(row["processRunDate"]) for row in archive if row.get("processRunDate")}, reverse=True)[:2]
-    if len(dates) < 2:
-        raise ValueError("FBIL has fewer than two available daily workbooks.")
+    dates = [date.fromisoformat(str(row["processRunDate"])) for row in archive if row.get("processRunDate")]
+    if not dates:
+        raise ValueError("FBIL returned no available workbook dates.")
+    latest = max(dates)
     observations = []
-    for observed in dates:
-        content = get(FBIL_WORKBOOK_API, params={"date": observed}).content
-        workbook = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+    for offset in range(31):
+        observed = latest - timedelta(days=offset)
+        if observed.weekday() >= 5:
+            continue
+        try:
+            content = get(FBIL_WORKBOOK_API, params={"date": observed.isoformat()}).content
+            workbook = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+        except requests.HTTPError as error:
+            if offset > 0 and error.response is not None and error.response.status_code in {404, 410, 500}:
+                continue
+            raise
+        except (InvalidFileException, BadZipFile, ValueError, OSError):
+            # FBIL may have no workbook for a weekday market holiday.
+            continue
         if "Par Yield" not in workbook.sheetnames:
-            raise ValueError("FBIL workbook is missing its Par Yield sheet.")
+            continue
         value = None
         for row in workbook["Par Yield"].iter_rows(min_row=6, values_only=True):
             try:
@@ -129,12 +144,16 @@ def fetch_fbil_yields() -> list[dict]:
             except (TypeError, ValueError, IndexError):
                 continue
         if value is None:
-            raise ValueError(f"FBIL 10-year par-yield row missing for {observed}.")
+            continue
         observations.append({
-            "indicator": "bond_yield", "reference_period": observed, "publication_date": observed,
+            "indicator": "bond_yield", "reference_period": observed.isoformat(), "publication_date": observed.isoformat(),
             "value": value, "unit": "% FBIL 10-year G-Sec par yield, semi-annual basis",
             "source_name": "FBIL GOI Prices including Par Yield", "source_url": "https://www.fbil.org.in/",
         })
+        if len(observations) == 10:
+            break
+    if len(observations) < 10:
+        raise ValueError(f"FBIL supplied only {len(observations)} usable daily observations; ten are required for the trend.")
     return observations
 
 
@@ -215,17 +234,17 @@ def nifty_factor_decision(
     gdp: float | None,
     pmi: float | None,
     inflation: float | None,
-    yield_previous: float | None,
-    yield_current: float | None,
+    yield_previous_average: float | None,
+    yield_current_average: float | None,
 ) -> dict:
     """Apply the Nifty factor thresholds and decision matrix to parsed readings.
 
-    Missing inputs produce null signals. Strong growth plus high inflation gives
-    a provisional Value pick unless rising yields confirm the rates-up signal. The confirmed
-    matrix is: Up/Up -> Value, Up/Down -> Momentum, Down/Down -> Quality.
+    Yield direction compares the latest five-session mean with the preceding
+    five-session mean. High inflation can support a provisional Value pick when
+    that trend is flat or unavailable. PMI above 50 indicates expansion.
     """
     gdp_signal = None if gdp is None else 1 if gdp >= 6 else -1 if gdp <= 5 else 0
-    pmi_signal = None if pmi is None else 1 if pmi > 55 else -1 if pmi < 50 else 0
+    pmi_signal = None if pmi is None else 1 if pmi > 50 else -1 if pmi < 50 else 0
 
     if gdp_signal is None or pmi_signal is None:
         growth = "Insufficient data"
@@ -239,16 +258,16 @@ def nifty_factor_decision(
     inflation_signal = (
         None if inflation is None else -1 if inflation < 5 else 1 if inflation > 6 else 0
     )
-    if yield_previous is None or yield_current is None:
+    if yield_previous_average is None or yield_current_average is None:
         yield_signal = None
-    elif yield_current < yield_previous:
+    elif yield_current_average < yield_previous_average:
         yield_signal = -1
-    elif yield_current > yield_previous:
+    elif yield_current_average > yield_previous_average:
         yield_signal = 1
     else:
         yield_signal = 0
 
-    provisional_rates = inflation_signal == 1 and yield_signal is None
+    provisional_rates = inflation_signal == 1 and yield_signal in {None, 0}
     if inflation_signal is None:
         rates = "Insufficient data"
     elif provisional_rates:
@@ -267,7 +286,7 @@ def nifty_factor_decision(
         ("Up", "Down"): "Momentum",
         ("Down", "Down"): "Quality",
     }.get((growth, rates), "No confirmed recommendation")
-    provisional_value = growth == "Up" and inflation_signal == 1 and yield_signal != 1
+    provisional_value = growth == "Up" and inflation_signal == 1 and provisional_rates
     if provisional_value:
         factor = "Provisional Value"
 
@@ -298,23 +317,25 @@ def build_snapshot(db: sqlite3.Connection, timestamp: datetime) -> dict:
                            "fresh": age is not None and 0 <= age <= MAX_AGE_DAYS[name]}
     recent_yields = db.execute("""
         SELECT publication_date,value FROM macro_indicator_observations
-        WHERE indicator='bond_yield' ORDER BY publication_date DESC LIMIT 2
+        WHERE indicator='bond_yield' ORDER BY publication_date DESC LIMIT 10
     """).fetchall()
-    two_fresh_yields = len(recent_yields) == 2 and all(
-        0 <= (today - date.fromisoformat(row[0])).days <= MAX_AGE_DAYS["bond_yield"]
-        for row in recent_yields
-    )
+    latest_yield_age = (today - date.fromisoformat(recent_yields[0][0])).days if recent_yields else None
+    fresh_yield_trend = len(recent_yields) == 10 and latest_yield_age is not None and 0 <= latest_yield_age <= MAX_AGE_DAYS["bond_yield"]
     yield_direction = "Insufficient data"
-    if two_fresh_yields:
-        current, previous = float(recent_yields[0][1]), float(recent_yields[1][1])
-        yield_direction = "Rising" if current > previous else "Falling" if current < previous else "Unchanged"
-    freshness["bond_yield"]["fresh"] &= two_fresh_yields
+    previous_yield_average = current_yield_average = None
+    if fresh_yield_trend:
+        current_yield_average = mean(float(row[1]) for row in recent_yields[:5])
+        previous_yield_average = mean(float(row[1]) for row in recent_yields[5:10])
+        yield_direction = (
+            "Sustained Rising" if current_yield_average > previous_yield_average
+            else "Sustained Falling" if current_yield_average < previous_yield_average
+            else "Flat"
+        )
+    freshness["bond_yield"]["fresh"] = fresh_yield_trend
 
     value = lambda name: indicators[name]["value"] if freshness[name]["fresh"] else None
-    yield_previous = float(recent_yields[1][1]) if two_fresh_yields else None
-    yield_current = float(recent_yields[0][1]) if two_fresh_yields else None
     decision = nifty_factor_decision(
-        value("gdp"), value("pmi"), value("inflation"), yield_previous, yield_current
+        value("gdp"), value("pmi"), value("inflation"), previous_yield_average, current_yield_average
     )
     growth = decision["Growth Environment"]
     rates = decision["Interest Rate Environment"]
@@ -329,18 +350,20 @@ def build_snapshot(db: sqlite3.Connection, timestamp: datetime) -> dict:
     if "inflation" in missing:
         reasons.append("RBI inflation expectation is missing or stale.")
     if "bond_yield" in missing:
-        reasons.append("Two fresh FBIL yield observations are required.")
+        reasons.append("Ten fresh FBIL yield observations are required for the 5-day average comparison.")
     if not missing and growth == "Mixed / Neutral":
         reasons.append("GDP and PMI do not agree on a supported growth direction.")
     if not missing and rates == "Mixed / Neutral":
-        reasons.append("Inflation and the 10-year yield direction do not agree.")
+        reasons.append("Inflation and the sustained 10-year yield trend do not agree.")
     if not missing and (growth, rates) == ("Down", "Up"):
         reasons.append("The framework does not define Growth Down + Rates Up.")
     if recommendation == "Provisional Value":
         if yield_direction == "Insufficient data":
-            reasons.append("GDP and PMI indicate growth up and inflation signals rate-hike pressure; yield direction is unavailable, so Value is provisional.")
+            reasons.append("GDP and PMI indicate growth up and inflation signals rate-hike pressure; the 5-day yield trend is unavailable, so Value is provisional.")
+        elif yield_direction == "Flat":
+            reasons.append("GDP and PMI indicate growth up and inflation signals rate-hike pressure; the 5-day yield averages are flat, so Value is provisional.")
         else:
-            reasons.append(f"GDP and PMI indicate growth up and inflation signals rate-hike pressure, but the yield is {yield_direction.lower()}; Value remains provisional.")
+            reasons.append("GDP and PMI indicate growth up and inflation signals rate-hike pressure; no sustained rising yield trend is established, so Value is provisional.")
     if recommendation == "No confirmed recommendation" and not missing and not reasons:
         reasons.append("The signal combination does not select a factor in the decision matrix.")
     if recommendation not in {"No confirmed recommendation", "Provisional Value"}:
@@ -353,6 +376,12 @@ def build_snapshot(db: sqlite3.Connection, timestamp: datetime) -> dict:
         "recommendation": recommendation, "growth_state": growth, "rates_state": rates,
         "decision": decision,
         "yield_direction": yield_direction, "reason": " ".join(reasons),
+        "yield_comparison": {
+            "sessions_per_window": 5,
+            "previous_window_average": previous_yield_average,
+            "latest_window_average": current_yield_average,
+            "observations": len(recent_yields),
+        },
         "freshness": freshness, "indicators": indicators,
     }
     db.execute("""
