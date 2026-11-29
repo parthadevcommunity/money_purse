@@ -2,6 +2,25 @@
 
 This repository contains a momentum scanner for NSE-listed stocks, a local CSV dashboard, and related data utilities.
 
+## Value stock ranking (separate from Momentum)
+
+`value_fundamentals.py` is the filings-first Value calculation path. It stores standardized filings, calculated metric snapshots, Value scores/ranks, and Upstox comparisons in Value-specific tables in `nse_stock_prices.sqlite3`. It does not change Momentum scoring. The standard filing schema is in `data/value_fundamentals_normalized.csv`.
+
+The calculation command is `python3 value_fundamentals.py`. To load normalized filing rows, pass `--import-csv data/value_fundamentals_normalized.csv`. The importer preserves each period and filing date/source URL rather than replacing old filings. It joins each filing published before the scoring date to the latest cached close on or before that date, calculates the ratios, stores a daily snapshot and ranks, and writes the local-only, git-ignored `NSE_Value_Ranking.csv`. Monetary financial inputs must use INR crore; `SHARES` must be actual shares and `TTM_CAPEX` a positive outflow amount. The GitHub Pages [Value page](https://parthadevcommunity.github.io/money_purse/value.html) lists saved Value ranks and aggregate scores without publishing the underlying financial metrics. Refresh those published snapshots with `python3 publish_value_ranks.py`; `publish_ranks.sh` now runs this export automatically. Rank snapshots appear after the Value calculation has saved them to SQLite.
+
+The draft weights total 100. Metrics use sector-relative percentiles; financial companies are excluded pending a separate model. The default minimum coverage is 80%; filings older than 180 days are marked stale and not ranked. Invalid denominators produce missing ratios. `--verify-upstox` compares P/E, P/B, EV/EBITDA, ROE and ROCE with Upstox and stores differences in `value_upstox_checks`; it flags discrepancies and never overwrites filing-derived values. Run this only for the current date because Upstox returns current ratios. The token is read from the ignored local `.env` file and is never stored in SQLite. The isolated filing collection layer records NSE Integrated Filing rows, preserves original documents, inspects XBRL structure, and caches explicitly referenced taxonomy resources. Facts remain in `value_xbrl_fact_staging` with `REVIEW` status; no taxonomy-to-financial mapping or automatic insertion into normalized financial rows is enabled. Momentum, macro calculations, Value formulas, and weights are unchanged. The discovery adapter parses rows exposed in the official public page HTML and deliberately stops when the page returns no server-rendered rows; it does not call undocumented internal endpoints. This limits unattended discovery until NSE exposes those rows through a permitted stable public interface. Weights and thresholds remain provisional.
+
+Collector commands:
+
+```bash
+python3 -m value.filing_discovery --refresh-universe --pilot-limit 20
+python3 -m value.filing_downloader --filing-id <filing-id>
+python3 -m value.xbrl_inspector --filing-id <filing-id>
+python3 -m value.taxonomy_registry --retry-missing
+```
+
+The registry and staging tables are created in the existing SQLite database on demand. Raw filings are retained under `data/raw/nse_filings/`; taxonomy files are retained under `data/taxonomy/`. Download records include response headers when available, original filename, format, size and checksum; resumed downloads validate `Content-Range` and byte counts. Taxonomy retrieval is restricted to an explicit HTTPS host allowlist, verifies cached checksums, follows schema/linkbase references, detects cycles and records unresolved dependencies. Staged facts retain their original QName, entity, context, dimensions, precision, source checksum and extraction time. A filing remains awaiting taxonomy resolution when a referenced resource is missing. The XBRL inspector extracts structure and raw facts but does not decide what accounting concepts mean. Verified taxonomy mapping, financial validation, and normalized-row ingestion remain future work; no NSE production filing has been validated through the full pipeline yet.
+
 ## Requirements
 
 - Python 3.10 or newer
