@@ -44,7 +44,68 @@ FBIL_WORKBOOK_API = "https://www.fbil.org.in/wasdm/gsec/downloadPublished"
 # Verify and add new dates from the MoSPI release note/calendar; never use the
 # time this script downloaded the data as a substitute.
 GDP_RELEASE_DATES = {("2026-27", "Q1"): "2026-08-31"}
-MAX_AGE_DAYS = {"gdp": 150, "pmi": 60, "inflation": 150, "bond_yield": 10}
+DEFAULT_MAX_AGE_DAYS = {"gdp": 150, "pmi": 60, "inflation": 150, "bond_yield": 10}
+DEFAULT_THRESHOLDS = {
+    "gdp_up": 6.0, "gdp_down": 5.0, "pmi_expansion": 50.0, "pmi_strong": 55.0,
+    "inflation_up": 6.0, "inflation_down": 5.0,
+}
+
+
+def _float_setting(name: str, default: float) -> float:
+    value = float(os.getenv(name, default))
+    if not 0 <= value <= 100:
+        raise ValueError(f"{name} must be between 0 and 100.")
+    return value
+
+
+def _positive_int_setting(name: str, default: int) -> int:
+    value = int(os.getenv(name, default))
+    if value <= 0:
+        raise ValueError(f"{name} must be a positive number of days.")
+    return value
+
+
+MAX_AGE_DAYS = {
+    name: _positive_int_setting(f"MACRO_MAX_AGE_{name.upper()}_DAYS", default)
+    for name, default in DEFAULT_MAX_AGE_DAYS.items()
+}
+YIELD_WINDOW_SIZE = 5
+YIELD_HISTORY_LOOKBACK_DAYS = _positive_int_setting("MACRO_YIELD_HISTORY_LOOKBACK_DAYS", 31)
+THRESHOLDS = {
+    "gdp_up": _float_setting("NIFTY_GDP_UP_PCT", DEFAULT_THRESHOLDS["gdp_up"]),
+    "gdp_down": _float_setting("NIFTY_GDP_DOWN_PCT", DEFAULT_THRESHOLDS["gdp_down"]),
+    "pmi_expansion": _float_setting("NIFTY_PMI_EXPANSION", DEFAULT_THRESHOLDS["pmi_expansion"]),
+    "pmi_strong": _float_setting("NIFTY_PMI_STRONG", DEFAULT_THRESHOLDS["pmi_strong"]),
+    "inflation_up": _float_setting("NIFTY_INFLATION_UP_PCT", DEFAULT_THRESHOLDS["inflation_up"]),
+    "inflation_down": _float_setting("NIFTY_INFLATION_DOWN_PCT", DEFAULT_THRESHOLDS["inflation_down"]),
+}
+if THRESHOLDS["gdp_down"] >= THRESHOLDS["gdp_up"]:
+    raise ValueError("GDP down threshold must be below the GDP up threshold.")
+if THRESHOLDS["inflation_down"] >= THRESHOLDS["inflation_up"]:
+    raise ValueError("Inflation easing threshold must be below the rate-pressure threshold.")
+if THRESHOLDS["pmi_strong"] <= THRESHOLDS["pmi_expansion"]:
+    raise ValueError("Strong PMI threshold must be above the expansion threshold.")
+
+
+def observation_date_for(indicator: str, reference_period: str) -> str | None:
+    if indicator in {"pmi", "bond_yield"}:
+        try:
+            return date.fromisoformat(reference_period).isoformat()
+        except ValueError:
+            return None
+    if indicator == "inflation" and re.fullmatch(r"\d{4}-\d{2}", reference_period):
+        year, month = map(int, reference_period.split("-"))
+        next_month = date(year + (month == 12), month % 12 + 1, 1)
+        return (next_month - timedelta(days=1)).isoformat()
+    if indicator == "gdp":
+        match = re.fullmatch(r"(\d{4})-(\d{2}) Q([1-4])", reference_period)
+        if match:
+            fiscal_year, quarter = int(match.group(1)), int(match.group(3))
+            month = {1: 6, 2: 9, 3: 12, 4: 3}[quarter]
+            year = fiscal_year + (1 if quarter == 4 else 0)
+            next_month = date(year + (month == 12), month % 12 + 1, 1)
+            return (next_month - timedelta(days=1)).isoformat()
+    return None
 
 
 def get(url: str, **kwargs) -> requests.Response:
@@ -70,10 +131,12 @@ def fetch_gdp() -> dict:
         raise ValueError(f"GDP {row['year']} {row['quarter']} has no verified publication-date mapping.")
     return {
         "indicator": "gdp", "reference_period": f"{row['year']} {row['quarter']}",
+        "observation_date": observation_date_for("gdp", f"{row['year']} {row['quarter']}"),
         "publication_date": publication_date, "value": float(row["constant_price"]),
         "unit": "% real GDP growth, year over year",
         "source_name": "MoSPI e-Sankhyiki, quarterly GDP growth",
         "source_url": "https://pib.gov.in/PressReleasePage.aspx?PRID=2304949&lang=1&reg=3",
+        "reading_type": "Actual quarterly estimate",
     }
 
 
@@ -107,8 +170,10 @@ def fetch_inflation() -> dict:
     period, value = max(observations)
     return {
         "indicator": "inflation", "reference_period": period, "publication_date": publication_date,
+        "observation_date": observation_date_for("inflation", period),
         "value": value, "unit": "% median household inflation expectation, one year ahead",
         "source_name": "RBI Inflation Expectations Survey of Households (IESH)", "source_url": RBI_IESH_URL,
+        "reading_type": "Household survey estimate",
     }
 
 
@@ -119,7 +184,7 @@ def fetch_fbil_yields() -> list[dict]:
         raise ValueError("FBIL returned no available workbook dates.")
     latest = max(dates)
     observations = []
-    for offset in range(31):
+    for offset in range(YIELD_HISTORY_LOOKBACK_DAYS):
         observed = latest - timedelta(days=offset)
         if observed.weekday() >= 5:
             continue
@@ -147,13 +212,15 @@ def fetch_fbil_yields() -> list[dict]:
             continue
         observations.append({
             "indicator": "bond_yield", "reference_period": observed.isoformat(), "publication_date": observed.isoformat(),
+            "observation_date": observed.isoformat(),
             "value": value, "unit": "% FBIL 10-year G-Sec par yield, semi-annual basis",
             "source_name": "FBIL GOI Prices including Par Yield", "source_url": "https://www.fbil.org.in/",
+            "reading_type": "Market observation",
         })
-        if len(observations) == 10:
+        if len(observations) == 2 * YIELD_WINDOW_SIZE:
             break
-    if len(observations) < 10:
-        raise ValueError(f"FBIL supplied only {len(observations)} usable daily observations; ten are required for the trend.")
+    if len(observations) < 2 * YIELD_WINDOW_SIZE:
+        raise ValueError(f"FBIL supplied only {len(observations)} usable daily observations; {2 * YIELD_WINDOW_SIZE} are required for the trend.")
     return observations
 
 
@@ -166,25 +233,32 @@ def fetch_authorized_pmi_csv() -> dict | None:
         rows = list(csv.DictReader(stream))
     if not rows:
         return None
-    if not {str(key).lower().strip() for key in rows[0]}.issuperset({"date", "value"}):
-        raise ValueError("PMI CSV must contain date,value columns.")
+    required = {"observation_date", "publication_date", "release_type", "value"}
+    if not {str(key).lower().strip() for key in rows[0]}.issuperset(required):
+        raise ValueError("PMI CSV must contain observation_date,publication_date,release_type,value columns.")
     valid = []
     for row in rows:
         normalized = {str(key).lower().strip(): value for key, value in row.items()}
         try:
-            published = date.fromisoformat(normalized["date"].strip())
+            observed = date.fromisoformat(normalized["observation_date"].strip())
+            published = date.fromisoformat(normalized["publication_date"].strip())
             value = float(normalized["value"])
         except (ValueError, TypeError, KeyError):
             continue
-        valid.append((published, value))
+        release_type = normalized["release_type"].strip().title()
+        if release_type not in {"Flash", "Final"}:
+            continue
+        valid.append((published, observed, value, release_type))
     if not valid:
         return None
-    published, value = max(valid)
+    published, observed, value, release_type = max(valid)
     return {
-        "indicator": "pmi", "reference_period": published.strftime("%Y-%m"),
+        "indicator": "pmi", "reference_period": observed.isoformat(),
+        "observation_date": observed.isoformat(),
         "publication_date": published.isoformat(), "value": value,
         "unit": "headline manufacturing PMI", "source_name": "User-supplied S&P Global PMI release",
         "source_url": "https://www.pmi.spglobal.com/Public/Release/PressReleases",
+        "reading_type": f"{release_type} PMI survey reading",
     }
 
 
@@ -192,6 +266,7 @@ def ensure_schema(db: sqlite3.Connection) -> None:
     db.executescript("""
         CREATE TABLE IF NOT EXISTS macro_indicator_observations (
             indicator TEXT NOT NULL, reference_period TEXT NOT NULL, publication_date TEXT NOT NULL,
+            observation_date TEXT, reading_type TEXT NOT NULL DEFAULT 'Observed',
             value REAL NOT NULL, unit TEXT NOT NULL, source_name TEXT NOT NULL, source_url TEXT,
             fetched_at TEXT NOT NULL, PRIMARY KEY(indicator,reference_period,source_name)
         );
@@ -207,27 +282,131 @@ def ensure_schema(db: sqlite3.Connection) -> None:
             indicator TEXT NOT NULL, status TEXT NOT NULL, detail TEXT
         );
     """)
+    columns = {row[1] for row in db.execute("PRAGMA table_info(macro_indicator_observations)")}
+    if "observation_date" not in columns:
+        db.execute("ALTER TABLE macro_indicator_observations ADD COLUMN observation_date TEXT")
+    if "reading_type" not in columns:
+        db.execute("ALTER TABLE macro_indicator_observations ADD COLUMN reading_type TEXT NOT NULL DEFAULT 'Observed'")
+    # Backfill metadata for observations written before these columns existed.
+    # These feeds provide actual readings/survey results, not forecasts.
+    legacy_types = {
+        "gdp": "Actual quarterly estimate",
+        "inflation": "Household survey estimate",
+        "bond_yield": "Market observation",
+    }
+    for indicator, reading_type in legacy_types.items():
+        db.execute("""
+            UPDATE macro_indicator_observations SET reading_type=?
+            WHERE indicator=? AND reading_type='Observed'
+        """, (reading_type, indicator))
+    missing_dates = db.execute("""
+        SELECT indicator,reference_period FROM macro_indicator_observations
+        WHERE observation_date IS NULL
+    """).fetchall()
+    for indicator, reference_period in missing_dates:
+        observed = observation_date_for(indicator, reference_period)
+        if observed:
+            db.execute("""
+                UPDATE macro_indicator_observations SET observation_date=?
+                WHERE indicator=? AND reference_period=? AND observation_date IS NULL
+            """, (observed, indicator, reference_period))
 
 
 def store_observation(db: sqlite3.Connection, item: dict, fetched_at: str) -> None:
     db.execute("""
         INSERT INTO macro_indicator_observations
-            (indicator,reference_period,publication_date,value,unit,source_name,source_url,fetched_at)
-        VALUES (:indicator,:reference_period,:publication_date,:value,:unit,:source_name,:source_url,:fetched_at)
+            (indicator,reference_period,publication_date,observation_date,reading_type,value,unit,source_name,source_url,fetched_at)
+        VALUES (:indicator,:reference_period,:publication_date,:observation_date,:reading_type,:value,:unit,:source_name,:source_url,:fetched_at)
         ON CONFLICT(indicator,reference_period,source_name) DO UPDATE SET
-            publication_date=excluded.publication_date,value=excluded.value,unit=excluded.unit,
+            publication_date=excluded.publication_date,observation_date=excluded.observation_date,
+            reading_type=excluded.reading_type,value=excluded.value,unit=excluded.unit,
             source_url=excluded.source_url,fetched_at=excluded.fetched_at
-    """, {**item, "fetched_at": fetched_at})
+    """, {"reading_type": "Observed", **item, "fetched_at": fetched_at})
 
 
 def get_latest(db: sqlite3.Connection, indicator: str) -> dict | None:
     row = db.execute("""
-        SELECT indicator,reference_period,publication_date,value,unit,source_name,source_url
+        SELECT indicator,reference_period,observation_date,publication_date,value,unit,source_name,source_url,reading_type
         FROM macro_indicator_observations WHERE indicator=?
         ORDER BY publication_date DESC,reference_period DESC LIMIT 1
     """, (indicator,)).fetchone()
-    keys = ("indicator", "reference_period", "publication_date", "value", "unit", "source_name", "source_url")
+    keys = ("indicator", "reference_period", "observation_date", "publication_date", "value", "unit", "source_name", "source_url", "reading_type")
     return dict(zip(keys, row)) if row else None
+
+
+def is_fresh(publication_date: str | None, today: date, max_age_days: int) -> tuple[bool, int | None]:
+    if not publication_date:
+        return False, None
+    try:
+        age_days = (today - date.fromisoformat(publication_date)).days
+    except ValueError:
+        return False, None
+    return 0 <= age_days <= max_age_days, age_days
+
+
+def classify_growth(gdp: float | None, pmi: float | None) -> dict:
+    gdp_signal = None if gdp is None else 1 if gdp >= THRESHOLDS["gdp_up"] else -1 if gdp <= THRESHOLDS["gdp_down"] else 0
+    pmi_signal = None if pmi is None else 1 if pmi > THRESHOLDS["pmi_expansion"] else -1 if pmi < THRESHOLDS["pmi_expansion"] else 0
+    if pmi is None:
+        pmi_interpretation = "Unavailable"
+    elif pmi > THRESHOLDS["pmi_strong"]:
+        pmi_interpretation = "Strong expansion"
+    elif pmi > THRESHOLDS["pmi_expansion"]:
+        pmi_interpretation = "Expansion"
+    elif pmi < THRESHOLDS["pmi_expansion"]:
+        pmi_interpretation = "Slowdown"
+    else:
+        pmi_interpretation = "Neutral"
+
+    if gdp_signal is None or pmi_signal is None:
+        growth = "Insufficient Data"
+    elif gdp_signal == 1 and pmi_signal == 1:
+        growth = "Up"
+    elif gdp_signal == -1 and pmi_signal == -1:
+        growth = "Down"
+    else:
+        growth = "Mixed / Neutral"
+    return {"GDP Signal": gdp_signal, "PMI Signal": pmi_signal,
+            "PMI Interpretation": pmi_interpretation, "Growth Environment": growth}
+
+
+def classify_inflation(inflation: float | None) -> int | None:
+    if inflation is None:
+        return None
+    if inflation > THRESHOLDS["inflation_up"]:
+        return 1
+    if inflation < THRESHOLDS["inflation_down"]:
+        return -1
+    return 0
+
+
+def classify_yield_trend(previous_average: float | None, latest_average: float | None) -> int | None:
+    if previous_average is None or latest_average is None:
+        return None
+    return 1 if latest_average > previous_average else -1 if latest_average < previous_average else 0
+
+
+def classify_rates(inflation_signal: int | None, yield_signal: int | None) -> str:
+    if inflation_signal is None:
+        return "Insufficient Data"
+    if inflation_signal == 1 and yield_signal is None:
+        return "Provisionally Up"
+    if yield_signal is None:
+        return "Insufficient Data"
+    if inflation_signal == 1 and yield_signal == 1:
+        return "Up"
+    if inflation_signal == -1 and yield_signal == -1:
+        return "Down"
+    return "Mixed / Neutral"
+
+
+def factor_from_matrix(growth: str, rates: str) -> str:
+    matrix = {
+        ("Up", "Up"): "Value",
+        ("Up", "Down"): "Momentum",
+        ("Down", "Down"): "Quality",
+    }
+    return matrix.get((growth, rates), "No confirmed recommendation")
 
 
 def nifty_factor_decision(
@@ -237,74 +416,81 @@ def nifty_factor_decision(
     yield_previous_average: float | None,
     yield_current_average: float | None,
 ) -> dict:
-    """Apply the Nifty factor thresholds and decision matrix to parsed readings.
+    """Apply configured thresholds, sustained-yield classification, and factor rules."""
+    growth = classify_growth(gdp, pmi)
+    inflation_signal = classify_inflation(inflation)
+    yield_signal = classify_yield_trend(yield_previous_average, yield_current_average)
+    rates = classify_rates(inflation_signal, yield_signal)
+    matrix_rates = "Up" if rates == "Provisionally Up" else rates
+    factor = factor_from_matrix(growth["Growth Environment"], matrix_rates)
 
-    Yield direction compares the latest five-session mean with the preceding
-    five-session mean. High inflation can support a provisional Value pick when
-    that trend is flat or unavailable. PMI above 50 indicates expansion.
-    """
-    gdp_signal = None if gdp is None else 1 if gdp >= 6 else -1 if gdp <= 5 else 0
-    pmi_signal = None if pmi is None else 1 if pmi > 50 else -1 if pmi < 50 else 0
-
-    if gdp_signal is None or pmi_signal is None:
-        growth = "Insufficient data"
-    elif gdp_signal == 1 and pmi_signal == 1:
-        growth = "Up"
-    elif gdp_signal == -1 and pmi_signal == -1:
-        growth = "Down"
-    else:
-        growth = "Mixed / Neutral"
-
-    inflation_signal = (
-        None if inflation is None else -1 if inflation < 5 else 1 if inflation > 6 else 0
+    # Specific framework override: high inflation plus Growth Up remains a
+    # provisional Value pick unless yields are confirmed sustainably falling.
+    provisional_value = (
+        growth["Growth Environment"] == "Up"
+        and inflation_signal == 1
+        and yield_signal != -1
     )
-    if yield_previous_average is None or yield_current_average is None:
-        yield_signal = None
-    elif yield_current_average < yield_previous_average:
-        yield_signal = -1
-    elif yield_current_average > yield_previous_average:
-        yield_signal = 1
-    else:
-        yield_signal = 0
-
-    provisional_rates = inflation_signal == 1 and yield_signal in {None, 0}
-    if inflation_signal is None:
-        rates = "Insufficient data"
-    elif provisional_rates:
-        rates = "Up"
-    elif yield_signal is None:
-        rates = "Insufficient data"
-    elif inflation_signal == -1 and yield_signal == -1:
-        rates = "Down"
-    elif inflation_signal == 1 and yield_signal == 1:
-        rates = "Up"
-    else:
-        rates = "Mixed / Neutral"
-
-    factor = {
-        ("Up", "Up"): "Value",
-        ("Up", "Down"): "Momentum",
-        ("Down", "Down"): "Quality",
-    }.get((growth, rates), "No confirmed recommendation")
-    provisional_value = growth == "Up" and inflation_signal == 1 and provisional_rates
     if provisional_value:
         factor = "Provisional Value"
 
+    rate_confirmation = (
+        "Provisional" if rates == "Provisionally Up"
+        else "Confirmed" if rates in {"Up", "Down"}
+        else "Conflicting" if inflation_signal is not None and yield_signal is not None and inflation_signal != yield_signal
+        else "Unconfirmed"
+    )
     return {
-        "GDP Signal": gdp_signal,
-        "PMI Signal": pmi_signal,
+        **growth,
         "Inflation Signal": inflation_signal,
         "Bond Yield Signal": yield_signal,
-        "Growth Environment": growth,
         "Interest Rate Environment": rates,
-        "Rate Confirmation": (
-            "Confirmed" if rates in {"Up", "Down"} and yield_signal is not None
-            else "Provisional" if provisional_rates
-            else "Conflicting" if inflation_signal == 1 and yield_signal in {-1, 0}
-            else "Unconfirmed"
-        ),
+        "Rate Confirmation": rate_confirmation,
         "Primary Factor": factor,
     }
+
+
+PERFORMANCE_CHARACTER = {
+    "Momentum": "Best for bull runs.",
+    "Value": "Shines in recoveries.",
+    "Quality": "Steadies portfolios in down or uncertain phases.",
+}
+DISCLAIMER = "This tool is for educational and informational purposes only. Please conduct your own research before making any investment decisions."
+
+
+def confidence_for(recommendation: str, freshness: dict, decision: dict) -> dict:
+    if recommendation == "Provisional Value":
+        return {"level": "Moderate", "explanation": "Growth and inflation support Value, but the framework's provisional override prevents a fully confirmed pick."}
+    if recommendation in PERFORMANCE_CHARACTER and all(item["fresh"] for item in freshness.values()) and decision["Rate Confirmation"] == "Confirmed":
+        return {"level": "High", "explanation": "All required readings are fresh and the growth, inflation, and yield signals satisfy the decision rules."}
+    return {"level": "Low", "explanation": "Signals are mixed, insufficient, or missing/stale, so no factor is confirmed."}
+
+
+def macro_explanations(indicators: dict, freshness: dict, decision: dict, yield_direction: str,
+                       yield_comparison: dict) -> dict:
+    explanations = {}
+    for name, label in (("gdp", "GDP"), ("pmi", "PMI"), ("inflation", "Inflation expectation"), ("bond_yield", "10-year yield")):
+        item = indicators.get(name)
+        if item is None:
+            explanations[name] = f"{label}: unavailable; excluded from signals."
+            continue
+        if not freshness[name]["fresh"]:
+            explanations[name] = f"{label}: {item['value']} from {item.get('reference_period')}; stale and excluded from signals."
+            continue
+        value = float(item["value"])
+        if name == "gdp":
+            interp = f"positive at or above {THRESHOLDS['gdp_up']:g}%" if decision["GDP Signal"] == 1 else f"negative at or below {THRESHOLDS['gdp_down']:g}%" if decision["GDP Signal"] == -1 else "in the neutral range"
+            explanations[name] = f"GDP {value:.2f}% ({item.get('reference_period')}) is {interp}."
+        elif name == "pmi":
+            explanations[name] = f"PMI {value:.1f} ({item.get('reference_period')}) indicates {decision['PMI Interpretation'].lower()}; >{THRESHOLDS['pmi_strong']:g} is strong expansion."
+        elif name == "inflation":
+            interp = "rate pressure" if decision["Inflation Signal"] == 1 else "easing pressure" if decision["Inflation Signal"] == -1 else "neutral pressure"
+            explanations[name] = f"One-year household inflation expectation {value:.2f}% ({item.get('reference_period')}) signals {interp}."
+        else:
+            prev_avg, latest_avg = yield_comparison.get("previous_window_average"), yield_comparison.get("latest_window_average")
+            trend = f"5-session averages {prev_avg:.3f}% → {latest_avg:.3f}% ({yield_direction.lower()})" if prev_avg is not None and latest_avg is not None else yield_direction
+            explanations[name] = f"Latest 10-year par yield is {value:.3f}%; {trend}."
+    return explanations
 
 
 def build_snapshot(db: sqlite3.Connection, timestamp: datetime) -> dict:
@@ -312,76 +498,87 @@ def build_snapshot(db: sqlite3.Connection, timestamp: datetime) -> dict:
     indicators = {name: get_latest(db, name) for name in ("gdp", "pmi", "inflation", "bond_yield")}
     freshness = {}
     for name, item in indicators.items():
-        age = (today - date.fromisoformat(item["publication_date"])).days if item else None
+        is_recent, age = is_fresh(item["publication_date"] if item else None, today, MAX_AGE_DAYS[name])
         freshness[name] = {"age_days": age, "max_age_days": MAX_AGE_DAYS[name],
-                           "fresh": age is not None and 0 <= age <= MAX_AGE_DAYS[name]}
+                           "fresh": is_recent, "status": "Fresh" if is_recent else "Missing / stale"}
+
+    count = 2 * YIELD_WINDOW_SIZE
     recent_yields = db.execute("""
-        SELECT publication_date,value FROM macro_indicator_observations
-        WHERE indicator='bond_yield' ORDER BY publication_date DESC LIMIT 10
-    """).fetchall()
-    latest_yield_age = (today - date.fromisoformat(recent_yields[0][0])).days if recent_yields else None
-    fresh_yield_trend = len(recent_yields) == 10 and latest_yield_age is not None and 0 <= latest_yield_age <= MAX_AGE_DAYS["bond_yield"]
-    yield_direction = "Insufficient data"
+        SELECT publication_date,observation_date,value,unit,source_name
+        FROM macro_indicator_observations WHERE indicator='bond_yield'
+        ORDER BY publication_date DESC LIMIT ?
+    """, (count,)).fetchall()
+    latest_yield_age = freshness["bond_yield"]["age_days"]
+    unique_dates = len({row[0] for row in recent_yields}) == count
+    same_series = len({(row[3], row[4]) for row in recent_yields}) == 1 if recent_yields else False
+    fresh_yield_trend = (
+        len(recent_yields) == count and unique_dates and same_series
+        and freshness["bond_yield"]["fresh"]
+    )
+    freshness["bond_yield"]["fresh"] = fresh_yield_trend
+    freshness["bond_yield"]["status"] = "Fresh" if fresh_yield_trend else "Missing / stale"
+
+    yield_direction = "Insufficient Data"
     previous_yield_average = current_yield_average = None
     if fresh_yield_trend:
-        current_yield_average = mean(float(row[1]) for row in recent_yields[:5])
-        previous_yield_average = mean(float(row[1]) for row in recent_yields[5:10])
-        yield_direction = (
-            "Sustained Rising" if current_yield_average > previous_yield_average
-            else "Sustained Falling" if current_yield_average < previous_yield_average
-            else "Flat"
-        )
-    freshness["bond_yield"]["fresh"] = fresh_yield_trend
+        current_yield_average = mean(float(row[2]) for row in recent_yields[:YIELD_WINDOW_SIZE])
+        previous_yield_average = mean(float(row[2]) for row in recent_yields[YIELD_WINDOW_SIZE:count])
+        trend_signal = classify_yield_trend(previous_yield_average, current_yield_average)
+        yield_direction = "Sustained Rising" if trend_signal == 1 else "Sustained Falling" if trend_signal == -1 else "Flat"
 
-    value = lambda name: indicators[name]["value"] if freshness[name]["fresh"] else None
+    usable = lambda name: indicators[name]["value"] if freshness[name]["fresh"] else None
     decision = nifty_factor_decision(
-        value("gdp"), value("pmi"), value("inflation"), previous_yield_average, current_yield_average
+        usable("gdp"), usable("pmi"), usable("inflation"), previous_yield_average, current_yield_average
     )
     growth = decision["Growth Environment"]
     rates = decision["Interest Rate Environment"]
     recommendation = decision["Primary Factor"]
 
+    for name, item in indicators.items():
+        if item:
+            item["observation_period"] = item["reference_period"]
+            item["observation_date"] = item.get("observation_date") or observation_date_for(name, item["reference_period"])
+            item["source"] = item["source_name"]
+
+    yield_comparison = {
+        "sessions_per_window": YIELD_WINDOW_SIZE,
+        "previous_window_average": previous_yield_average,
+        "latest_window_average": current_yield_average,
+        "observations": len(recent_yields),
+        "series": "FBIL 10-year G-Sec par yield, semi-annual basis",
+    }
     reasons = []
     missing = [name for name, fresh in freshness.items() if not fresh["fresh"]]
     if "pmi" in missing:
-        reasons.append("No fresh authorized PMI CSV; PMI data is not scraped or republished.")
+        reasons.append("No fresh licensed PMI CSV; PMI data is not scraped or republished.")
     if "gdp" in missing:
         reasons.append("GDP is missing, stale, or has no verified publication date.")
     if "inflation" in missing:
-        reasons.append("RBI inflation expectation is missing or stale.")
+        reasons.append("RBI one-year household inflation expectation is missing or stale.")
     if "bond_yield" in missing:
-        reasons.append("Ten fresh FBIL yield observations are required for the 5-day average comparison.")
+        reasons.append(f"{count} fresh FBIL observations from the same series are required for the two five-session averages.")
     if not missing and growth == "Mixed / Neutral":
         reasons.append("GDP and PMI do not agree on a supported growth direction.")
     if not missing and rates == "Mixed / Neutral":
-        reasons.append("Inflation and the sustained 10-year yield trend do not agree.")
-    if not missing and (growth, rates) == ("Down", "Up"):
-        reasons.append("The framework does not define Growth Down + Rates Up.")
+        reasons.append("Inflation and the sustained 10-year yield trend conflict or include a neutral signal.")
     if recommendation == "Provisional Value":
-        if yield_direction == "Insufficient data":
-            reasons.append("GDP and PMI indicate growth up and inflation signals rate-hike pressure; the 5-day yield trend is unavailable, so Value is provisional.")
-        elif yield_direction == "Flat":
-            reasons.append("GDP and PMI indicate growth up and inflation signals rate-hike pressure; the 5-day yield averages are flat, so Value is provisional.")
-        else:
-            reasons.append("GDP and PMI indicate growth up and inflation signals rate-hike pressure; no sustained rising yield trend is established, so Value is provisional.")
-    if recommendation == "No confirmed recommendation" and not missing and not reasons:
+        reasons.append("Growth is Up and inflation pressure is positive; the specified override keeps Value provisional because yields are not confirmed as sustainably falling.")
+    if recommendation == "No confirmed recommendation" and not reasons:
         reasons.append("The signal combination does not select a factor in the decision matrix.")
-    if recommendation not in {"No confirmed recommendation", "Provisional Value"}:
+    if recommendation in PERFORMANCE_CHARACTER:
         reasons.append(f"{growth} growth and {rates} rates map to {recommendation}.")
-    if not reasons:
-        reasons.append("The available signals do not produce a defined factor.")
 
+    confidence = confidence_for(recommendation, freshness, decision)
+    explanations = macro_explanations(indicators, freshness, decision, yield_direction, yield_comparison)
     snapshot = {
         "updated_at": timestamp.astimezone(INDIA_TZ).isoformat(timespec="seconds"),
         "recommendation": recommendation, "growth_state": growth, "rates_state": rates,
-        "decision": decision,
+        "decision": decision, "confidence": confidence,
+        "performance_character": PERFORMANCE_CHARACTER.get(recommendation),
+        "macro_explanation": explanations, "disclaimer": DISCLAIMER,
+        "thresholds": THRESHOLDS, "freshness_limits_days": MAX_AGE_DAYS,
         "yield_direction": yield_direction, "reason": " ".join(reasons),
-        "yield_comparison": {
-            "sessions_per_window": 5,
-            "previous_window_average": previous_yield_average,
-            "latest_window_average": current_yield_average,
-            "observations": len(recent_yields),
-        },
+        "yield_comparison": yield_comparison,
         "freshness": freshness, "indicators": indicators,
     }
     db.execute("""

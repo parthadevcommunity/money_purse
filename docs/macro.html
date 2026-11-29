@@ -18,65 +18,105 @@
     <div class="reason" id="reason"></div>
     <div class="meta" id="regime"></div>
     <div class="meta" id="signals"></div>
+    <h2>Performance character</h2><div id="performance"></div>
+    <h2>Confidence</h2><div id="confidence" class="reason"></div>
   </section>
   <section class="panel">
     <h2>Enter the latest India manufacturing PMI</h2>
-    <div class="reason">Enter the release date and headline PMI value. PMI above 50 counts as expansion. Yield direction compares the latest five-session average with the preceding five-session average. This preview runs in your browser. Download the one-row CSV to replace <code>data/macro/pmi.csv</code> before the next database refresh.</div>
+    <div class="reason">Enter the survey observation date, publication date, release type and headline PMI value. PMI above 50 counts as expansion; above 55 is strong expansion. Yield direction compares two five-session averages. This preview runs in your browser. Download the one-row CSV to replace <code>data/macro/pmi.csv</code> before the next database refresh.</div>
     <form id="pmi-form">
       <div class="fields">
-        <label>Publication date<input id="pmi-date" type="date" required></label>
+        <label>PMI observation date<input id="pmi-observation-date" type="date" required></label>
+        <label>Publication date<input id="pmi-publication-date" type="date" required></label>
+        <label>Release type<select id="pmi-release-type"><option>Flash</option><option>Final</option></select></label>
         <label>Manufacturing PMI value<input id="pmi-value" type="number" min="0" max="100" step="0.1" required></label>
       </div>
     <div class="actions"><button type="submit">Apply to preview</button><button type="button" id="download-pmi">Download pmi.csv</button><a href="https://www.pmi.spglobal.com/Public/Release/PressReleases" target="_blank" rel="noopener">Open S&P Global releases (get latest report)</a></div>
     </form>
     <p class="foot">GitHub Pages cannot write to the database. After downloading the CSV, replace the local file, run <code>python3 macro_factor_data.py</code>, and publish the refreshed snapshot.</p>
   </section>
+  <section class="panel"><h2>Macro explanation</h2><ul id="explanations"></ul></section>
   <section class="panel"><div class="grid" id="values"></div></section>
   <p class="foot" id="updated"></p>
-  <p class="foot">Categorical framework display, not investment advice. PMI is read only from an authorized CSV. <a href="index.html">Open stock momentum ranks</a>.</p>
+  <p class="foot" id="disclaimer"></p>
+  <p class="foot"><a href="index.html">Open stock momentum ranks</a>.</p>
 </main>
 <script>
 const labels={gdp:'Real GDP growth',pmi:'Manufacturing PMI',inflation:'One-year inflation expectation',bond_yield:'10-year FBIL par yield'};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let snapshot=null;
-function renderValues(pmiOverride=null){document.querySelector('#values').innerHTML=Object.entries(labels).map(([key,label])=>{const item=key==='pmi'&&pmiOverride?{...snapshot.indicators.pmi,...pmiOverride}:snapshot.indicators[key],fresh=key==='pmi'&&pmiOverride?pmiOverride.fresh:snapshot.freshness[key]?.fresh;const value=item?`${Number(item.value).toFixed(key==='pmi'?1:2)}${key==='pmi'?'':'%'}`:'—';const source=item?.source_name||'';return `<article class="item"><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div><div class="source">Published: ${esc(item?.publication_date||'No observation')} · ${esc(item?.reference_period||'')}${source?` · ${esc(source)}`:''}</div><div class="status ${fresh?'fresh':'stale'}">${fresh?'Fresh':'Missing / stale'}${item?.publication_date&&key==='pmi'&&pmiOverride?' · manual preview':''}</div></article>`}).join('')}
-function renderDecision(decision,reason){
-  document.querySelector('#recommendation').textContent=decision['Primary Factor'];
+function renderValues(pmiOverride=null){
+  document.querySelector('#values').innerHTML=Object.entries(labels).map(([key,label])=>{
+    const item=key==='pmi'&&pmiOverride?{...snapshot.indicators.pmi,...pmiOverride}:snapshot.indicators[key];
+    const fresh=key==='pmi'&&pmiOverride?pmiOverride.fresh:snapshot.freshness[key]?.fresh;
+    const value=item?`${Number(item.value).toFixed(key==='pmi'?1:2)}${key==='pmi'?'':'%'}`:'—';
+    const status=fresh?'Fresh':'Missing / stale';
+    const source=item?.source_url?` · <a href="${esc(item.source_url)}" target="_blank" rel="noopener">${esc(item.source_name||'Source')}</a>`:'';
+    const observed=item?.observation_date||item?.observation_period||item?.reference_period||'No observation';
+    return `<article class="item"><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div><div class="source">Observed: ${esc(observed)} · Published: ${esc(item?.publication_date||'Not available')} · ${esc(item?.reading_type||'')}</div><div class="source">${source}</div><div class="status ${fresh?'fresh':'stale'}">${status}${freshnessAge(key,pmiOverride)}</div></article>`;
+  }).join('');
+}
+function freshnessAge(key,pmiOverride){const age=key==='pmi'&&pmiOverride?pmiOverride.age_days:snapshot.freshness[key]?.age_days;return age===null||age===undefined?'':` · ${age} days old`}
+function renderDecision(decision,reason,confidence=snapshot.confidence,explanations=snapshot.macro_explanation,performance=snapshot.performance_character){
+  document.querySelector('#recommendation').textContent=`Primary Pick: ${decision['Primary Factor']}`;
   document.querySelector('#reason').textContent=reason;
-  const provisional=decision['Primary Factor']==='Provisional Value'?' (provisional)':'';
   const cmp=snapshot.yield_comparison;
-  const avgText=cmp?.latest_window_average===null||cmp?.latest_window_average===undefined?'':' · 5-day averages: '+Number(cmp.previous_window_average).toFixed(3)+' → '+Number(cmp.latest_window_average).toFixed(3);
-  document.querySelector('#regime').textContent=`Growth: ${decision['Growth Environment']} · Rates: ${decision['Interest Rate Environment']}${provisional} · 10Y trend: ${snapshot.yield_direction}${avgText}`;
-  document.querySelector('#signals').textContent=`Signals — GDP: ${decision['GDP Signal']??'missing'} · PMI: ${decision['PMI Signal']??'missing'} · Inflation: ${decision['Inflation Signal']??'missing'} · Yield trend: ${decision['Bond Yield Signal']??'missing'} | Matrix: Up/Up → Value; Up/Down → Momentum; Down/Down → Quality.`;
+  const avgText=cmp?.latest_window_average===null||cmp?.latest_window_average===undefined?'':` · 5-session averages: ${Number(cmp.previous_window_average).toFixed(3)}% → ${Number(cmp.latest_window_average).toFixed(3)}%`;
+  document.querySelector('#regime').textContent=`Growth Classification: ${decision['Growth Environment']} · Rates Classification: ${decision['Interest Rate Environment']} · 10-year trend: ${snapshot.yield_direction}${avgText}`;
+  document.querySelector('#signals').textContent=`Signals — GDP: ${decision['GDP Signal']??'unavailable'} · PMI: ${decision['PMI Signal']??'unavailable'} (${decision['PMI Interpretation']||'not classified'}) · Inflation: ${decision['Inflation Signal']??'unavailable'} · Yield trend: ${decision['Bond Yield Signal']??'unavailable'}.`;
+  document.querySelector('#performance').textContent=performance||'No factor selected; no performance character assigned.';
+  document.querySelector('#confidence').textContent=`${confidence.level}: ${confidence.explanation}`;
+  document.querySelector('#explanations').innerHTML=Object.values(explanations||{}).map(value=>`<li>${esc(value)}</li>`).join('');
+  document.querySelector('#disclaimer').textContent=snapshot.disclaimer;
 }
 function applyPmi(event){
-  event?.preventDefault();
-  if(!snapshot)return;
-  const published=document.querySelector('#pmi-date').value,value=Number(document.querySelector('#pmi-value').value);
-  if(!published||!Number.isFinite(value))return;
+  event?.preventDefault(); if(!snapshot)return;
+  const observed=document.querySelector('#pmi-observation-date').value;
+  const published=document.querySelector('#pmi-publication-date').value;
+  const releaseType=document.querySelector('#pmi-release-type').value;
+  const value=Number(document.querySelector('#pmi-value').value);
+  if(!observed||!published||!Number.isFinite(value))return;
+  const thresholds=snapshot.thresholds;
   const age=Math.floor((new Date().setHours(0,0,0,0)-new Date(`${published}T00:00:00`).getTime())/86400000);
-  const pmiFresh=age>=0&&age<=snapshot.freshness.pmi.max_age_days;
-  const gdpFresh=snapshot.freshness.gdp.fresh,inflationFresh=snapshot.freshness.inflation.fresh,ratesFresh=snapshot.freshness.bond_yield.fresh;
+  const pmiFresh=age>=0&&age<=snapshot.freshness.pmi.max_age_days&&observed<=published;
+  const gdpFresh=snapshot.freshness.gdp.fresh,inflationFresh=snapshot.freshness.inflation.fresh,yieldFresh=snapshot.freshness.bond_yield.fresh;
   const gdp=snapshot.indicators.gdp?.value;
-  const gdpSignal=!gdpFresh||gdp===undefined?null:gdp>=6?1:gdp<=5?-1:0;
-  const pmiSignal=value>50?1:value<50?-1:0;
-  const growth=gdpSignal===null?'Insufficient data':gdpSignal===1&&pmiSignal===1?'Up':gdpSignal===-1&&pmiSignal===-1?'Down':'Mixed / Neutral';
-  const base=snapshot.decision||{},inflation=snapshot.indicators.inflation?.value;
-  const inflationSignal=!inflationFresh||inflation===undefined?null:inflation<5?-1:inflation>6?1:0;
-  const yieldSignal=base['Bond Yield Signal'];
-  const provisionalRates=inflationSignal===1&&(!ratesFresh||yieldSignal===0);
-  const rates=!inflationFresh?'Insufficient data':provisionalRates?'Up':!ratesFresh?'Insufficient data':inflationSignal===-1&&yieldSignal===-1?'Down':inflationSignal===1&&yieldSignal===1?'Up':'Mixed / Neutral';
-  const provisionalValue=growth==='Up'&&inflationSignal===1&&provisionalRates;
+  const gdpSignal=!gdpFresh||gdp===undefined?null:gdp>=thresholds.gdp_up?1:gdp<=thresholds.gdp_down?-1:0;
+  const pmiSignal=!pmiFresh?null:value>thresholds.pmi_expansion?1:value<thresholds.pmi_expansion?-1:0;
+  const pmiInterpretation=!pmiFresh?'Unavailable':value>thresholds.pmi_strong?'Strong expansion':value>thresholds.pmi_expansion?'Expansion':value<thresholds.pmi_expansion?'Slowdown':'Neutral';
+  const growth=gdpSignal===null||pmiSignal===null?'Insufficient Data':gdpSignal===1&&pmiSignal===1?'Up':gdpSignal===-1&&pmiSignal===-1?'Down':'Mixed / Neutral';
+  const inflation=snapshot.indicators.inflation?.value;
+  const inflationSignal=!inflationFresh||inflation===undefined?null:inflation>thresholds.inflation_up?1:inflation<thresholds.inflation_down?-1:0;
+  const yieldSignal=snapshot.decision['Bond Yield Signal'];
+  const rates=!inflationFresh?'Insufficient Data':inflationSignal===1&&yieldSignal===null?'Provisionally Up':yieldSignal===null?'Insufficient Data':inflationSignal===1&&yieldSignal===1?'Up':inflationSignal===-1&&yieldSignal===-1?'Down':'Mixed / Neutral';
+  const provisionalValue=growth==='Up'&&inflationSignal===1&&yieldSignal!==-1;
   const matrix={Up:{Up:'Value',Down:'Momentum'},Down:{Down:'Quality'}};
-  const factor=pmiFresh&&gdpFresh&&inflationFresh&&provisionalValue?'Provisional Value':pmiFresh&&gdpFresh&&inflationFresh&&ratesFresh?(matrix[growth]?.[rates]||'No confirmed recommendation'):'No confirmed recommendation';
-  const decision={'GDP Signal':gdpSignal,'PMI Signal':pmiSignal,'Inflation Signal':inflationSignal,'Bond Yield Signal':yieldSignal,'Growth Environment':growth,'Interest Rate Environment':rates,'Rate Confirmation':provisionalRates?'Provisional':rates==='Up'||rates==='Down'?'Confirmed':'Unconfirmed','Primary Factor':factor};
-  const reason=!pmiFresh?'PMI entry is stale or has a future publication date.':!gdpFresh?'GDP is missing or stale.':!inflationFresh?'Inflation expectation is missing or stale.':provisionalValue?(yieldSignal===null?'Five-day yield trend is unavailable; Value is provisional.':'Five-day yield averages are flat; Value is provisional.'):!ratesFresh?'Ten fresh FBIL observations are needed for the five-day trend.':factor==='No confirmed recommendation'?(rates==='Mixed / Neutral'?'Inflation and the sustained yield trend conflict.':'The signal combination does not select a factor in the decision matrix.'):`${growth} growth and ${rates} rates map to ${factor}.`;
-  renderDecision(decision,reason);
-  renderValues({value,publication_date:published,reference_period:published.slice(0,7),source_name:'Manual PMI entry',fresh:pmiFresh});
-  snapshot.previewPmi={date:published,value};
+  const factor=provisionalValue?'Provisional Value':matrix[growth]?.[rates]||'No confirmed recommendation';
+  const decision={'GDP Signal':gdpSignal,'PMI Signal':pmiSignal,'PMI Interpretation':pmiInterpretation,'Inflation Signal':inflationSignal,'Bond Yield Signal':yieldSignal,'Growth Environment':growth,'Interest Rate Environment':rates,'Primary Factor':factor};
+  const reason=provisionalValue?'Growth is Up and inflation pressure is positive; the provisional Value rule applies because yields are not confirmed as sustainably falling.':rates==='Mixed / Neutral'?'Inflation and sustained yield signals conflict or include a neutral signal.':factor==='No confirmed recommendation'?'The signal combination does not select a factor in the matrix.':`${growth} growth and ${rates} rates map to ${factor}.`;
+  const confidence=factor==='Provisional Value'?{level:'Moderate',explanation:'Growth and inflation support Value, but the factor remains provisional under the specified yield-trend rule.'}:factor==='No confirmed recommendation'?{level:'Low',explanation:'Signals are mixed or insufficient.'}:{level:'High',explanation:'Fresh signals satisfy the confirmed decision rules.'};
+  const explanations={...snapshot.macro_explanation,pmi:`PMI ${value.toFixed(1)} (${observed}) indicates ${pmiInterpretation.toLowerCase()}; published ${published}.`};
+  renderDecision(decision,reason,confidence,explanations,factor==='No confirmed recommendation'?null:({'Momentum':'Best for bull runs.','Value':'Shines in recoveries.','Quality':'Steadies portfolios in down or uncertain phases.'}[factor.replace('Provisional ','')]));
+  renderValues({value,observation_date:observed,observation_period:observed.slice(0,7),publication_date:published,reading_type:`${releaseType} PMI survey reading`,source_name:'User-supplied S&P Global PMI release',source_url:'https://www.pmi.spglobal.com/Public/Release/PressReleases',fresh:pmiFresh,age_days:age});
 }
-async function load(){try{const r=await fetch(`macro-momentum.json?v=${Date.now()}`,{cache:'no-store'});if(!r.ok)throw Error('Macro snapshot is not published yet.');snapshot=await r.json();const item=snapshot.indicators.pmi;document.querySelector('#pmi-date').value=item?.publication_date||'';document.querySelector('#pmi-value').value=item?.value??'';renderDecision(snapshot.decision||{'Primary Factor':snapshot.recommendation,'Growth Environment':snapshot.growth_state,'Interest Rate Environment':snapshot.rates_state},snapshot.reason);renderValues();document.querySelector('#updated').textContent=`Snapshot updated ${snapshot.updated_at}; source publication dates are retained.`}catch(e){document.querySelector('#recommendation').textContent='Data unavailable';document.querySelector('#reason').textContent=e.message;document.querySelector('#reason').classList.add('error')}}
+async function load(){try{
+  const r=await fetch(`macro-momentum.json?v=${Date.now()}`,{cache:'no-store'});
+  if(!r.ok)throw Error('Macro snapshot is not published yet.');
+  snapshot=await r.json(); const item=snapshot.indicators.pmi;
+  document.querySelector('#pmi-observation-date').value=item?.observation_date||'';
+  document.querySelector('#pmi-publication-date').value=item?.publication_date||'';
+  document.querySelector('#pmi-release-type').value=(item?.reading_type||'Flash').startsWith('Final')?'Final':'Flash';
+  document.querySelector('#pmi-value').value=item?.value??'';
+  renderDecision(snapshot.decision,snapshot.reason);renderValues();
+  document.querySelector('#updated').textContent=`Snapshot updated ${snapshot.updated_at}.`;
+}catch(e){document.querySelector('#recommendation').textContent='Data unavailable';document.querySelector('#reason').textContent=e.message;document.querySelector('#reason').classList.add('error')}}
 document.querySelector('#pmi-form').addEventListener('submit',applyPmi);
-document.querySelector('#download-pmi').addEventListener('click',()=>{const date=document.querySelector('#pmi-date').value,value=document.querySelector('#pmi-value').value;if(!date||value==='')return;const blob=new Blob([`date,value\n${date},${value}\n`],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='pmi.csv';a.click();URL.revokeObjectURL(url)});
+document.querySelector('#download-pmi').addEventListener('click',()=>{
+  const observed=document.querySelector('#pmi-observation-date').value,published=document.querySelector('#pmi-publication-date').value;
+  const releaseType=document.querySelector('#pmi-release-type').value,value=document.querySelector('#pmi-value').value;
+  if(!observed||!published||value==='')return;
+  const blob=new Blob([`observation_date,publication_date,release_type,value\n${observed},${published},${releaseType},${value}\n`],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='pmi.csv';a.click();URL.revokeObjectURL(url);
+});
 load();
 </script></body></html>
