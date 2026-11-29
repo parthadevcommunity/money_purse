@@ -1,5 +1,9 @@
 import unittest
+import os
+import tempfile
 from datetime import date
+from pathlib import Path
+from unittest.mock import patch
 
 import macro_factor_data as macro
 
@@ -58,14 +62,65 @@ class MacroClassificationTests(unittest.TestCase):
             with self.subTest(conditions=conditions):
                 self.assertEqual(macro.factor_from_matrix(*conditions), factor)
 
-    def test_provisional_value_override_matches_spec(self):
-        for previous, latest in ((7.2, 7.3), (7.2, 7.2), (None, None)):
+    def test_rising_yield_confirms_value_but_flat_or_missing_is_provisional(self):
+        rising = macro.nifty_factor_decision(7.8, 54.7, 10, 7.2, 7.3)
+        self.assertEqual(rising["Primary Factor"], "Value")
+        self.assertEqual(rising["Interest Rate Environment"], "Up")
+        for previous, latest in ((7.2, 7.2), (None, None)):
             with self.subTest(previous=previous, latest=latest):
                 result = macro.nifty_factor_decision(7.8, 54.7, 10, previous, latest)
                 self.assertEqual(result["Primary Factor"], "Provisional Value")
         falling = macro.nifty_factor_decision(7.8, 54.7, 10, 7.3, 7.2)
         self.assertEqual(falling["Primary Factor"], "No confirmed recommendation")
         self.assertEqual(falling["Interest Rate Environment"], "Mixed / Neutral")
+
+    def test_review_scenarios(self):
+        scenarios = (
+            ((7.0, 56, 8, 7.2, 7.3), "Value"),
+            ((7.0, 56, 8, 7.3, 7.2), "No confirmed recommendation"),
+            ((7.0, 56, 4, 7.3, 7.2), "Momentum"),
+            ((4.5, 48, 4, 7.3, 7.2), "Quality"),
+            ((7.0, 56, 8, None, None), "Provisional Value"),
+            ((7.0, 49, 8, 7.2, 7.3), "No confirmed recommendation"),
+        )
+        for inputs, expected in scenarios:
+            with self.subTest(inputs=inputs):
+                self.assertEqual(macro.nifty_factor_decision(*inputs)["Primary Factor"], expected)
+
+    def test_rbi_date_parser_accepts_abbreviated_and_full_month_names(self):
+        self.assertEqual(macro.parse_rbi_publication_date("Oct 07, 2026"), date(2026, 10, 7))
+        self.assertEqual(macro.parse_rbi_publication_date("October 07, 2026"), date(2026, 10, 7))
+        with self.assertRaises(ValueError):
+            macro.parse_rbi_publication_date("not a date")
+
+    def test_rbi_table_3_parser_reads_one_year_ahead_median(self):
+        cells = ("Sep-26", "9.1", "0.11", "8.4", "0.14", "10.1", "0.10",
+                 "9.9", "0.21", "9.7", "0.12", "10.0", "0.14")
+        row = "<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>"
+        html = ("<html><body><p>Date : Oct 07, 2026</p>"
+                "<h1>Households’ Inflation Expectations Survey</h1>"
+                "<table><tr><th>Table 3: Household Inflation Expectations - "
+                "Current Perception, Three Months and One Year Ahead Expectations</th></tr>"
+                f"{row}</table></body></html>")
+        item = macro.parse_rbi_iesh_page(html.encode())
+        self.assertEqual(item["reference_period"], "2026-09")
+        self.assertEqual(item["publication_date"], "2026-10-07")
+        self.assertEqual(item["value"], 10.0)
+        self.assertEqual(item["reading_type"], "Household survey estimate")
+
+    def test_final_pmi_is_preferred_for_the_same_observation_period(self):
+        content = (
+            "observation_date,publication_date,release_type,value\n"
+            "2026-10-31,2026-11-02,Final,54.7\n"
+            "2026-10-31,2026-11-03,Flash,56.0\n"
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "pmi.csv"
+            path.write_text(content, encoding="utf-8")
+            with patch.dict(os.environ, {"PMI_CSV_PATH": str(path)}):
+                item = macro.fetch_authorized_pmi_csv()
+        self.assertTrue(item["reading_type"].startswith("Final"))
+        self.assertEqual(item["value"], 54.7)
 
     def test_provisional_override_does_not_apply_without_growth_up(self):
         mixed = macro.nifty_factor_decision(7.8, 49, 10, 7.2, 7.3)

@@ -89,11 +89,11 @@ function applyPmi(event){
   const inflationSignal=!inflationFresh||inflation===undefined?null:inflation>thresholds.inflation_up?1:inflation<thresholds.inflation_down?-1:0;
   const yieldSignal=snapshot.decision['Bond Yield Signal'];
   const rates=!inflationFresh?'Insufficient Data':inflationSignal===1&&yieldSignal===null?'Provisionally Up':yieldSignal===null?'Insufficient Data':inflationSignal===1&&yieldSignal===1?'Up':inflationSignal===-1&&yieldSignal===-1?'Down':'Mixed / Neutral';
-  const provisionalValue=growth==='Up'&&inflationSignal===1&&yieldSignal!==-1;
+  const provisionalValue=growth==='Up'&&inflationSignal===1&&(yieldSignal===null||yieldSignal===0);
   const matrix={Up:{Up:'Value',Down:'Momentum'},Down:{Down:'Quality'}};
   const factor=provisionalValue?'Provisional Value':matrix[growth]?.[rates]||'No confirmed recommendation';
   const decision={'GDP Signal':gdpSignal,'PMI Signal':pmiSignal,'PMI Interpretation':pmiInterpretation,'Inflation Signal':inflationSignal,'Bond Yield Signal':yieldSignal,'Growth Environment':growth,'Interest Rate Environment':rates,'Primary Factor':factor};
-  const reason=provisionalValue?'Growth is Up and inflation pressure is positive; the provisional Value rule applies because yields are not confirmed as sustainably falling.':rates==='Mixed / Neutral'?'Inflation and sustained yield signals conflict or include a neutral signal.':factor==='No confirmed recommendation'?'The signal combination does not select a factor in the matrix.':`${growth} growth and ${rates} rates map to ${factor}.`;
+  const reason=provisionalValue?'Growth is Up and inflation pressure is positive; yield trend is flat or unavailable, so Value is provisional.':rates==='Mixed / Neutral'?'Inflation and sustained yield signals conflict or include a neutral signal.':factor==='No confirmed recommendation'?'The signal combination does not select a factor in the matrix.':`${growth} growth and ${rates} rates map to ${factor}.`;
   const confidence=factor==='Provisional Value'?{level:'Moderate',explanation:'Growth and inflation support Value, but the factor remains provisional under the specified yield-trend rule.'}:factor==='No confirmed recommendation'?{level:'Low',explanation:'Signals are mixed or insufficient.'}:{level:'High',explanation:'Fresh signals satisfy the confirmed decision rules.'};
   const explanations={...snapshot.macro_explanation,pmi:`PMI ${value.toFixed(1)} (${observed}) indicates ${pmiInterpretation.toLowerCase()}; published ${published}.`};
   renderDecision(decision,reason,confidence,explanations,factor==='No confirmed recommendation'?null:({'Momentum':'Best for bull runs.','Value':'Shines in recoveries.','Quality':'Steadies portfolios in down or uncertain phases.'}[factor.replace('Provisional ','')]));

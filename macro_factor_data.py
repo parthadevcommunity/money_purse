@@ -140,31 +140,47 @@ def fetch_gdp() -> dict:
     }
 
 
-def fetch_inflation() -> dict:
-    response = get(RBI_IESH_URL)
-    soup = BeautifulSoup(response.content, "html.parser")
+def parse_rbi_publication_date(value: str) -> date:
+    for date_format in ("%b %d, %Y", "%B %d, %Y"):
+        try:
+            return datetime.strptime(value, date_format).date()
+        except ValueError:
+            continue
+    raise ValueError(f"Could not parse RBI publication date: {value!r}")
+
+
+def parse_rbi_iesh_page(content: bytes, source_url: str = RBI_IESH_URL) -> dict:
+    soup = BeautifulSoup(content, "html.parser")
     text = soup.get_text(" ", strip=True)
     if "Households’ Inflation Expectations Survey" not in text and "Households' Inflation Expectations Survey" not in text:
         raise ValueError("Configured RBI page is not an IESH release.")
     release = re.search(r"Date\s*:\s*([A-Za-z]+\s+\d{1,2},\s+\d{4})", text)
     if not release:
         raise ValueError("Could not read the RBI release date.")
-    publication_date = datetime.strptime(release.group(1), "%b %d, %Y").date().isoformat()
+    publication_date = parse_rbi_publication_date(release.group(1)).isoformat()
     table = next((table for table in soup.find_all("table")
                   if "Table 3:" in table.get_text(" ", strip=True)
                   and "Household Inflation Expectations" in table.get_text(" ", strip=True)
                   and "One Year Ahead" in table.get_text(" ", strip=True)), None)
     if table is None:
-        raise ValueError("Expected RBI Table 12 was not found.")
+        raise ValueError("Expected RBI Table 3 was not found.")
     observations = []
     for row in table.find_all("tr"):
         cells = [cell.get_text(" ", strip=True) for cell in row.find_all(["td", "th"])]
-        if len(cells) < 13 or not re.fullmatch(r"[A-Za-z]{3}-\d{2}", cells[0]):
+        # Table 3 has one period cell followed by 12 estimate/SE cells. Require
+        # the known shape so a layout change cannot silently shift cells[-2].
+        if len(cells) != 13 or not re.fullmatch(r"[A-Za-z]{3}-\d{2}", cells[0]):
             continue
         period = datetime.strptime(cells[0], "%b-%y").strftime("%Y-%m")
         # Table 3 groups each horizon as mean estimate/SE then median
         # estimate/SE. The second-from-last entry is the one-year median.
-        observations.append((period, float(cells[-2])))
+        try:
+            value = float(cells[-2])
+        except ValueError:
+            continue
+        if not 0 <= value <= 100:
+            continue
+        observations.append((period, value))
     if not observations:
         raise ValueError("Could not parse RBI median one-year-ahead expectation from Table 3.")
     period, value = max(observations)
@@ -172,34 +188,43 @@ def fetch_inflation() -> dict:
         "indicator": "inflation", "reference_period": period, "publication_date": publication_date,
         "observation_date": observation_date_for("inflation", period),
         "value": value, "unit": "% median household inflation expectation, one year ahead",
-        "source_name": "RBI Inflation Expectations Survey of Households (IESH)", "source_url": RBI_IESH_URL,
+        "source_name": "RBI Inflation Expectations Survey of Households (IESH)", "source_url": source_url,
         "reading_type": "Household survey estimate",
     }
 
 
+def fetch_inflation() -> dict:
+    response = get(RBI_IESH_URL)
+    return parse_rbi_iesh_page(response.content, RBI_IESH_URL)
+
+
 def fetch_fbil_yields() -> list[dict]:
     archive = get(FBIL_ARCHIVE_API, params={"authenticated": "false"}).json()
-    dates = [date.fromisoformat(str(row["processRunDate"])) for row in archive if row.get("processRunDate")]
+    dates = sorted({
+        date.fromisoformat(str(row["processRunDate"])[:10])
+        for row in archive if row.get("processRunDate")
+    }, reverse=True)
     if not dates:
         raise ValueError("FBIL returned no available workbook dates.")
     latest = max(dates)
     observations = []
-    for offset in range(YIELD_HISTORY_LOOKBACK_DAYS):
-        observed = latest - timedelta(days=offset)
-        if observed.weekday() >= 5:
-            continue
+    expected_sessions = [observed for observed in dates
+                         if 0 <= (latest - observed).days < YIELD_HISTORY_LOOKBACK_DAYS]
+    expected_sessions = expected_sessions[:2 * YIELD_WINDOW_SIZE]
+    if len(expected_sessions) < 2 * YIELD_WINDOW_SIZE:
+        raise ValueError(f"FBIL archive lists only {len(expected_sessions)} sessions in the lookback; 10 are required.")
+    for observed in expected_sessions:
         try:
             content = get(FBIL_WORKBOOK_API, params={"date": observed.isoformat()}).content
             workbook = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
         except requests.HTTPError as error:
-            if offset > 0 and error.response is not None and error.response.status_code in {404, 410, 500}:
-                continue
+            if error.response is not None and error.response.status_code in {404, 410}:
+                raise ValueError(f"FBIL archive listed {observed}, but its workbook is unavailable.") from error
             raise
-        except (InvalidFileException, BadZipFile, ValueError, OSError):
-            # FBIL may have no workbook for a weekday market holiday.
-            continue
+        except (InvalidFileException, BadZipFile, ValueError, OSError) as error:
+            raise ValueError(f"FBIL archive listed {observed}, but its workbook could not be read.") from error
         if "Par Yield" not in workbook.sheetnames:
-            continue
+            raise ValueError(f"FBIL workbook for {observed} has no Par Yield sheet.")
         value = None
         for row in workbook["Par Yield"].iter_rows(min_row=6, values_only=True):
             try:
@@ -209,7 +234,7 @@ def fetch_fbil_yields() -> list[dict]:
             except (TypeError, ValueError, IndexError):
                 continue
         if value is None:
-            continue
+            raise ValueError(f"FBIL workbook for {observed} has no 10-year par yield.")
         observations.append({
             "indicator": "bond_yield", "reference_period": observed.isoformat(), "publication_date": observed.isoformat(),
             "observation_date": observed.isoformat(),
@@ -217,10 +242,7 @@ def fetch_fbil_yields() -> list[dict]:
             "source_name": "FBIL GOI Prices including Par Yield", "source_url": "https://www.fbil.org.in/",
             "reading_type": "Market observation",
         })
-        if len(observations) == 2 * YIELD_WINDOW_SIZE:
-            break
-    if len(observations) < 2 * YIELD_WINDOW_SIZE:
-        raise ValueError(f"FBIL supplied only {len(observations)} usable daily observations; {2 * YIELD_WINDOW_SIZE} are required for the trend.")
+    observations.sort(key=lambda item: item["observation_date"], reverse=True)
     return observations
 
 
@@ -248,10 +270,10 @@ def fetch_authorized_pmi_csv() -> dict | None:
         release_type = normalized["release_type"].strip().title()
         if release_type not in {"Flash", "Final"}:
             continue
-        valid.append((published, observed, value, release_type))
+        valid.append((observed, 1 if release_type == "Final" else 0, published, value, release_type))
     if not valid:
         return None
-    published, observed, value, release_type = max(valid)
+    observed, _release_priority, published, value, release_type = max(valid)
     return {
         "indicator": "pmi", "reference_period": observed.isoformat(),
         "observation_date": observed.isoformat(),
@@ -424,12 +446,12 @@ def nifty_factor_decision(
     matrix_rates = "Up" if rates == "Provisionally Up" else rates
     factor = factor_from_matrix(growth["Growth Environment"], matrix_rates)
 
-    # Specific framework override: high inflation plus Growth Up remains a
-    # provisional Value pick unless yields are confirmed sustainably falling.
+    # Rising yields plus high inflation confirm Rates Up and therefore Value.
+    # Keep the selection provisional only when the yield trend is flat or missing.
     provisional_value = (
         growth["Growth Environment"] == "Up"
         and inflation_signal == 1
-        and yield_signal != -1
+        and yield_signal in (None, 0)
     )
     if provisional_value:
         factor = "Provisional Value"
