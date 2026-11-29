@@ -40,10 +40,24 @@ RBI_IESH_URL = os.getenv(
 FBIL_ARCHIVE_API = "https://www.fbil.org.in/wasdm/gsec/fetch"
 FBIL_WORKBOOK_API = "https://www.fbil.org.in/wasdm/gsec/downloadPublished"
 
-# MoSPI returns reference periods but not the original publication date.
-# Verify and add new dates from the MoSPI release note/calendar; never use the
-# time this script downloaded the data as a substitute.
-GDP_RELEASE_DATES = {("2026-27", "Q1"): "2026-08-31"}
+# MoSPI's API returns reference periods but not publication metadata. Entries
+# are added only after verifying the official release date and release URL.
+# As of 2026-11-29, Q2 FY 2026-27 is scheduled for Nov 30, so it is not yet
+# included as a published observation.
+GDP_RELEASES = {
+    ("2025-26", "Q3"): {
+        "publication_date": "2026-02-27",
+        "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2233518&lang=1&reg=3",
+    },
+    ("2025-26", "Q4"): {
+        "publication_date": "2026-06-05",
+        "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269286&lang=1&reg=1",
+    },
+    ("2026-27", "Q1"): {
+        "publication_date": "2026-08-31",
+        "source_url": "https://pib.gov.in/PressReleasePage.aspx?PRID=2304949&lang=1&reg=3",
+    },
+}
 DEFAULT_MAX_AGE_DAYS = {"gdp": 150, "pmi": 60, "inflation": 150, "bond_yield": 10}
 DEFAULT_THRESHOLDS = {
     "gdp_up": 6.0, "gdp_down": 5.0, "pmi_expansion": 50.0, "pmi_strong": 55.0,
@@ -126,16 +140,18 @@ def fetch_gdp() -> dict:
     if not records:
         raise ValueError("MoSPI returned no quarterly real GDP growth rate records.")
     row = max(records, key=lambda item: (item["year"], item["quarter"]))
-    publication_date = os.getenv("GDP_PUBLICATION_DATE") or GDP_RELEASE_DATES.get((row["year"], row["quarter"]))
-    if not publication_date:
-        raise ValueError(f"GDP {row['year']} {row['quarter']} has no verified publication-date mapping.")
+    release = GDP_RELEASES.get((row["year"], row["quarter"]))
+    publication_date = os.getenv("GDP_PUBLICATION_DATE") or (release and release["publication_date"])
+    source_url = os.getenv("GDP_SOURCE_URL") or (release and release["source_url"])
+    if not publication_date or not source_url:
+        raise ValueError(f"GDP {row['year']} {row['quarter']} has no verified publication date and source URL mapping.")
     return {
         "indicator": "gdp", "reference_period": f"{row['year']} {row['quarter']}",
         "observation_date": observation_date_for("gdp", f"{row['year']} {row['quarter']}"),
         "publication_date": publication_date, "value": float(row["constant_price"]),
         "unit": "% real GDP growth, year over year",
         "source_name": "MoSPI e-Sankhyiki, quarterly GDP growth",
-        "source_url": "https://pib.gov.in/PressReleasePage.aspx?PRID=2304949&lang=1&reg=3",
+        "source_url": source_url,
         "reading_type": "Actual quarterly estimate",
     }
 
@@ -149,6 +165,32 @@ def parse_rbi_publication_date(value: str) -> date:
     raise ValueError(f"Could not parse RBI publication date: {value!r}")
 
 
+def _expanded_html_table(table) -> list[list[str | None]]:
+    """Expand RBI table rowspans/colspans to make header columns explicit."""
+    rows = table.find_all("tr")
+    grid: list[list[str | None]] = [[] for _ in rows]
+    for row_index, row in enumerate(rows):
+        column = 0
+        for cell in row.find_all(["th", "td"], recursive=False):
+            while column < len(grid[row_index]) and grid[row_index][column] is not None:
+                column += 1
+            try:
+                colspan = int(cell.get("colspan", 1))
+                rowspan = int(cell.get("rowspan", 1))
+            except (TypeError, ValueError) as error:
+                raise ValueError("RBI Table 3 has invalid row/column spans.") from error
+            if colspan < 1 or rowspan < 1:
+                raise ValueError("RBI Table 3 has invalid row/column spans.")
+            text = cell.get_text(" ", strip=True)
+            for target_row in range(row_index, min(row_index + rowspan, len(grid))):
+                while len(grid[target_row]) < column + colspan:
+                    grid[target_row].append(None)
+                for target_column in range(column, column + colspan):
+                    grid[target_row][target_column] = text
+            column += colspan
+    return grid
+
+
 def parse_rbi_iesh_page(content: bytes, source_url: str = RBI_IESH_URL) -> dict:
     soup = BeautifulSoup(content, "html.parser")
     text = soup.get_text(" ", strip=True)
@@ -159,25 +201,48 @@ def parse_rbi_iesh_page(content: bytes, source_url: str = RBI_IESH_URL) -> dict:
         raise ValueError("Could not read the RBI release date.")
     publication_date = parse_rbi_publication_date(release.group(1)).isoformat()
     table = next((table for table in soup.find_all("table")
-                  if "Table 3:" in table.get_text(" ", strip=True)
-                  and "Household Inflation Expectations" in table.get_text(" ", strip=True)
-                  and "One Year Ahead" in table.get_text(" ", strip=True)), None)
+                  if "table 3:" in table.get_text(" ", strip=True).lower()
+                  and "household inflation expectations" in table.get_text(" ", strip=True).lower()
+                  and "one year ahead" in table.get_text(" ", strip=True).lower()), None)
     if table is None:
         raise ValueError("Expected RBI Table 3 was not found.")
+    table_rows = table.find_all("tr")
+    grid = _expanded_html_table(table)
+    first_data_row = next((index for index, row in enumerate(table_rows)
+                           if row.find(["td", "th"]) and re.fullmatch(
+                               r"[A-Za-z]{3}-\d{2}", row.find(["td", "th"]).get_text(" ", strip=True)
+                           )), None)
+    if first_data_row is None:
+        raise ValueError("Could not identify RBI Table 3 observation rows.")
+    header_width = max((len(row) for row in grid[:first_data_row]), default=0)
+    if header_width != 13:
+        raise ValueError(f"RBI Table 3 header has {header_width} columns; expected 13.")
+    target_columns = []
+    for column in range(header_width):
+        labels = [str(grid[row][column] or "").strip().lower()
+                  for row in range(first_data_row) if column < len(grid[row])]
+        combined = " ".join(labels)
+        has_target_horizon = "one year ahead" in combined and "expectation" in combined
+        has_median = any(label == "median" for label in labels)
+        has_estimate = any(label == "estimate" for label in labels)
+        is_standard_error = any(label in {"se", "standard error"} for label in labels)
+        if has_target_horizon and has_median and has_estimate and not is_standard_error:
+            target_columns.append(column)
+    if len(target_columns) != 1:
+        raise ValueError("Could not uniquely identify the RBI one-year-ahead median estimate column.")
+    median_estimate_column = target_columns[0]
     observations = []
-    for row in table.find_all("tr"):
+    for row in table_rows[first_data_row:]:
         cells = [cell.get_text(" ", strip=True) for cell in row.find_all(["td", "th"])]
-        # Table 3 has one period cell followed by 12 estimate/SE cells. Require
-        # the known shape so a layout change cannot silently shift cells[-2].
-        if len(cells) != 13 or not re.fullmatch(r"[A-Za-z]{3}-\d{2}", cells[0]):
+        if not cells or not re.fullmatch(r"[A-Za-z]{3}-\d{2}", cells[0]):
             continue
+        if len(cells) != 13:
+            raise ValueError("RBI Table 3 observation row no longer has the validated 13-column shape.")
         period = datetime.strptime(cells[0], "%b-%y").strftime("%Y-%m")
-        # Table 3 groups each horizon as mean estimate/SE then median
-        # estimate/SE. The second-from-last entry is the one-year median.
         try:
-            value = float(cells[-2])
-        except ValueError:
-            continue
+            value = float(cells[median_estimate_column])
+        except ValueError as error:
+            raise ValueError(f"RBI Table 3 has an invalid median estimate for {period}.") from error
         if not 0 <= value <= 100:
             continue
         observations.append((period, value))
@@ -198,21 +263,27 @@ def fetch_inflation() -> dict:
     return parse_rbi_iesh_page(response.content, RBI_IESH_URL)
 
 
-def fetch_fbil_yields() -> list[dict]:
-    archive = get(FBIL_ARCHIVE_API, params={"authenticated": "false"}).json()
+def latest_fbil_archive_sessions(
+    archive: list[dict], lookback_days: int = YIELD_HISTORY_LOOKBACK_DAYS,
+    required_count: int = 2 * YIELD_WINDOW_SIZE,
+) -> list[date]:
     dates = sorted({
         date.fromisoformat(str(row["processRunDate"])[:10])
         for row in archive if row.get("processRunDate")
     }, reverse=True)
     if not dates:
         raise ValueError("FBIL returned no available workbook dates.")
-    latest = max(dates)
+    latest = dates[0]
+    sessions = [observed for observed in dates if 0 <= (latest - observed).days < lookback_days]
+    if len(sessions) < required_count:
+        raise ValueError(f"FBIL archive lists only {len(sessions)} sessions in the lookback; {required_count} are required.")
+    return sessions[:required_count]
+
+
+def fetch_fbil_yields() -> list[dict]:
+    archive = get(FBIL_ARCHIVE_API, params={"authenticated": "false"}).json()
     observations = []
-    expected_sessions = [observed for observed in dates
-                         if 0 <= (latest - observed).days < YIELD_HISTORY_LOOKBACK_DAYS]
-    expected_sessions = expected_sessions[:2 * YIELD_WINDOW_SIZE]
-    if len(expected_sessions) < 2 * YIELD_WINDOW_SIZE:
-        raise ValueError(f"FBIL archive lists only {len(expected_sessions)} sessions in the lookback; 10 are required.")
+    expected_sessions = latest_fbil_archive_sessions(archive)
     for observed in expected_sessions:
         try:
             content = get(FBIL_WORKBOOK_API, params={"date": observed.isoformat()}).content
@@ -268,16 +339,33 @@ def fetch_authorized_pmi_csv() -> dict | None:
         except (ValueError, TypeError, KeyError):
             continue
         release_type = normalized["release_type"].strip().title()
-        if release_type not in {"Flash", "Final"}:
+        if release_type not in {"Flash", "Final"} or published < observed or not 0 <= value <= 100:
             continue
         valid.append((observed, 1 if release_type == "Final" else 0, published, value, release_type))
     if not valid:
         return None
-    observed, _release_priority, published, value, release_type = max(valid)
+    # A Final release supersedes Flash values; within the selected release
+    # type, use the latest valid publication. Reject same-date ambiguity.
+    duplicate_values: dict[tuple[date, str, date], set[float]] = {}
+    for observed, _priority, published, value, release in valid:
+        duplicate_values.setdefault((observed, release, published), set()).add(value)
+    ambiguous = [key for key, values in duplicate_values.items() if len(values) > 1]
+    if ambiguous:
+        observed, release, published = min(ambiguous, key=lambda key: (key[2], key[0], key[1]))
+        raise ValueError(
+            f"PMI CSV has conflicting {release} values for observation {observed.isoformat()} "
+            f"published {published.isoformat()}."
+        )
+    final_rows = [row for row in valid if row[4] == "Final"]
+    candidates = final_rows or valid
+    observed, _release_priority, published, value, release_type = max(
+        candidates, key=lambda row: (row[2], row[0], row[1])
+    )
     return {
         "indicator": "pmi", "reference_period": observed.isoformat(),
         "observation_date": observed.isoformat(),
         "publication_date": published.isoformat(), "value": value,
+        "release_type": release_type,
         "unit": "headline manufacturing PMI", "source_name": "User-supplied S&P Global PMI release",
         "source_url": "https://www.pmi.spglobal.com/Public/Release/PressReleases",
         "reading_type": f"{release_type} PMI survey reading",
@@ -288,7 +376,7 @@ def ensure_schema(db: sqlite3.Connection) -> None:
     db.executescript("""
         CREATE TABLE IF NOT EXISTS macro_indicator_observations (
             indicator TEXT NOT NULL, reference_period TEXT NOT NULL, publication_date TEXT NOT NULL,
-            observation_date TEXT, reading_type TEXT NOT NULL DEFAULT 'Observed',
+            observation_date TEXT, reading_type TEXT NOT NULL DEFAULT 'Observed', release_type TEXT,
             value REAL NOT NULL, unit TEXT NOT NULL, source_name TEXT NOT NULL, source_url TEXT,
             fetched_at TEXT NOT NULL, PRIMARY KEY(indicator,reference_period,source_name)
         );
@@ -309,6 +397,16 @@ def ensure_schema(db: sqlite3.Connection) -> None:
         db.execute("ALTER TABLE macro_indicator_observations ADD COLUMN observation_date TEXT")
     if "reading_type" not in columns:
         db.execute("ALTER TABLE macro_indicator_observations ADD COLUMN reading_type TEXT NOT NULL DEFAULT 'Observed'")
+    if "release_type" not in columns:
+        db.execute("ALTER TABLE macro_indicator_observations ADD COLUMN release_type TEXT")
+    db.execute("""
+        UPDATE macro_indicator_observations SET release_type='Final'
+        WHERE indicator='pmi' AND release_type IS NULL AND reading_type LIKE 'Final%'
+    """)
+    db.execute("""
+        UPDATE macro_indicator_observations SET release_type='Flash'
+        WHERE indicator='pmi' AND release_type IS NULL AND reading_type LIKE 'Flash%'
+    """)
     # Backfill metadata for observations written before these columns existed.
     # These feeds provide actual readings/survey results, not forecasts.
     legacy_types = {
@@ -337,22 +435,28 @@ def ensure_schema(db: sqlite3.Connection) -> None:
 def store_observation(db: sqlite3.Connection, item: dict, fetched_at: str) -> None:
     db.execute("""
         INSERT INTO macro_indicator_observations
-            (indicator,reference_period,publication_date,observation_date,reading_type,value,unit,source_name,source_url,fetched_at)
-        VALUES (:indicator,:reference_period,:publication_date,:observation_date,:reading_type,:value,:unit,:source_name,:source_url,:fetched_at)
+            (indicator,reference_period,publication_date,observation_date,reading_type,release_type,value,unit,source_name,source_url,fetched_at)
+        VALUES (:indicator,:reference_period,:publication_date,:observation_date,:reading_type,:release_type,:value,:unit,:source_name,:source_url,:fetched_at)
         ON CONFLICT(indicator,reference_period,source_name) DO UPDATE SET
             publication_date=excluded.publication_date,observation_date=excluded.observation_date,
             reading_type=excluded.reading_type,value=excluded.value,unit=excluded.unit,
-            source_url=excluded.source_url,fetched_at=excluded.fetched_at
-    """, {"reading_type": "Observed", **item, "fetched_at": fetched_at})
+            release_type=excluded.release_type,source_url=excluded.source_url,fetched_at=excluded.fetched_at
+        WHERE NOT (
+            macro_indicator_observations.indicator='pmi'
+            AND COALESCE(macro_indicator_observations.release_type, '')='Final'
+            AND COALESCE(excluded.release_type, '')='Flash'
+        )
+    """, {"reading_type": "Observed", "release_type": None, **item, "fetched_at": fetched_at})
 
 
 def get_latest(db: sqlite3.Connection, indicator: str) -> dict | None:
     row = db.execute("""
-        SELECT indicator,reference_period,observation_date,publication_date,value,unit,source_name,source_url,reading_type
+        SELECT indicator,reference_period,observation_date,publication_date,value,unit,source_name,source_url,reading_type,release_type
         FROM macro_indicator_observations WHERE indicator=?
-        ORDER BY publication_date DESC,reference_period DESC LIMIT 1
+        ORDER BY CASE WHEN indicator='pmi' AND release_type='Final' THEN 0 ELSE 1 END,
+                 publication_date DESC,reference_period DESC LIMIT 1
     """, (indicator,)).fetchone()
-    keys = ("indicator", "reference_period", "observation_date", "publication_date", "value", "unit", "source_name", "source_url", "reading_type")
+    keys = ("indicator", "reference_period", "observation_date", "publication_date", "value", "unit", "source_name", "source_url", "reading_type", "release_type")
     return dict(zip(keys, row)) if row else None
 
 
@@ -364,6 +468,40 @@ def is_fresh(publication_date: str | None, today: date, max_age_days: int) -> tu
     except ValueError:
         return False, None
     return 0 <= age_days <= max_age_days, age_days
+
+
+def yield_history_is_valid(
+    rows: list[dict], today: date, max_age_days: int,
+    lookback_days: int = YIELD_HISTORY_LOOKBACK_DAYS,
+    required_count: int = 2 * YIELD_WINDOW_SIZE,
+) -> bool:
+    """Require one complete, fresh batch of consecutive FBIL archive sessions."""
+    if len(rows) != required_count:
+        return False
+    observation_dates = [row.get("observation_date") for row in rows]
+    if None in observation_dates or len(set(observation_dates)) != required_count:
+        return False
+    if len({(row.get("unit"), row.get("source_name")) for row in rows}) != 1:
+        return False
+    # fetch_fbil_yields obtains the latest N sessions from FBIL's own archive
+    # calendar; a shared fetched_at confirms all rows came from that complete
+    # successful fetch rather than a mixture spanning a data gap.
+    if len({row.get("fetched_at") for row in rows}) != 1 or not rows[0].get("fetched_at"):
+        return False
+    lower_bound = today - timedelta(days=lookback_days)
+    parsed_dates = []
+    for row in rows:
+        try:
+            observed = date.fromisoformat(row["observation_date"])
+        except (TypeError, ValueError):
+            return False
+        if (observed < lower_bound or observed > today or observed.weekday() >= 5
+                or row.get("publication_date") != row.get("observation_date")):
+            return False
+        parsed_dates.append(observed)
+    latest = max(parsed_dates)
+    fresh, _ = is_fresh(latest.isoformat(), today, max_age_days)
+    return fresh
 
 
 def classify_growth(gdp: float | None, pmi: float | None) -> dict:
@@ -459,7 +597,7 @@ def nifty_factor_decision(
     rate_confirmation = (
         "Provisional" if rates == "Provisionally Up"
         else "Confirmed" if rates in {"Up", "Down"}
-        else "Conflicting" if inflation_signal is not None and yield_signal is not None and inflation_signal != yield_signal
+        else "Conflicting" if inflation_signal in {-1, 1} and yield_signal == -inflation_signal
         else "Unconfirmed"
     )
     return {
@@ -526,17 +664,18 @@ def build_snapshot(db: sqlite3.Connection, timestamp: datetime) -> dict:
 
     count = 2 * YIELD_WINDOW_SIZE
     recent_yields = db.execute("""
-        SELECT publication_date,observation_date,value,unit,source_name
+        SELECT publication_date,observation_date,value,unit,source_name,fetched_at
         FROM macro_indicator_observations WHERE indicator='bond_yield'
         ORDER BY publication_date DESC LIMIT ?
     """, (count,)).fetchall()
-    latest_yield_age = freshness["bond_yield"]["age_days"]
-    unique_dates = len({row[0] for row in recent_yields}) == count
-    same_series = len({(row[3], row[4]) for row in recent_yields}) == 1 if recent_yields else False
-    fresh_yield_trend = (
-        len(recent_yields) == count and unique_dates and same_series
-        and freshness["bond_yield"]["fresh"]
-    )
+    yield_rows = [
+        {"publication_date": row[0], "observation_date": row[1], "value": row[2],
+         "unit": row[3], "source_name": row[4], "fetched_at": row[5]}
+        for row in recent_yields
+    ]
+    fresh_yield_trend = yield_history_is_valid(
+        yield_rows, today, MAX_AGE_DAYS["bond_yield"], YIELD_HISTORY_LOOKBACK_DAYS, count
+    ) and freshness["bond_yield"]["fresh"]
     freshness["bond_yield"]["fresh"] = fresh_yield_trend
     freshness["bond_yield"]["status"] = "Fresh" if fresh_yield_trend else "Missing / stale"
 

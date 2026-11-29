@@ -105,7 +105,7 @@ async function load(){try{
   snapshot=await r.json(); const item=snapshot.indicators.pmi;
   document.querySelector('#pmi-observation-date').value=item?.observation_date||'';
   document.querySelector('#pmi-publication-date').value=item?.publication_date||'';
-  document.querySelector('#pmi-release-type').value=(item?.reading_type||'Flash').startsWith('Final')?'Final':'Flash';
+  document.querySelector('#pmi-release-type').value=item?.release_type||((item?.reading_type||'Flash').startsWith('Final')?'Final':'Flash');
   document.querySelector('#pmi-value').value=item?.value??'';
   renderDecision(snapshot.decision,snapshot.reason);renderValues();
   document.querySelector('#updated').textContent=`Snapshot updated ${snapshot.updated_at}.`;

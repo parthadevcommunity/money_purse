@@ -1,9 +1,10 @@
 import unittest
 import os
+import sqlite3
 import tempfile
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import macro_factor_data as macro
 
@@ -97,16 +98,228 @@ class MacroClassificationTests(unittest.TestCase):
         cells = ("Sep-26", "9.1", "0.11", "8.4", "0.14", "10.1", "0.10",
                  "9.9", "0.21", "9.7", "0.12", "10.0", "0.14")
         row = "<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>"
+        first_header = ("<tr><th rowspan='3'>Survey period ended</th>"
+                        "<th colspan='4'>Current Perception</th>"
+                        "<th colspan='4'>Three Months ahead Expectation</th>"
+                        "<th colspan='4'>One Year ahead Expectation</th></tr>")
+        second_header = ("<tr><th colspan='2'>Mean</th><th colspan='2'>Median</th>"
+                         "<th colspan='2'>Mean</th><th colspan='2'>Median</th>"
+                         "<th colspan='2'>Mean</th><th colspan='2'>Median</th></tr>")
+        third_header = "<tr>" + "".join("<th>Estimate</th><th>SE</th>" for _ in range(6)) + "</tr>"
         html = ("<html><body><p>Date : Oct 07, 2026</p>"
                 "<h1>Households’ Inflation Expectations Survey</h1>"
-                "<table><tr><th>Table 3: Household Inflation Expectations - "
-                "Current Perception, Three Months and One Year Ahead Expectations</th></tr>"
-                f"{row}</table></body></html>")
+                "<table><caption>Table 3: Household Inflation Expectations</caption>"
+                f"{first_header}{second_header}{third_header}{row}</table></body></html>")
         item = macro.parse_rbi_iesh_page(html.encode())
         self.assertEqual(item["reference_period"], "2026-09")
         self.assertEqual(item["publication_date"], "2026-10-07")
         self.assertEqual(item["value"], 10.0)
         self.assertEqual(item["reading_type"], "Household survey estimate")
+
+    def test_rbi_table_layout_change_fails_safely(self):
+        html = ("<html><body><p>Date : Oct 07, 2026</p>"
+                "<h1>Households’ Inflation Expectations Survey</h1>"
+                "<table><caption>Table 3: Household Inflation Expectations - One Year Ahead</caption>"
+                "<tr><th>Period</th><th>One Year Ahead</th></tr>"
+                "<tr><td>Sep-26</td><td>10.0</td></tr></table></body></html>")
+        with self.assertRaises(ValueError):
+            macro.parse_rbi_iesh_page(html.encode())
+
+    def test_yield_history_requires_ten_recent_distinct_same_batch_sessions(self):
+        today = date(2026, 11, 29)
+        dates = []
+        cursor = today
+        while len(dates) < 10:
+            if cursor.weekday() < 5:
+                dates.append(cursor.isoformat())
+            cursor -= timedelta(days=1)
+        rows = [{
+            "publication_date": observed,
+            "observation_date": observed,
+            "value": 7.2,
+            "unit": "% FBIL 10-year G-Sec par yield",
+            "source_name": "FBIL",
+            "fetched_at": "2026-11-29T10:00:00+00:00",
+        } for observed in dates]
+        self.assertTrue(macro.yield_history_is_valid(rows, today, 10, 31, 10))
+        self.assertFalse(macro.yield_history_is_valid(rows[:9], today, 10, 31, 10))
+
+        duplicate = [*rows[:9], dict(rows[8])]
+        self.assertFalse(macro.yield_history_is_valid(duplicate, today, 10, 31, 10))
+
+        weekend = [dict(row) for row in rows]
+        weekend[0]["observation_date"] = "2026-11-28"
+        weekend[0]["publication_date"] = "2026-11-28"
+        self.assertFalse(macro.yield_history_is_valid(weekend, today, 10, 31, 10))
+
+        stale_gap = [dict(row) for row in rows]
+        stale_gap[-1]["observation_date"] = (today - timedelta(days=40)).isoformat()
+        stale_gap[-1]["publication_date"] = stale_gap[-1]["observation_date"]
+        self.assertFalse(macro.yield_history_is_valid(stale_gap, today, 10, 31, 10))
+
+        mixed_series = [dict(row) for row in rows]
+        mixed_series[-1]["source_name"] = "Different FBIL series"
+        self.assertFalse(macro.yield_history_is_valid(mixed_series, today, 10, 31, 10))
+
+        mixed_batches = [dict(row) for row in rows]
+        mixed_batches[-1]["fetched_at"] = "2026-11-28T10:00:00+00:00"
+        self.assertFalse(macro.yield_history_is_valid(mixed_batches, today, 10, 31, 10))
+
+        stale_latest = [dict(row) for row in rows]
+        cursor = today - timedelta(days=11)
+        stale_dates = []
+        while len(stale_dates) < 10:
+            if cursor.weekday() < 5:
+                stale_dates.append(cursor.isoformat())
+            cursor -= timedelta(days=1)
+        for row, stale_date in zip(stale_latest, stale_dates):
+            row["observation_date"] = stale_date
+            row["publication_date"] = stale_date
+        self.assertFalse(macro.yield_history_is_valid(stale_latest, today, 10, 31, 10))
+
+    def test_fbil_archive_must_supply_ten_distinct_sessions_within_lookback(self):
+        today = date(2026, 11, 29)
+        archive_dates = []
+        cursor = today
+        while len(archive_dates) < 10:
+            if cursor.weekday() < 5:
+                archive_dates.append(cursor.isoformat())
+            cursor -= timedelta(days=1)
+        archive = [{"processRunDate": value} for value in archive_dates]
+        self.assertEqual(
+            macro.latest_fbil_archive_sessions(archive, 31, 10),
+            [date.fromisoformat(value) for value in archive_dates],
+        )
+        with self.assertRaisesRegex(ValueError, "only 9 sessions"):
+            macro.latest_fbil_archive_sessions(archive[:9], 31, 10)
+        with self.assertRaisesRegex(ValueError, "only 9 sessions"):
+            macro.latest_fbil_archive_sessions(archive[:9] + [archive[8]], 31, 10)
+
+    def test_snapshot_revalidates_saved_yield_rows_after_refresh_failure(self):
+        today = date(2026, 11, 29)
+        db = sqlite3.connect(":memory:")
+        macro.ensure_schema(db)
+        sessions = []
+        cursor = today
+        while len(sessions) < 10:
+            if cursor.weekday() < 5:
+                sessions.append(cursor.isoformat())
+            cursor -= timedelta(days=1)
+        sessions[-1] = sessions[-2]  # A corrupt saved row with a duplicate observation date.
+        for index, observed in enumerate(sessions):
+            macro.store_observation(db, {
+                "indicator": "bond_yield", "reference_period": f"session-{index}",
+                "observation_date": observed, "publication_date": observed,
+                "value": 7.2 + index / 100, "unit": "% FBIL 10-year G-Sec par yield",
+                "source_name": "FBIL GOI Prices including Par Yield",
+                "source_url": "https://www.fbil.org.in/", "reading_type": "Market observation",
+            }, "2026-11-29T10:00:00+00:00")
+        snapshot = macro.build_snapshot(db, datetime(2026, 11, 29, tzinfo=timezone.utc))
+        self.assertEqual(snapshot["yield_direction"], "Insufficient Data")
+        self.assertFalse(snapshot["freshness"]["bond_yield"]["fresh"])
+        db.close()
+
+    def test_rate_confirmation_labels(self):
+        rising = macro.nifty_factor_decision(7.8, 54.7, 10, 7.2, 7.3)
+        falling = macro.nifty_factor_decision(7.8, 54.7, 10, 7.3, 7.2)
+        flat = macro.nifty_factor_decision(7.8, 54.7, 10, 7.2, 7.2)
+        missing = macro.nifty_factor_decision(7.8, 54.7, 10, None, None)
+        self.assertEqual(rising["Rate Confirmation"], "Confirmed")
+        self.assertEqual(falling["Rate Confirmation"], "Conflicting")
+        self.assertEqual(flat["Rate Confirmation"], "Unconfirmed")
+        self.assertEqual(missing["Rate Confirmation"], "Provisional")
+        neutral_inflation = macro.nifty_factor_decision(7.8, 54.7, 5.5, 7.2, 7.3)
+        self.assertEqual(neutral_inflation["Rate Confirmation"], "Unconfirmed")
+
+    def test_flash_cannot_overwrite_final_in_sqlite(self):
+        db = sqlite3.connect(":memory:")
+        macro.ensure_schema(db)
+        final = {
+            "indicator": "pmi", "reference_period": "2026-10-31",
+            "observation_date": "2026-10-31", "publication_date": "2026-11-02",
+            "value": 54.7, "unit": "headline manufacturing PMI",
+            "source_name": "User-supplied S&P Global PMI release",
+            "source_url": "https://www.pmi.spglobal.com/", "reading_type": "Final PMI survey reading",
+            "release_type": "Final",
+        }
+        flash = {**final, "publication_date": "2026-11-03", "value": 56.0,
+                 "reading_type": "Flash PMI survey reading", "release_type": "Flash"}
+        first_flash = {**flash, "publication_date": "2026-11-01", "value": 53.9}
+        macro.store_observation(db, first_flash, "2026-11-01T00:00:00+00:00")
+        macro.store_observation(db, final, "2026-11-02T00:00:00+00:00")
+        macro.store_observation(db, flash, "2026-11-03T00:00:00+00:00")
+        newer_period_flash = {
+            **flash, "reference_period": "2026-11-18", "observation_date": "2026-11-18",
+            "publication_date": "2026-11-23",
+        }
+        macro.store_observation(db, newer_period_flash, "2026-11-23T00:00:00+00:00")
+        saved = macro.get_latest(db, "pmi")
+        self.assertEqual(saved["value"], 54.7)
+        self.assertEqual(saved["reading_type"], "Final PMI survey reading")
+        self.assertEqual(saved["publication_date"], "2026-11-02")
+        self.assertEqual(saved["release_type"], "Final")
+        db.close()
+
+    def test_conflicting_pmi_values_for_same_observation_release_and_publication_are_rejected(self):
+        content = (
+            "observation_date,publication_date,release_type,value\n"
+            "2026-10-31,2026-11-02,Final,54.7\n"
+            "2026-10-31,2026-11-02,Final,55.1\n"
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "pmi.csv"
+            path.write_text(content, encoding="utf-8")
+            with patch.dict(os.environ, {"PMI_CSV_PATH": str(path)}):
+                with self.assertRaises(ValueError):
+                    macro.fetch_authorized_pmi_csv()
+
+    def test_gdp_missing_publication_mapping_fails_safely(self):
+        payload = {"data": [{
+            "indicator": "GDP Growth Rate", "frequency": "Quarterly", "unit": "%",
+            "constant_price": "6.5", "year": "2026-27", "quarter": "Q2",
+        }]}
+        response = Mock()
+        response.json.return_value = payload
+        with patch.object(macro, "get", return_value=response), patch.dict(
+            os.environ, {"GDP_PUBLICATION_DATE": "", "GDP_SOURCE_URL": ""}
+        ):
+            with self.assertRaisesRegex(ValueError, "no verified publication date and source URL mapping"):
+                macro.fetch_gdp()
+
+    def test_gdp_release_mappings_have_verified_dates_and_source_urls(self):
+        expected = {
+            ("2025-26", "Q3"): "2026-02-27",
+            ("2025-26", "Q4"): "2026-06-05",
+            ("2026-27", "Q1"): "2026-08-31",
+        }
+        for quarter, publication_date in expected.items():
+            with self.subTest(quarter=quarter):
+                release = macro.GDP_RELEASES[quarter]
+                self.assertEqual(release["publication_date"], publication_date)
+                self.assertIn("pib.gov.in/PressReleasePage.aspx?PRID=", release["source_url"])
+        self.assertNotIn(("2026-27", "Q2"), macro.GDP_RELEASES)
+
+    def test_schema_migration_preserves_existing_macro_history(self):
+        db = sqlite3.connect(":memory:")
+        db.execute("""
+            CREATE TABLE macro_indicator_observations (
+                indicator TEXT NOT NULL, reference_period TEXT NOT NULL,
+                publication_date TEXT NOT NULL, value REAL NOT NULL, unit TEXT NOT NULL,
+                source_name TEXT NOT NULL, source_url TEXT, fetched_at TEXT NOT NULL,
+                PRIMARY KEY(indicator,reference_period,source_name)
+            )
+        """)
+        db.execute("""
+            INSERT INTO macro_indicator_observations
+            VALUES ('gdp','2026-27 Q1','2026-08-31',7.8,'%','MoSPI','https://pib.gov.in/','2026-08-31T00:00:00+00:00')
+        """)
+        macro.ensure_schema(db)
+        saved = macro.get_latest(db, "gdp")
+        count = db.execute("SELECT COUNT(*) FROM macro_indicator_observations").fetchone()[0]
+        self.assertEqual(count, 1)
+        self.assertEqual(saved["value"], 7.8)
+        self.assertEqual(saved["reading_type"], "Actual quarterly estimate")
+        db.close()
 
     def test_final_pmi_is_preferred_for_the_same_observation_period(self):
         content = (
@@ -120,6 +333,23 @@ class MacroClassificationTests(unittest.TestCase):
             with patch.dict(os.environ, {"PMI_CSV_PATH": str(path)}):
                 item = macro.fetch_authorized_pmi_csv()
         self.assertTrue(item["reading_type"].startswith("Final"))
+        self.assertEqual(item["value"], 54.7)
+        self.assertEqual(item["release_type"], "Final")
+
+    def test_latest_final_is_preferred_over_newer_flash(self):
+        content = (
+            "observation_date,publication_date,release_type,value\n"
+            "2026-09-30,2026-10-02,Final,53.8\n"
+            "2026-10-31,2026-11-02,Final,54.7\n"
+            "2026-11-18,2026-11-23,Flash,56.0\n"
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "pmi.csv"
+            path.write_text(content, encoding="utf-8")
+            with patch.dict(os.environ, {"PMI_CSV_PATH": str(path)}):
+                item = macro.fetch_authorized_pmi_csv()
+        self.assertEqual(item["release_type"], "Final")
+        self.assertEqual(item["publication_date"], "2026-11-02")
         self.assertEqual(item["value"], 54.7)
 
     def test_provisional_override_does_not_apply_without_growth_up(self):
