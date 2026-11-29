@@ -220,8 +220,8 @@ def nifty_factor_decision(
 ) -> dict:
     """Apply the Nifty factor thresholds and decision matrix to parsed readings.
 
-    Missing inputs produce null signals. If yield direction is unavailable, strong
-    growth plus high inflation can produce a provisional Value pick. The confirmed
+    Missing inputs produce null signals. Strong growth plus high inflation gives
+    a provisional Value pick unless rising yields confirm the rates-up signal. The confirmed
     matrix is: Up/Up -> Value, Up/Down -> Momentum, Down/Down -> Quality.
     """
     gdp_signal = None if gdp is None else 1 if gdp >= 6 else -1 if gdp <= 5 else 0
@@ -267,7 +267,8 @@ def nifty_factor_decision(
         ("Up", "Down"): "Momentum",
         ("Down", "Down"): "Quality",
     }.get((growth, rates), "No confirmed recommendation")
-    if provisional_rates and growth == "Up":
+    provisional_value = growth == "Up" and inflation_signal == 1 and yield_signal != 1
+    if provisional_value:
         factor = "Provisional Value"
 
     return {
@@ -277,7 +278,12 @@ def nifty_factor_decision(
         "Bond Yield Signal": yield_signal,
         "Growth Environment": growth,
         "Interest Rate Environment": rates,
-        "Rate Confirmation": "Provisional" if provisional_rates else "Confirmed" if rates in {"Up", "Down"} else "Unconfirmed",
+        "Rate Confirmation": (
+            "Confirmed" if rates in {"Up", "Down"} and yield_signal is not None
+            else "Provisional" if provisional_rates
+            else "Conflicting" if inflation_signal == 1 and yield_signal in {-1, 0}
+            else "Unconfirmed"
+        ),
         "Primary Factor": factor,
     }
 
@@ -331,7 +337,10 @@ def build_snapshot(db: sqlite3.Connection, timestamp: datetime) -> dict:
     if not missing and (growth, rates) == ("Down", "Up"):
         reasons.append("The framework does not define Growth Down + Rates Up.")
     if recommendation == "Provisional Value":
-        reasons.append("GDP and PMI indicate growth up and inflation signals rate-hike pressure; yield direction is unavailable, so Value is provisional.")
+        if yield_direction == "Insufficient data":
+            reasons.append("GDP and PMI indicate growth up and inflation signals rate-hike pressure; yield direction is unavailable, so Value is provisional.")
+        else:
+            reasons.append(f"GDP and PMI indicate growth up and inflation signals rate-hike pressure, but the yield is {yield_direction.lower()}; Value remains provisional.")
     if recommendation == "No confirmed recommendation" and not missing and not reasons:
         reasons.append("The signal combination does not select a factor in the decision matrix.")
     if recommendation not in {"No confirmed recommendation", "Provisional Value"}:
