@@ -165,6 +165,15 @@ def parse_rbi_publication_date(value: str) -> date:
     raise ValueError(f"Could not parse RBI publication date: {value!r}")
 
 
+def parse_rbi_reference_period(value: str) -> str:
+    for date_format in ("%b-%y", "%B-%y", "%b-%Y", "%B-%Y", "%b %y", "%B %y", "%b %Y", "%B %Y"):
+        try:
+            return datetime.strptime(value, date_format).strftime("%Y-%m")
+        except ValueError:
+            continue
+    raise ValueError(f"Could not parse RBI survey period: {value!r}")
+
+
 def _expanded_html_table(table) -> list[list[str | None]]:
     """Expand RBI table rowspans/colspans to make header columns explicit."""
     rows = table.find_all("tr")
@@ -200,23 +209,31 @@ def parse_rbi_iesh_page(content: bytes, source_url: str = RBI_IESH_URL) -> dict:
     if not release:
         raise ValueError("Could not read the RBI release date.")
     publication_date = parse_rbi_publication_date(release.group(1)).isoformat()
-    table = next((table for table in soup.find_all("table")
-                  if "table 3:" in table.get_text(" ", strip=True).lower()
-                  and "household inflation expectations" in table.get_text(" ", strip=True).lower()
-                  and "one year ahead" in table.get_text(" ", strip=True).lower()), None)
-    if table is None:
-        raise ValueError("Expected RBI Table 3 was not found.")
-    table_rows = table.find_all("tr")
+    tables = [table for table in soup.find_all("table")
+              if "table 3:" in table.get_text(" ", strip=True).lower()
+              and "household inflation expectations" in table.get_text(" ", strip=True).lower()
+              and "one year ahead" in table.get_text(" ", strip=True).lower()]
+    if len(tables) != 1:
+        if not tables:
+            raise ValueError("Expected RBI Table 3 was not found.")
+        raise ValueError("Multiple RBI Table 3 candidates were found.")
+    table = tables[0]
     grid = _expanded_html_table(table)
-    first_data_row = next((index for index, row in enumerate(table_rows)
-                           if row.find(["td", "th"]) and re.fullmatch(
-                               r"[A-Za-z]{3}-\d{2}", row.find(["td", "th"]).get_text(" ", strip=True)
-                           )), None)
-    if first_data_row is None:
+    date_pattern = re.compile(r"[A-Za-z]+[- ]\d{2,4}")
+    data_row_indexes = [index for index, row in enumerate(grid)
+                        if any(cell is not None and date_pattern.fullmatch(cell.strip()) for cell in row)]
+    if not data_row_indexes:
         raise ValueError("Could not identify RBI Table 3 observation rows.")
+    first_data_row = data_row_indexes[0]
     header_width = max((len(row) for row in grid[:first_data_row]), default=0)
-    if header_width != 13:
-        raise ValueError(f"RBI Table 3 header has {header_width} columns; expected 13.")
+    if header_width < 2:
+        raise ValueError("RBI Table 3 has incomplete column headings.")
+    first_grid_row = grid[first_data_row]
+    period_columns = [column for column, cell in enumerate(first_grid_row)
+                      if cell is not None and date_pattern.fullmatch(cell.strip())]
+    if len(period_columns) != 1:
+        raise ValueError("Could not uniquely identify the RBI survey-period column.")
+    period_column = period_columns[0]
     target_columns = []
     for column in range(header_width):
         labels = [str(grid[row][column] or "").strip().lower()
@@ -231,24 +248,27 @@ def parse_rbi_iesh_page(content: bytes, source_url: str = RBI_IESH_URL) -> dict:
     if len(target_columns) != 1:
         raise ValueError("Could not uniquely identify the RBI one-year-ahead median estimate column.")
     median_estimate_column = target_columns[0]
-    observations = []
-    for row in table_rows[first_data_row:]:
-        cells = [cell.get_text(" ", strip=True) for cell in row.find_all(["td", "th"])]
-        if not cells or not re.fullmatch(r"[A-Za-z]{3}-\d{2}", cells[0]):
+    observations: dict[str, float] = {}
+    for row_index in data_row_indexes:
+        row = grid[row_index]
+        if period_column >= len(row) or not row[period_column] or not date_pattern.fullmatch(row[period_column].strip()):
             continue
-        if len(cells) != 13:
-            raise ValueError("RBI Table 3 observation row no longer has the validated 13-column shape.")
-        period = datetime.strptime(cells[0], "%b-%y").strftime("%Y-%m")
+        period = parse_rbi_reference_period(row[period_column].strip())
+        if median_estimate_column >= len(row) or not row[median_estimate_column]:
+            raise ValueError(f"RBI Table 3 is missing the one-year median for {period}.")
         try:
-            value = float(cells[median_estimate_column])
+            value = float(row[median_estimate_column])
         except ValueError as error:
             raise ValueError(f"RBI Table 3 has an invalid median estimate for {period}.") from error
         if not 0 <= value <= 100:
-            continue
-        observations.append((period, value))
+            raise ValueError(f"RBI Table 3 median estimate is out of range for {period}.")
+        if period in observations and observations[period] != value:
+            raise ValueError(f"RBI Table 3 contains conflicting one-year medians for {period}.")
+        observations[period] = value
     if not observations:
         raise ValueError("Could not parse RBI median one-year-ahead expectation from Table 3.")
-    period, value = max(observations)
+    period = max(observations)
+    value = observations[period]
     return {
         "indicator": "inflation", "reference_period": period, "publication_date": publication_date,
         "observation_date": observation_date_for("inflation", period),
@@ -280,10 +300,15 @@ def latest_fbil_archive_sessions(
     return sessions[:required_count]
 
 
-def fetch_fbil_yields() -> list[dict]:
+def fetch_fbil_archive_sessions() -> list[date]:
     archive = get(FBIL_ARCHIVE_API, params={"authenticated": "false"}).json()
+    return latest_fbil_archive_sessions(archive)
+
+
+def fetch_fbil_yields(expected_sessions: list[date] | None = None) -> list[dict]:
+    if expected_sessions is None:
+        expected_sessions = fetch_fbil_archive_sessions()
     observations = []
-    expected_sessions = latest_fbil_archive_sessions(archive)
     for observed in expected_sessions:
         try:
             content = get(FBIL_WORKBOOK_API, params={"date": observed.isoformat()}).content
@@ -450,6 +475,8 @@ def store_observation(db: sqlite3.Connection, item: dict, fetched_at: str) -> No
 
 
 def get_latest(db: sqlite3.Connection, indicator: str) -> dict | None:
+    # Match the CSV rule: use the newest Final PMI when one exists, and use
+    # Flash only if no Final has been stored. Other indicators sort by date.
     row = db.execute("""
         SELECT indicator,reference_period,observation_date,publication_date,value,unit,source_name,source_url,reading_type,release_type
         FROM macro_indicator_observations WHERE indicator=?
@@ -474,12 +501,15 @@ def yield_history_is_valid(
     rows: list[dict], today: date, max_age_days: int,
     lookback_days: int = YIELD_HISTORY_LOOKBACK_DAYS,
     required_count: int = 2 * YIELD_WINDOW_SIZE,
+    expected_sessions: list[date] | None = None,
 ) -> bool:
-    """Require one complete, fresh batch of consecutive FBIL archive sessions."""
-    if len(rows) != required_count:
+    """Require stored yields to match the current FBIL archive session list."""
+    if expected_sessions is None or len(expected_sessions) != required_count or len(rows) != required_count:
         return False
     observation_dates = [row.get("observation_date") for row in rows]
     if None in observation_dates or len(set(observation_dates)) != required_count:
+        return False
+    if observation_dates != [session.isoformat() for session in expected_sessions]:
         return False
     if len({(row.get("unit"), row.get("source_name")) for row in rows}) != 1:
         return False
@@ -653,7 +683,10 @@ def macro_explanations(indicators: dict, freshness: dict, decision: dict, yield_
     return explanations
 
 
-def build_snapshot(db: sqlite3.Connection, timestamp: datetime) -> dict:
+def build_snapshot(
+    db: sqlite3.Connection, timestamp: datetime,
+    expected_yield_sessions: list[date] | None = None,
+) -> dict:
     today = timestamp.astimezone(INDIA_TZ).date()
     indicators = {name: get_latest(db, name) for name in ("gdp", "pmi", "inflation", "bond_yield")}
     freshness = {}
@@ -674,7 +707,8 @@ def build_snapshot(db: sqlite3.Connection, timestamp: datetime) -> dict:
         for row in recent_yields
     ]
     fresh_yield_trend = yield_history_is_valid(
-        yield_rows, today, MAX_AGE_DAYS["bond_yield"], YIELD_HISTORY_LOOKBACK_DAYS, count
+        yield_rows, today, MAX_AGE_DAYS["bond_yield"], YIELD_HISTORY_LOOKBACK_DAYS,
+        count, expected_yield_sessions,
     ) and freshness["bond_yield"]["fresh"]
     freshness["bond_yield"]["fresh"] = fresh_yield_trend
     freshness["bond_yield"]["status"] = "Fresh" if fresh_yield_trend else "Missing / stale"
@@ -760,11 +794,16 @@ def refresh_and_export() -> dict:
     fetched_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     fetchers = [("gdp", fetch_gdp), ("inflation", fetch_inflation),
                 ("bond_yield", fetch_fbil_yields), ("pmi", fetch_authorized_pmi_csv)]
+    expected_yield_sessions = None
     with sqlite3.connect(DATABASE) as db:
         ensure_schema(db)
         for name, fetcher in fetchers:
             try:
-                result = fetcher()
+                if name == "bond_yield":
+                    expected_yield_sessions = fetch_fbil_archive_sessions()
+                    result = fetcher(expected_yield_sessions)
+                else:
+                    result = fetcher()
                 items = result if isinstance(result, list) else ([result] if result else [])
                 for item in items:
                     store_observation(db, item, fetched_at)
@@ -775,7 +814,7 @@ def refresh_and_export() -> dict:
             db.execute("INSERT INTO macro_refresh_log(refreshed_at,indicator,status,detail) VALUES (?,?,?,?)",
                        (fetched_at, name, status, detail))
             print(f"{name}: {status} — {detail}")
-        snapshot = build_snapshot(db, datetime.now(timezone.utc))
+        snapshot = build_snapshot(db, datetime.now(timezone.utc), expected_yield_sessions)
         db.commit()
     PUBLIC_JSON.parent.mkdir(parents=True, exist_ok=True)
     PUBLIC_JSON.write_text(json.dumps(snapshot, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")

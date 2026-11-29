@@ -9,6 +9,30 @@ from unittest.mock import Mock, patch
 import macro_factor_data as macro
 
 
+def make_rbi_page(groups, rows):
+    first = "<tr><th rowspan='3'>Survey period ended</th>" + "".join(
+        f"<th colspan='4'>{label}</th>" for label, _ in groups
+    ) + "</tr>"
+    second = "<tr>" + "".join(
+        "<th colspan='2'>Mean</th><th colspan='2'>Median</th>" for _ in groups
+    ) + "</tr>"
+    third = "<tr>" + "".join(
+        "<th>Estimate</th><th>SE</th><th>Estimate</th><th>SE</th>" for _ in groups
+    ) + "</tr>"
+    data_rows = []
+    for period, values in rows:
+        cells = [period]
+        for values_for_group in values:
+            cells.extend(values_for_group)
+        data_rows.append("<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>")
+    return (
+        "<html><body><p>Date : Oct 07, 2026</p>"
+        "<h1>Households’ Inflation Expectations Survey</h1>"
+        "<table><caption>Table 3: Household Inflation Expectations</caption>"
+        f"{first}{second}{third}{''.join(data_rows)}</table></body></html>"
+    ).encode()
+
+
 class MacroClassificationTests(unittest.TestCase):
     def test_gdp_threshold_boundaries(self):
         self.assertEqual(macro.classify_growth(6, 51)["GDP Signal"], 1)
@@ -91,39 +115,81 @@ class MacroClassificationTests(unittest.TestCase):
     def test_rbi_date_parser_accepts_abbreviated_and_full_month_names(self):
         self.assertEqual(macro.parse_rbi_publication_date("Oct 07, 2026"), date(2026, 10, 7))
         self.assertEqual(macro.parse_rbi_publication_date("October 07, 2026"), date(2026, 10, 7))
+        self.assertEqual(macro.parse_rbi_reference_period("September-2026"), "2026-09")
         with self.assertRaises(ValueError):
             macro.parse_rbi_publication_date("not a date")
 
     def test_rbi_table_3_parser_reads_one_year_ahead_median(self):
-        cells = ("Sep-26", "9.1", "0.11", "8.4", "0.14", "10.1", "0.10",
-                 "9.9", "0.21", "9.7", "0.12", "10.0", "0.14")
-        row = "<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>"
-        first_header = ("<tr><th rowspan='3'>Survey period ended</th>"
-                        "<th colspan='4'>Current Perception</th>"
-                        "<th colspan='4'>Three Months ahead Expectation</th>"
-                        "<th colspan='4'>One Year ahead Expectation</th></tr>")
-        second_header = ("<tr><th colspan='2'>Mean</th><th colspan='2'>Median</th>"
-                         "<th colspan='2'>Mean</th><th colspan='2'>Median</th>"
-                         "<th colspan='2'>Mean</th><th colspan='2'>Median</th></tr>")
-        third_header = "<tr>" + "".join("<th>Estimate</th><th>SE</th>" for _ in range(6)) + "</tr>"
-        html = ("<html><body><p>Date : Oct 07, 2026</p>"
-                "<h1>Households’ Inflation Expectations Survey</h1>"
-                "<table><caption>Table 3: Household Inflation Expectations</caption>"
-                f"{first_header}{second_header}{third_header}{row}</table></body></html>")
-        item = macro.parse_rbi_iesh_page(html.encode())
+        groups = [
+            ("Current Perception", ("Mean", "Median")),
+            ("Three Months ahead Expectation", ("Mean", "Median")),
+            ("One Year ahead Expectation", ("Mean", "Median")),
+        ]
+        html = make_rbi_page(groups, [("Sep-26", [
+            ("9.1", "0.11", "8.4", "0.14"),
+            ("10.1", "0.10", "9.9", "0.21"),
+            ("9.7", "0.12", "10.0", "0.14"),
+        ])])
+        item = macro.parse_rbi_iesh_page(html)
         self.assertEqual(item["reference_period"], "2026-09")
         self.assertEqual(item["publication_date"], "2026-10-07")
         self.assertEqual(item["value"], 10.0)
         self.assertEqual(item["reading_type"], "Household survey estimate")
 
-    def test_rbi_table_layout_change_fails_safely(self):
-        html = ("<html><body><p>Date : Oct 07, 2026</p>"
-                "<h1>Households’ Inflation Expectations Survey</h1>"
-                "<table><caption>Table 3: Household Inflation Expectations - One Year Ahead</caption>"
-                "<tr><th>Period</th><th>One Year Ahead</th></tr>"
-                "<tr><td>Sep-26</td><td>10.0</td></tr></table></body></html>")
+    def test_rbi_parser_handles_different_column_count_and_order(self):
+        groups = [
+            ("Other Horizon", ("Mean", "Median")),
+            ("One Year ahead Expectation", ("Mean", "Median")),
+            ("Current Perception", ("Mean", "Median")),
+            ("Three Months ahead Expectation", ("Mean", "Median")),
+        ]
+        html = make_rbi_page(groups, [("Sep-26", [
+            ("1.0", "0.1", "2.0", "0.1"),
+            ("9.7", "0.12", "10.4", "0.14"),
+            ("9.1", "0.11", "8.4", "0.14"),
+            ("10.1", "0.10", "9.9", "0.21"),
+        ])])
+        item = macro.parse_rbi_iesh_page(html)
+        self.assertEqual(item["value"], 10.4)
+
+    def test_rbi_parser_rejects_missing_or_ambiguous_headers(self):
+        base = ("Current Perception", "Three Months ahead Expectation")
+        missing = [(label, ("Mean", "Median")) for label in base]
+        missing_html = make_rbi_page(missing, [("Sep-26", [
+            ("9", "0.1", "8", "0.1"), ("10", "0.1", "9", "0.1"),
+        ])])
         with self.assertRaises(ValueError):
-            macro.parse_rbi_iesh_page(html.encode())
+            macro.parse_rbi_iesh_page(missing_html)
+        ambiguous = [
+            ("One Year ahead Expectation", ("Mean", "Median")),
+            ("One Year ahead Expectation", ("Mean", "Median")),
+        ]
+        ambiguous_html = make_rbi_page(ambiguous, [("Sep-26", [
+            ("9", "0.1", "8", "0.1"), ("10", "0.1", "9", "0.1"),
+        ])])
+        with self.assertRaisesRegex(ValueError, "uniquely identify"):
+            macro.parse_rbi_iesh_page(ambiguous_html)
+
+    def test_rbi_parser_rejects_malformed_median_data(self):
+        groups = [("One Year ahead Expectation", ("Mean", "Median"))]
+        html = make_rbi_page(groups, [("Sep-26", [("9.7", "0.1", "not-number", "0.1")])])
+        with self.assertRaisesRegex(ValueError, "invalid median estimate"):
+            macro.parse_rbi_iesh_page(html)
+
+    def test_rbi_parser_rejects_malformed_period_rows(self):
+        groups = [("One Year ahead Expectation", ("Mean", "Median"))]
+        html = make_rbi_page(groups, [("Sept-26", [("9.7", "0.1", "10.0", "0.1")])])
+        with self.assertRaisesRegex(ValueError, "Could not parse RBI survey period"):
+            macro.parse_rbi_iesh_page(html)
+
+    def test_rbi_parser_rejects_conflicting_duplicate_periods(self):
+        groups = [("One Year ahead Expectation", ("Mean", "Median"))]
+        html = make_rbi_page(groups, [
+            ("Sep-26", [("9.7", "0.1", "10.0", "0.1")]),
+            ("Sep-26", [("9.7", "0.1", "10.2", "0.1")]),
+        ])
+        with self.assertRaisesRegex(ValueError, "conflicting one-year medians"):
+            macro.parse_rbi_iesh_page(html)
 
     def test_yield_history_requires_ten_recent_distinct_same_batch_sessions(self):
         today = date(2026, 11, 29)
@@ -141,29 +207,31 @@ class MacroClassificationTests(unittest.TestCase):
             "source_name": "FBIL",
             "fetched_at": "2026-11-29T10:00:00+00:00",
         } for observed in dates]
-        self.assertTrue(macro.yield_history_is_valid(rows, today, 10, 31, 10))
-        self.assertFalse(macro.yield_history_is_valid(rows[:9], today, 10, 31, 10))
+        expected_sessions = [date.fromisoformat(observed) for observed in dates]
+        self.assertTrue(macro.yield_history_is_valid(rows, today, 10, 31, 10, expected_sessions))
+        self.assertFalse(macro.yield_history_is_valid(rows[:9], today, 10, 31, 10, expected_sessions))
 
         duplicate = [*rows[:9], dict(rows[8])]
-        self.assertFalse(macro.yield_history_is_valid(duplicate, today, 10, 31, 10))
+        self.assertFalse(macro.yield_history_is_valid(duplicate, today, 10, 31, 10, expected_sessions))
 
         weekend = [dict(row) for row in rows]
         weekend[0]["observation_date"] = "2026-11-28"
         weekend[0]["publication_date"] = "2026-11-28"
-        self.assertFalse(macro.yield_history_is_valid(weekend, today, 10, 31, 10))
+        self.assertFalse(macro.yield_history_is_valid(weekend, today, 10, 31, 10, expected_sessions))
 
         stale_gap = [dict(row) for row in rows]
         stale_gap[-1]["observation_date"] = (today - timedelta(days=40)).isoformat()
         stale_gap[-1]["publication_date"] = stale_gap[-1]["observation_date"]
-        self.assertFalse(macro.yield_history_is_valid(stale_gap, today, 10, 31, 10))
+        stale_expected = [date.fromisoformat(row["observation_date"]) for row in stale_gap]
+        self.assertFalse(macro.yield_history_is_valid(stale_gap, today, 10, 31, 10, stale_expected))
 
         mixed_series = [dict(row) for row in rows]
         mixed_series[-1]["source_name"] = "Different FBIL series"
-        self.assertFalse(macro.yield_history_is_valid(mixed_series, today, 10, 31, 10))
+        self.assertFalse(macro.yield_history_is_valid(mixed_series, today, 10, 31, 10, expected_sessions))
 
         mixed_batches = [dict(row) for row in rows]
         mixed_batches[-1]["fetched_at"] = "2026-11-28T10:00:00+00:00"
-        self.assertFalse(macro.yield_history_is_valid(mixed_batches, today, 10, 31, 10))
+        self.assertFalse(macro.yield_history_is_valid(mixed_batches, today, 10, 31, 10, expected_sessions))
 
         stale_latest = [dict(row) for row in rows]
         cursor = today - timedelta(days=11)
@@ -175,7 +243,8 @@ class MacroClassificationTests(unittest.TestCase):
         for row, stale_date in zip(stale_latest, stale_dates):
             row["observation_date"] = stale_date
             row["publication_date"] = stale_date
-        self.assertFalse(macro.yield_history_is_valid(stale_latest, today, 10, 31, 10))
+        stale_expected = [date.fromisoformat(row["observation_date"]) for row in stale_latest]
+        self.assertFalse(macro.yield_history_is_valid(stale_latest, today, 10, 31, 10, stale_expected))
 
     def test_fbil_archive_must_supply_ten_distinct_sessions_within_lookback(self):
         today = date(2026, 11, 29)
@@ -195,6 +264,14 @@ class MacroClassificationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "only 9 sessions"):
             macro.latest_fbil_archive_sessions(archive[:9] + [archive[8]], 31, 10)
 
+    def test_archive_failure_does_not_validate_cached_yields(self):
+        with patch.object(macro, "get", side_effect=RuntimeError("offline")):
+            with self.assertRaisesRegex(RuntimeError, "offline"):
+                macro.fetch_fbil_archive_sessions()
+        self.assertFalse(macro.yield_history_is_valid(
+            [{}] * 10, date(2026, 11, 29), 10, 31, 10, expected_sessions=None
+        ))
+
     def test_snapshot_revalidates_saved_yield_rows_after_refresh_failure(self):
         today = date(2026, 11, 29)
         db = sqlite3.connect(":memory:")
@@ -205,6 +282,7 @@ class MacroClassificationTests(unittest.TestCase):
             if cursor.weekday() < 5:
                 sessions.append(cursor.isoformat())
             cursor -= timedelta(days=1)
+        expected_sessions = [date.fromisoformat(observed) for observed in sessions]
         sessions[-1] = sessions[-2]  # A corrupt saved row with a duplicate observation date.
         for index, observed in enumerate(sessions):
             macro.store_observation(db, {
@@ -214,9 +292,46 @@ class MacroClassificationTests(unittest.TestCase):
                 "source_name": "FBIL GOI Prices including Par Yield",
                 "source_url": "https://www.fbil.org.in/", "reading_type": "Market observation",
             }, "2026-11-29T10:00:00+00:00")
-        snapshot = macro.build_snapshot(db, datetime(2026, 11, 29, tzinfo=timezone.utc))
+        snapshot = macro.build_snapshot(
+            db, datetime(2026, 11, 29, tzinfo=timezone.utc), expected_sessions
+        )
         self.assertEqual(snapshot["yield_direction"], "Insufficient Data")
         self.assertFalse(snapshot["freshness"]["bond_yield"]["fresh"])
+        db.close()
+
+    def test_cached_yield_fallback_requires_and_accepts_matching_archive_sessions(self):
+        today = date(2026, 11, 29)
+        sessions = []
+        cursor = today
+        while len(sessions) < 10:
+            if cursor.weekday() < 5:
+                sessions.append(cursor.isoformat())
+            cursor -= timedelta(days=1)
+        expected_sessions = [date.fromisoformat(observed) for observed in sessions]
+        db = sqlite3.connect(":memory:")
+        macro.ensure_schema(db)
+        for index, observed in enumerate(sessions):
+            macro.store_observation(db, {
+                "indicator": "bond_yield", "reference_period": observed,
+                "observation_date": observed, "publication_date": observed,
+                "value": 7.30 if index < 5 else 7.20,
+                "unit": "% FBIL 10-year G-Sec par yield",
+                "source_name": "FBIL GOI Prices including Par Yield",
+                "source_url": "https://www.fbil.org.in/", "reading_type": "Market observation",
+            }, "2026-11-29T10:00:00+00:00")
+        valid_snapshot = macro.build_snapshot(
+            db, datetime(2026, 11, 29, tzinfo=timezone.utc), expected_sessions
+        )
+        mismatched_snapshot = macro.build_snapshot(
+            db, datetime(2026, 11, 29, tzinfo=timezone.utc), expected_sessions[:-1] + [today - timedelta(days=15)]
+        )
+        archive_unavailable_snapshot = macro.build_snapshot(
+            db, datetime(2026, 11, 29, tzinfo=timezone.utc), expected_yield_sessions=None
+        )
+        self.assertEqual(valid_snapshot["yield_direction"], "Sustained Rising")
+        self.assertTrue(valid_snapshot["freshness"]["bond_yield"]["fresh"])
+        self.assertEqual(mismatched_snapshot["yield_direction"], "Insufficient Data")
+        self.assertEqual(archive_unavailable_snapshot["yield_direction"], "Insufficient Data")
         db.close()
 
     def test_rate_confirmation_labels(self):
@@ -319,6 +434,19 @@ class MacroClassificationTests(unittest.TestCase):
         self.assertEqual(count, 1)
         self.assertEqual(saved["value"], 7.8)
         self.assertEqual(saved["reading_type"], "Actual quarterly estimate")
+        db.close()
+
+    def test_snapshot_json_schema_and_export_location_are_unchanged(self):
+        db = sqlite3.connect(":memory:")
+        macro.ensure_schema(db)
+        snapshot = macro.build_snapshot(db, datetime(2026, 11, 29, tzinfo=timezone.utc))
+        self.assertEqual(set(snapshot), {
+            "updated_at", "recommendation", "growth_state", "rates_state", "decision",
+            "confidence", "performance_character", "macro_explanation", "disclaimer",
+            "thresholds", "freshness_limits_days", "yield_direction", "reason",
+            "yield_comparison", "freshness", "indicators",
+        })
+        self.assertEqual(macro.PUBLIC_JSON, macro.ROOT / "docs" / "macro-momentum.json")
         db.close()
 
     def test_final_pmi_is_preferred_for_the_same_observation_period(self):
