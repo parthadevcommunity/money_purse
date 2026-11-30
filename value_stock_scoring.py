@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Score a supplied fundamentals snapshot without touching momentum rankings.
 
-Input is either a CSV or the separate ``fundamentals_snapshot`` SQLite table.
+Input is the separate ``fundamentals_snapshot`` SQLite table.
 Scores are percentile-based within each sector. The module does not fetch or
 invent fundamental data; callers must supply an authorized, dated snapshot.
 """
@@ -9,15 +9,13 @@ invent fundamental data; callers must supply an authorized, dated snapshot.
 from __future__ import annotations
 
 import argparse
-import csv
 import math
 import sqlite3
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-DEFAULT_CSV = ROOT / "data" / "fundamentals" / "fundamentals.csv"
 DEFAULT_DATABASE = ROOT / "nse_stock_prices.sqlite3"
-DEFAULT_OUTPUT = ROOT / "NSE_Value_Ranking.csv"
 
 # Draft weights from the proposed Value matrix; adjust only after review.
 WEIGHTS = {
@@ -83,11 +81,6 @@ def normalize(row: dict[str, object]) -> dict[str, object]:
     for field in ("REPORT_PERIOD", "AS_OF_DATE", "SOURCE"):
         result[field] = str(normalized.get(field, "") or "").strip()
     return result
-
-
-def read_csv(path: Path) -> list[dict[str, object]]:
-    with path.open(newline="", encoding="utf-8-sig") as handle:
-        return [normalize(row) for row in csv.DictReader(handle)]
 
 
 def read_database(path: Path) -> list[dict[str, object]]:
@@ -162,35 +155,43 @@ def score_rows(rows: list[dict[str, object]]) -> list[dict[str, object]]:
     return sorted(output, key=lambda row: (row["VALUE_RANK"] is None, row["VALUE_RANK"] or 0, row["SYMBOL"]))
 
 
-def write_csv(rows: list[dict[str, object]], path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    columns = ["SYMBOL", "SECTOR", "VALUE_SCORE", "VALUE_RANK", "DATA_COVERAGE", "SCORE_STATUS",
-               "REPORT_PERIOD", "AS_OF_DATE", "SOURCE", *WEIGHTS]
-    with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=columns, extrasaction="ignore")
-        writer.writeheader()
-        writer.writerows(rows)
+def save_scores(path: Path, rows: list[dict[str, object]]) -> None:
+    with sqlite3.connect(path) as db:
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS fundamentals_value_scores (
+                snapshot_date TEXT NOT NULL,symbol TEXT NOT NULL,sector TEXT NOT NULL,
+                value_score REAL,value_rank INTEGER,data_coverage REAL NOT NULL,
+                score_status TEXT NOT NULL,metrics_json TEXT NOT NULL,
+                PRIMARY KEY(snapshot_date,symbol)
+            )
+        """)
+        for row in rows:
+            metrics = {metric: row.get(metric) for metric in WEIGHTS}
+            db.execute("""
+                INSERT INTO fundamentals_value_scores
+                    (snapshot_date,symbol,sector,value_score,value_rank,data_coverage,score_status,metrics_json)
+                VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(snapshot_date,symbol) DO UPDATE SET
+                    sector=excluded.sector,value_score=excluded.value_score,value_rank=excluded.value_rank,
+                    data_coverage=excluded.data_coverage,score_status=excluded.score_status,
+                    metrics_json=excluded.metrics_json
+            """, (str(row.get("AS_OF_DATE") or ""), str(row["SYMBOL"]), str(row["SECTOR"]),
+                  row["VALUE_SCORE"], row["VALUE_RANK"], row["DATA_COVERAGE"], row["SCORE_STATUS"],
+                  json.dumps(metrics, allow_nan=False)))
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    source = parser.add_mutually_exclusive_group()
-    source.add_argument("--csv", type=Path, help="fundamentals CSV input")
-    source.add_argument("--db", type=Path, help="SQLite database containing fundamentals_snapshot")
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--db", type=Path, help="SQLite database containing fundamentals_snapshot")
     args = parser.parse_args()
-    if args.csv:
-        rows = read_csv(args.csv)
-    else:
-        db_path = args.db or DEFAULT_DATABASE
-        if args.db is None and not db_path.exists():
-            raise SystemExit(f"Database not found: {db_path}. Supply --csv or --db.")
-        rows = read_database(db_path)
+    db_path = args.db or DEFAULT_DATABASE
+    if not db_path.exists():
+        raise SystemExit(f"Database not found: {db_path}.")
+    rows = read_database(db_path)
     if not rows:
-        raise SystemExit("No fundamentals rows found; no ranking was written.")
+        raise SystemExit("No fundamentals rows found in SQLite; no ranking was written.")
     result = score_rows(rows)
-    write_csv(result, args.output)
-    print(f"Wrote {len(result)} value rows to {args.output}")
+    save_scores(db_path, result)
+    print(f"Saved {len(result)} Value score rows to SQLite ({db_path})")
     print(f"Complete scores ranked: {sum(row['VALUE_RANK'] is not None for row in result)}")
 
 

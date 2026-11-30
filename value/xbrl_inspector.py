@@ -6,6 +6,7 @@ import io
 import re
 import sqlite3
 import zipfile
+from html.entities import html5
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
@@ -76,6 +77,22 @@ def _fraction_value(element: ET.Element, sign: str | None, scale: str | None) ->
     return _numeric_value(str(numerator / denominator), sign, scale)
 
 
+def _xml_safe_html_entities(payload: bytes) -> bytes:
+    """Translate named HTML entities used by NSE iXBRL into XML references."""
+    xml_entities = {b"amp", b"lt", b"gt", b"apos", b"quot"}
+
+    def replace(match: re.Match[bytes]) -> bytes:
+        name = match.group(1)
+        if name in xml_entities:
+            return match.group(0)
+        character = html5.get(name.decode("ascii", "ignore") + ";")
+        if not character:
+            return match.group(0)
+        return "".join(f"&#x{ord(char):X};" for char in character).encode("ascii")
+
+    return re.sub(rb"&([A-Za-z][A-Za-z0-9]+);", replace, payload)
+
+
 def _read_container(data: bytes, filename: str) -> tuple[bytes, str]:
     if zipfile.is_zipfile(io.BytesIO(data)):
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
@@ -94,6 +111,7 @@ def _read_container(data: bytes, filename: str) -> tuple[bytes, str]:
 def inspect_xbrl(data: bytes, filename: str = "filing.xml") -> dict[str, Any]:
     """Extract XBRL structure, contexts, units and facts without taxonomy mapping."""
     payload, document_name = _read_container(data, filename)
+    payload = _xml_safe_html_entities(payload)
     namespace_map: dict[str, str] = {}
     try:
         for _, (prefix, uri) in ET.iterparse(io.BytesIO(payload), events=("start-ns",)):

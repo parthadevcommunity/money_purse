@@ -200,6 +200,13 @@ class ValueFilingPipelineTests(unittest.TestCase):
         self.assertTrue(revenue_facts[1]["is_duplicate"])
         self.assertEqual(revenue_facts[1]["duplicate_of"], 0)
 
+    def test_xbrl_inspector_accepts_named_html_entities_in_xhtml_payload(self):
+        payload = SAMPLE_XBRL.replace(
+            b">42</co:CustomerMetric>", b">A&mdash;B</co:CustomerMetric>")
+        result = inspect_xbrl(payload)
+        fact = next(item for item in result["facts"] if item["concept"] == "CustomerMetric")
+        self.assertEqual(fact["raw_value"], "A\u2014B")
+
     def test_xbrl_zip_selects_instance_document_and_malformed_xbrl_is_rejected(self):
         import io
         import zipfile
