@@ -20,40 +20,62 @@ def export_value_ranks() -> int:
         raise SystemExit(f"Database not found: {DATABASE}")
 
     with sqlite3.connect(f"file:{DATABASE}?mode=ro", uri=True) as db:
-        table = db.execute(
+        production_table = db.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='value_factor_scores'"
+        ).fetchone()
+        preview_table = db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='value_provisional_rank_preview'"
         ).fetchone()
         snapshots: list[str] = []
         total_rows = 0
-        if table:
+        publication_status = "production"
+        if production_table:
             snapshots = [row[0] for row in db.execute(
                 "SELECT DISTINCT snapshot_date FROM value_factor_scores "
                 "WHERE value_rank IS NOT NULL ORDER BY snapshot_date DESC"
             )]
-            for snapshot_date in snapshots:
+        if not snapshots and preview_table:
+            publication_status = "provisional_review"
+            snapshots = [row[0] for row in db.execute(
+                "SELECT DISTINCT snapshot_date FROM value_provisional_rank_preview "
+                "WHERE value_rank IS NOT NULL AND score_status='PROVISIONAL_REVIEW' "
+                "ORDER BY snapshot_date DESC"
+            )]
+        for snapshot_date in snapshots:
+            if publication_status == "production":
                 rows = db.execute(
                     "SELECT value_rank,symbol,sector,value_score,data_coverage,score_status "
                     "FROM value_factor_scores WHERE snapshot_date=? AND value_rank IS NOT NULL "
                     "ORDER BY value_rank,symbol",
                     (snapshot_date,),
                 ).fetchall()
-                payload = {
-                    "snapshot_date": snapshot_date,
-                    "rows": [{
-                        "rank": rank,
-                        "symbol": symbol,
-                        "sector": sector,
-                        "value_score": score,
-                        "data_coverage": coverage,
-                        "score_status": status,
-                    } for rank, symbol, sector, score, coverage, status in rows],
-                }
-                target = PUBLIC_DIR / f"{snapshot_date}.json"
-                target.write_text(json.dumps(payload, separators=(",", ":")) + "\n", encoding="utf-8")
-                total_rows += len(rows)
+            else:
+                rows = db.execute(
+                    "SELECT value_rank,symbol,sector,value_score,data_coverage,score_status "
+                    "FROM value_provisional_rank_preview WHERE snapshot_date=? "
+                    "AND value_rank IS NOT NULL AND score_status='PROVISIONAL_REVIEW' "
+                    "ORDER BY value_rank,symbol",
+                    (snapshot_date,),
+                ).fetchall()
+            payload = {
+                "snapshot_date": snapshot_date,
+                "publication_status": publication_status,
+                "rows": [{
+                    "rank": rank,
+                    "symbol": symbol,
+                    "sector": sector,
+                    "value_score": score,
+                    "data_coverage": coverage,
+                    "score_status": status,
+                } for rank, symbol, sector, score, coverage, status in rows],
+            }
+            target = PUBLIC_DIR / f"{snapshot_date}.json"
+            target.write_text(json.dumps(payload, separators=(",", ":")) + "\n", encoding="utf-8")
+            total_rows += len(rows)
 
     index = {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "publication_status": publication_status,
         "snapshot_dates": snapshots,
     }
     (PUBLIC_DIR / "index.json").write_text(
