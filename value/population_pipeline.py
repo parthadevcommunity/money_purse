@@ -1,0 +1,82 @@
+"""Run repeatable Value data population, normalization, and preview ranking steps.
+
+Each stage is idempotent and may be invoked alone. ``all`` runs them in order.
+Collected filings stay in review staging; the ranking is a provisional preview
+and never writes accepted financials or production Value/Momentum rank tables.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sqlite3
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from value.input_inventory import DATABASE, rebuild_inventory
+from value.provisional_ranking import build_preview
+from value.rendered_filing_ingest import import_all, reparse_staged_candidates
+
+
+def _log(message: str) -> None:
+    """Write timestamped progress directly to the terminal as work happens."""
+    print(f"[{datetime.now().astimezone().isoformat(timespec='seconds')}] {message}",
+          flush=True)
+
+
+def run_pipeline(*, database: Path = DATABASE, step: str = "all",
+                 limit: int | None = None, history_limit: int = 10_000,
+                 delay: float = 0.5, progress_every: int = 25,
+                 as_of: str | None = None) -> dict[str, Any]:
+    """Run one stage or the complete staged-input pipeline in dependency order."""
+    result: dict[str, Any] = {"step": step, "database": str(database)}
+    steps = ("reparse", "populate", "normalize", "rank") if step == "all" else (step,)
+    _log(f"Pipeline started: step={step}, database={database}")
+    if "reparse" in steps:
+        _log("Stage 1/4: rebuilding candidate metrics from all staged NSE filing rows")
+        result["reparse"] = {"filings": reparse_staged_candidates(database)}
+        _log(f"NSE candidate reparse complete: {result['reparse']['filings']} filings")
+    if "populate" in steps:
+        _log("Stage 2/4: loading and parsing NSE filings")
+        result["populate"] = import_all(
+            database=database, limit=limit, delay=delay,
+            progress_every=progress_every, history_limit=history_limit,
+        )
+        _log(f"Population complete: {json.dumps(result['populate'], sort_keys=True)}")
+    if "normalize" in steps:
+        _log("Stage 3/4: rebuilding normalized input inventory from NSE filings and prices")
+        with sqlite3.connect(database, timeout=60) as db:
+            result["normalize"] = {"symbols": rebuild_inventory(db)}
+        _log(f"Normalization complete: {result['normalize']['symbols']} symbols")
+    if "rank" in steps:
+        _log("Stage 4/4: building provisional ranking preview")
+        with sqlite3.connect(database, timeout=60) as db:
+            result["rank"] = build_preview(db, as_of)
+        _log(f"Ranking preview complete: {json.dumps(result['rank'], sort_keys=True)}")
+    _log("Pipeline finished")
+    return result
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--database", type=Path, default=DATABASE)
+    parser.add_argument("--step", choices=("populate", "reparse", "normalize", "rank", "all"),
+                        default="all", help="Run one resumable step or the full pipeline")
+    parser.add_argument("--limit", type=int,
+                        help="Limit population to the first N official NSE symbols")
+    parser.add_argument("--history-limit", type=int, default=10_000,
+                        help="Maximum missing FY/prior-YTD filings staged per population run")
+    parser.add_argument("--delay", type=float, default=0.5,
+                        help="Pause between NSE filing downloads")
+    parser.add_argument("--progress-every", type=int, default=25)
+    parser.add_argument("--as-of", help="Preview date; defaults to latest Momentum price date")
+    args = parser.parse_args()
+    result = run_pipeline(database=args.database, step=args.step, limit=args.limit,
+                          history_limit=args.history_limit, delay=args.delay,
+                          progress_every=args.progress_every, as_of=args.as_of)
+    print(json.dumps(result, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

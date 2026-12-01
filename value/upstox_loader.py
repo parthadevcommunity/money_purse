@@ -325,8 +325,12 @@ class RequestPacer:
         self.last_started = 0.0
         self.halted = threading.Event()
 
-    def stop(self) -> None:
-        self.halted.set()
+    def stop(self) -> bool:
+        """Halt new requests and return True only for the first stop signal."""
+        with self.lock:
+            first_stop = not self.halted.is_set()
+            self.halted.set()
+            return first_stop
 
     def wait(self) -> None:
         with self.lock:
@@ -431,7 +435,9 @@ def persist_if_changed(db: sqlite3.Connection, record: dict[str, Any], snapshot_
 
 def refresh(database: Path = DATABASE, *, limit: int | None = None,
             minimum_gap: float = 0.23, workers: int = 4,
-            resume: bool = False) -> dict[str, int]:
+            resume: bool = False,
+            only_symbols: set[str] | None = None,
+            missing_only: bool = False) -> dict[str, int]:
     load_local_env()
     token = os.environ.get("UPSTOX_ACCESS_TOKEN", "").strip()
     if not token:
@@ -445,6 +451,14 @@ def refresh(database: Path = DATABASE, *, limit: int | None = None,
         listing_client = requests.Session()
         listing_client.headers.update({**HEADERS, "User-Agent": "Mozilla/5.0 MoneyPurse Value/1.0"})
         universe = get_nse_universe(db, listing_client)
+        if missing_only:
+            has_history = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' "
+                                     "AND name='upstox_fundamentals_history'").fetchone()
+            loaded_symbols = ({row[0] for row in db.execute(
+                "SELECT DISTINCT symbol FROM upstox_fundamentals_history")} if has_history else set())
+            universe = [item for item in universe if item["symbol"] not in loaded_symbols]
+        if only_symbols is not None:
+            universe = [item for item in universe if item["symbol"] in only_symbols]
         if resume:
             already_loaded = {row[0] for row in db.execute(
                 "SELECT DISTINCT symbol FROM upstox_fundamentals_history WHERE snapshot_date=?",
@@ -453,6 +467,9 @@ def refresh(database: Path = DATABASE, *, limit: int | None = None,
             universe = [item for item in universe if item["symbol"] not in already_loaded]
         if limit:
             universe = universe[:limit]
+        print(f"Upstox refresh: {len(universe)} symbols queued; "
+              f"missing_only={missing_only}, workers={max(1, workers)}, "
+              f"minimum request gap={minimum_gap:.2f}s.", flush=True)
 
         request_pacer = RequestPacer(minimum_gap)
         def worker(item: dict[str, str]) -> tuple[dict[str, Any] | None, str | None, str | None]:
@@ -461,7 +478,11 @@ def refresh(database: Path = DATABASE, *, limit: int | None = None,
             try:
                 return fetch_company(client, item, request_pacer), None, None
             except UpstoxRateLimitError as error:
-                request_pacer.stop()
+                first_limit = request_pacer.stop()
+                if first_limit and "HTTP 429" in str(error):
+                    print(f"Upstox rate limit detected for {item['symbol']} (HTTP 429). "
+                          "Pausing new API requests; in-flight results will be saved and "
+                          "the run summary will report the affected symbols.", flush=True)
                 status = "rate_limited" if "HTTP 429" in str(error) else "paused"
                 return None, f"{item['symbol']}: {error}", status
             except (requests.RequestException, ValueError, RuntimeError, KeyError, TypeError) as error:
@@ -503,7 +524,7 @@ def refresh(database: Path = DATABASE, *, limit: int | None = None,
                     """, (snapshot_date, symbol, error_status or "failed",
                           datetime.now(INDIA_TZ).isoformat(timespec="seconds"), error))
                     db.commit()
-                if completed % 25 == 0:
+                if completed % 10 == 0:
                     print(f"Upstox refresh progress: {completed}/{len(universe)} symbols; "
                           f"{inserted} new date rows, {updated} same-day updates, "
                           f"{unchanged} unchanged, {len(errors)} failed, {paused} paused.", flush=True)
@@ -528,12 +549,18 @@ def main() -> None:
     parser.add_argument("--limit", type=int, help="Refresh only the first N symbols; useful for a pilot")
     parser.add_argument("--resume", action="store_true",
                         help="Skip symbols already stored today; use to continue an interrupted full refresh")
+    parser.add_argument("--symbol", action="append", default=[],
+                        help="Refresh only this symbol; may be repeated")
+    parser.add_argument("--missing-only", action="store_true",
+                        help="Refresh only NSE symbols with no Upstox fundamentals history")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--request-gap", type=float, default=0.23,
                         help="Minimum gap between API request starts; default respects a conservative rate")
     args = parser.parse_args()
     result = refresh(args.db, limit=args.limit, minimum_gap=args.request_gap,
-                     workers=args.workers, resume=args.resume)
+                     workers=args.workers, resume=args.resume,
+                     only_symbols=set(args.symbol) or None,
+                     missing_only=args.missing_only)
     print("Upstox SQLite refresh complete:")
     for key, value in result.items():
         print(f"  {key}: {value}")

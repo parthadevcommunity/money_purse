@@ -150,6 +150,17 @@ def sync_universe(db: sqlite3.Connection, symbols: list[dict[str, str]]) -> int:
                 company=COALESCE(excluded.company,value_stock_universe.company),
                 active=1,updated_at=excluded.updated_at
         """, (item["symbol"], item.get("isin") or None, item.get("company_name") or None, now))
+    # Universe refreshes should retain the local sector classification used by
+    # Value peer scoring, even though the NSE equity master has no sector field.
+    db.execute("""
+        UPDATE value_stock_universe
+        SET sector=(SELECT sc.sector FROM stock_classifications sc
+                    WHERE sc.symbol=value_stock_universe.symbol)
+        WHERE (sector IS NULL OR TRIM(sector)='')
+          AND EXISTS (SELECT 1 FROM stock_classifications sc
+                      WHERE sc.symbol=value_stock_universe.symbol
+                        AND sc.sector IS NOT NULL AND TRIM(sc.sector)<>'')
+    """)
     current_symbols = {item["symbol"] for item in symbols}
     if current_symbols:
         placeholders = ",".join("?" for _ in current_symbols)

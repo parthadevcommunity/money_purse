@@ -6,19 +6,53 @@ This repository contains a momentum scanner for NSE-listed stocks, a local CSV d
 
 `value_fundamentals.py` is the filings-first Value calculation path. It reads accepted financial records from SQLite and writes Value metric snapshots and ranks to Value-specific tables in `nse_stock_prices.sqlite3`; Momentum tables and calculations are separate.
 
-`python3 -m value.upstox_loader --resume` fetches live Upstox fundamentals and stores the full raw endpoint responses plus parsed fields in `upstox_fundamentals_history`. The token is read from the ignored local `.env` file and is never stored in SQLite. The loader uses the latest date in `daily_prices`, keeps one row per symbol/date, commits each completed stock, skips unchanged responses, and stops the batch on HTTP 429. Rerun after Upstox allows requests again; `--resume` skips symbols already saved for that market date. Four Upstox calls are made per stock: key ratios, yearly consolidated income statement, consolidated balance sheet, and consolidated cash flow.
+The legacy `python3 -m value.upstox_loader` command can archive Upstox fundamentals. The Value pipeline does not start a refresh automatically; it uses an already archived Upstox metric only as the last fallback when NSE and a verified staged BSE metric are unavailable.
 
 `python3 -m value.upstox_value_metrics` collects daily prices using the official Upstox NSE instrument master and Full Market Quotes V3 (`GET /v3/market-quote/quotes?instrument_key=...`). The master is cached in SQLite for seven days. Quote requests batch up to 500 unique NSE equity instrument keys. Use `--limit N` for a small refresh or `--dry-run` to estimate batches without network access. A successful run is skipped for the rest of that India market date unless `--force` is supplied. Quote snapshots (including Upstox symbol, last trade time, response timestamp and raw response), batch statuses, missing instruments, run summaries, and persistent request timestamps are stored in SQLite. The migration only adds columns or creates new quote-collection tables; existing data is retained. The collector uses a shared SQLite reservation limiter with safety thresholds of 45 requests/second, 450/minute, and 1,800/rolling 30 minutes for V3 quotes. It retries HTTP 429 and temporary server failures with exponential backoff and `Retry-After`, resumes failed/interrupted batches, and refuses overlapping runs.
 
 Market quotes are separate from financial statement refreshes. The existing fundamentals loader continues to use its own conservative shared request pacing; the V3 rolling-window limits are not applied to those endpoints. For a weekday scheduled refresh on macOS/Linux, add `15 16 * * 1-5 cd /Users/parthagundarpi/Documents/money_purse && python3 -m value.upstox_value_metrics >> value_quotes.log 2>&1` to the user's crontab. The collector's SQLite run lock prevents overlapping scheduled and manual runs.
 
-Upstox currently supplies P/E, P/B, EV/EBITDA, ROE, ROCE, annual profit history, and operating cash flow for some stocks. The detailed statements inspected so far do not separately report capex or total debt, and Upstox shareholding data reports ownership percentages rather than shares outstanding. Therefore `fcf_yield`, `ocf_ev_yield`, and `debt_equity` are not eligible for calculation from the current responses. No Value rank should be generated until those required inputs are sourced and validated; no zero or proxy values are used. Raw Upstox data remains in the local database and is not exported by this loader.
-
-The stored Cash Flow response does contain `Cash (End of the year)`; Balance Sheet total equity is derived only when `Total Equity & Liabilities`, `Current Liabilities`, and `Non-Current Liabilities` exist in the same period and statement basis. The current balance-sheet payload has no separate debt line, and the Cash Flow payload has no CapEx line. Quotes V3 provides price but not shares outstanding. As a result, after the V3 integration, the three ratios remain unavailable and Value ranking coverage remains incomplete. Live validation on 2026-11-30 collected quotes for 673 of the 735 symbols in two requests. Sixty-two symbols had no valid NSE equity key in Upstox's instrument master; those are logged as missing. This does not validate the missing financial inputs.
+The inventory derives P/E, P/B, EV/EBITDA, ROA, ROE, ROCE, debt/equity, TTM FCF yield, and TTM OCF/EV yield from NSE filings and market prices when aligned filing facts are available. For ranking metrics only, precedence is NSE-derived value, then a verified BSE fact staged in `value_external_financial_facts`, then the latest archived Upstox value. The BSE fallback is not an automatic filing downloader: BSE states that structured corporate financial data feeds require registration, a data plan, pricing/agreement and access; public BSE filing links can be staged with source metadata. The exchange requires listed entities to file Integrated Filing–Financial in XBRL through its Listing Centre. The pipeline records per-metric source/date in `normalized_financials_json` and `sources_json`; missing values remain NULL. NSE derivation formulas are recorded there too; EV/EBITDA and ROCE depend on the chosen statement definitions and may differ from vendor ratios. Annual earnings growth remains unavailable where two annual PAT filings cannot both be normalized to a known common unit. See [BSE Self Data Feed](https://marketdata.bseindia.com/) and [BSE filing circular](https://www.bseindia.com/markets/MarketInfo/DownloadAttach.aspx?attachedId=6b163bb8-fbe3-4e14-be9a-47b99f2cfaaf&id=20250523-40).
 
 The filing collector records NSE Integrated Filing rows, preserves original documents, inspects XBRL structure, and caches explicitly referenced taxonomy resources. Facts remain in `value_xbrl_fact_staging` with `REVIEW` status; no taxonomy-to-financial mapping or automatic insertion into normalized financial rows is enabled. `python3 -m value.rendered_filing_ingest` uses the public filing feed loaded by NSE's Integrated Filing webpage and parses each selected iXBRL rendering into `value_rendered_filing_imports`. NSE does not publish API documentation for that feed, so the collector is isolated and may need updates if NSE changes the page. The import stores original labels, displayed values, source hashes, and review-only candidate calculations; it does not promote them to `value_financials`, snapshots, or ranks. Value weights and thresholds remain provisional.
 
-`python3 -m value.input_inventory` rebuilds `value_metric_input_inventory`, an inputs-only staging table that joins the latest parsed NSE filing, latest Upstox snapshot, and latest Momentum daily close per symbol. Its `normalized_financials_json` stores monetary candidates in INR crore, with per-field source, period, basis, source scale, and conversion metadata; missing fields remain NULL. NSE flows retain their reported start/end dates and YTD status. It keeps PPE disposal proceeds, other bank balances, lease liabilities, and lease-liability payments separate; FCF before and after PPE disposal proceeds are distinct candidates. EV approximation deducts only cash equivalents, not other bank balances, and excludes lease liabilities. The filing audit status and consolidation basis are preserved. It estimates shares as NSE paid-up share capital divided by face value, then estimates market cap as those shares times the latest Momentum close. No normalized records are promoted to accepted financials; the command does not calculate scores or publish ranks. Do not begin scoring until required inputs and mappings are complete.
+For a small latest-filing pilot, use `python3 -m value.rendered_filing_ingest --symbol 20MICRONS --symbol RELIANCE`. For selected historical comparisons, `python3 -m value.rendered_filing_ingest --history-symbol 20MICRONS --period-end 2026-03-31 --period-end 2025-09-30` stages only those requested periods. `value.input_inventory` builds TTM cash flows only when it has an annual filing, current YTD filing, and matching prior-year YTD filing with the same basis, known units, and expected period starts. It uses FY + current YTD − prior-year YTD and labels pre-disposal and post-disposal FCF separately; otherwise TTM fields remain NULL with a reason.
+
+`python3 -m value.input_inventory` rebuilds `value_metric_input_inventory` from the latest parsed NSE filings and latest Momentum daily close per symbol. Use `--symbols 20MICRONS RELIANCE` to rebuild selected records while preserving the rest of the inventory. Its `normalized_financials_json` stores monetary candidates in INR crore, with per-field source, period, basis, source scale, and conversion metadata; missing fields remain NULL. NSE flows retain their reported start/end dates and YTD status. It keeps PPE disposal proceeds, other bank balances, lease liabilities, and lease-liability payments separate; FCF before and after PPE disposal proceeds are distinct candidates. EV is calculated both excluding and including lease liabilities, deducting cash equivalents only and not other bank balances. The filing audit status and consolidation basis are preserved. It derives approximate shares from NSE paid-up share capital divided by face value; a separately verified exact share-count fact takes precedence when available. Market cap uses the selected share count and latest Momentum close, with source and date recorded. No normalized records are promoted to accepted financials; the command does not publish production ranks.
+
+Use `--history-limit N` on `value.rendered_filing_ingest` to backfill up to N missing FY/prior-YTD source filings in one bounded batch. Repeated runs skip periods already staged with the current parser version. Records remain in review staging until explicitly accepted.
+
+For a repeatable staged workflow, run `python3 -m value.population_pipeline --step all`. It executes four resumable stages in order: reparse staged NSE filings, populate latest and missing historical NSE filings, rebuild the input inventory using NSE → verified staged BSE → already archived Upstox precedence, then write a review-only provisional ranking preview. If a run stops or you want to inspect a stage, call `--step reparse`, `--step populate`, `--step normalize`, or `--step rank` separately; rerunning a completed stage is safe. Use `--limit N` for a smaller population batch and `--history-limit N` to control historical backfill size. This does not run Nifty 500 validation, promote data, write production Value ranks, or enter the daily schedule.
+
+### Value pipeline commands
+
+Run these from the project root. The `all` command reparses and populates NSE filings, rebuilds the fallback-aware inventory, then creates a provisional ranking preview. It writes no accepted financials or production ranks.
+
+```bash
+# Run all four stages and show output in the terminal
+python3 -u -m value.population_pipeline --step all
+
+# Run all stages and save/print a fresh log
+python3 -u -m value.population_pipeline --step all 2>&1 | tee value_pipeline.log
+
+# Run all stages and append output to the existing log
+python3 -u -m value.population_pipeline --step all 2>&1 | tee -a value_pipeline.log
+
+# Run only one resumable stage
+python3 -u -m value.population_pipeline --step populate --history-limit 10000
+python3 -u -m value.population_pipeline --step normalize
+python3 -u -m value.population_pipeline --step rank
+
+# Small population pilot; then normalize and preview that staged inventory
+python3 -u -m value.population_pipeline --step populate --limit 20 --history-limit 40
+python3 -u -m value.population_pipeline --step normalize
+python3 -u -m value.population_pipeline --step rank
+
+# Follow a saved log while a run is active
+tail -f value_pipeline.log
+```
+
+Population is resumable: already parsed latest filings and historical periods with the current parser version are skipped on rerun. `--history-limit` bounds how many missing historical filing periods are attempted in that run; repeat `--step populate` until the final import summary shows no remaining eligible history work. The log from an already-running command cannot be recovered if it was started without `tee`; its output is available only in that terminal/session. Nifty 500 validation and daily scheduling are later steps and currently have no pipeline command.
 
 Collector commands:
 
@@ -28,6 +62,7 @@ python3 -m value.rendered_filing_ingest --limit 20
 python3 -m value.rendered_filing_ingest
 python3 -m value.rendered_filing_ingest --retry-missing-inputs
 python3 -m value.rendered_filing_ingest --reparse-staged
+python3 -m value.rendered_filing_ingest --history-symbol 20MICRONS --period-end 2026-03-31 --period-end 2025-09-30
 python3 -m value.filing_downloader --filing-id <filing-id>
 python3 -m value.xbrl_inspector --filing-id <filing-id>
 python3 -m value.taxonomy_registry --retry-missing
