@@ -45,6 +45,9 @@ def export_value_ranks() -> int:
         for snapshot_date in snapshots:
             momentum_file = MOMENTUM_DIR / f"{snapshot_date}.json"
             market_caps: dict[str, str] = {}
+            company_names = {symbol: company for symbol, company in db.execute(
+                "SELECT symbol,company FROM value_stock_universe WHERE company IS NOT NULL"
+            )}
             if momentum_file.is_file():
                 momentum_rows = json.loads(momentum_file.read_text(encoding="utf-8")).get("rows", [])
                 market_caps = {str(row.get("Stock", "")): str(row.get("Market_Cap", "Unclassified"))
@@ -70,6 +73,7 @@ def export_value_ranks() -> int:
                 "rows": [{
                     "rank": rank,
                     "symbol": symbol,
+                    "company_name": company_names.get(symbol, ""),
                     "sector": sector,
                     "value_score": score,
                     "data_coverage": coverage,
