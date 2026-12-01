@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 DATABASE = ROOT / "nse_stock_prices.sqlite3"
 PUBLIC_DIR = ROOT / "docs" / "value-ranks"
+MOMENTUM_DIR = ROOT / "docs" / "ranks"
 
 
 def export_value_ranks() -> int:
@@ -42,6 +43,12 @@ def export_value_ranks() -> int:
                 "ORDER BY snapshot_date DESC"
             )]
         for snapshot_date in snapshots:
+            momentum_file = MOMENTUM_DIR / f"{snapshot_date}.json"
+            market_caps: dict[str, str] = {}
+            if momentum_file.is_file():
+                momentum_rows = json.loads(momentum_file.read_text(encoding="utf-8")).get("rows", [])
+                market_caps = {str(row.get("Stock", "")): str(row.get("Market_Cap", "Unclassified"))
+                               for row in momentum_rows}
             if publication_status == "production":
                 rows = db.execute(
                     "SELECT value_rank,symbol,sector,value_score,data_coverage,score_status "
@@ -67,6 +74,7 @@ def export_value_ranks() -> int:
                     "value_score": score,
                     "data_coverage": coverage,
                     "score_status": status,
+                    "market_cap": market_caps.get(symbol, "Unclassified"),
                 } for rank, symbol, sector, score, coverage, status in rows],
             }
             target = PUBLIC_DIR / f"{snapshot_date}.json"
