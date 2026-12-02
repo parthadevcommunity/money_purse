@@ -221,8 +221,9 @@ def _normalized_financials(filing: sqlite3.Row | None,
     return result, missing
 
 
-def _latest_nse(db: sqlite3.Connection) -> dict[str, sqlite3.Row]:
-    selected: dict[str, sqlite3.Row] = {}
+def _latest_nse(db: sqlite3.Connection, only_symbols: set[str] | None = None
+               ) -> tuple[dict[str, sqlite3.Row], dict[str, dict[str, str]]]:
+    candidates_by_symbol: dict[str, list[sqlite3.Row]] = {}
     rows = db.execute("""
         SELECT f.* FROM value_rendered_filing_imports f
         JOIN (SELECT symbol,MAX(period_end) d FROM value_rendered_filing_imports
@@ -233,8 +234,37 @@ def _latest_nse(db: sqlite3.Connection) -> dict[str, sqlite3.Row]:
                  f.filing_date DESC
     """).fetchall()
     for row in rows:
-        selected.setdefault(row["symbol"], row)
-    return selected
+        if only_symbols is not None and row["symbol"] not in only_symbols:
+            continue
+        candidates_by_symbol.setdefault(row["symbol"], []).append(row)
+
+    selected: dict[str, sqlite3.Row] = {}
+    selection_notes: dict[str, dict[str, str]] = {}
+    for symbol, candidates in candidates_by_symbol.items():
+        preferred = candidates[0]
+        chosen = preferred
+        preferred_flow, _ = _ttm_cash_flows(db, symbol, preferred)
+        preferred_income, _ = _ttm_income_statement(db, symbol, preferred)
+        preferred_complete = (str(preferred_flow.get("status", "")).startswith("AVAILABLE")
+                              and preferred_income.get("status") == "AVAILABLE")
+        note = ("PREFERRED_BASIS_COMPLETE_TTM" if preferred_complete
+                else "PREFERRED_BASIS_RETAINED_NO_COMPLETE_ALTERNATIVE")
+        if not preferred_complete:
+            for alternative in candidates[1:]:
+                alternative_flow, _ = _ttm_cash_flows(db, symbol, alternative)
+                alternative_income, _ = _ttm_income_statement(db, symbol, alternative)
+                if (str(alternative_flow.get("status", "")).startswith("AVAILABLE")
+                        and alternative_income.get("status") == "AVAILABLE"):
+                    chosen = alternative
+                    note = "ALTERNATE_BASIS_COMPLETE_TTM"
+                    break
+        selected[symbol] = chosen
+        selection_notes[symbol] = {
+            "preferred_basis": str(preferred["consolidation"] or ""),
+            "selected_basis": str(chosen["consolidation"] or ""),
+            "selection_reason": note,
+        }
+    return selected, selection_notes
 
 
 def _ttm_cash_flows(db: sqlite3.Connection, symbol: str, current_filing: sqlite3.Row | None
@@ -620,7 +650,7 @@ def rebuild_inventory(db: sqlite3.Connection, only_symbols: set[str] | None = No
     db.row_factory = sqlite3.Row
     ensure_schema(db)
     now = datetime.now(timezone.utc).isoformat()
-    nse = _latest_nse(db)
+    nse, basis_selection = _latest_nse(db, only_symbols)
     prices = {r["symbol"]: r for r in db.execute("""
         SELECT p.symbol,p.trade_date,p.close FROM daily_prices p
         JOIN (SELECT symbol,MAX(trade_date) d FROM daily_prices WHERE close IS NOT NULL GROUP BY symbol) x
@@ -638,6 +668,7 @@ def rebuild_inventory(db: sqlite3.Connection, only_symbols: set[str] | None = No
         candidates = json.loads(filing["candidates_json"] or "{}") if filing else {}
         raw = candidates.get("raw_inputs", {})
         normalized, normalization_missing = _normalized_financials(filing, candidates)
+        normalized["filing_basis_selection"] = basis_selection.get(symbol)
         external = db.execute("""SELECT value,currency,source_scale,statement_basis,audit_status,
                     source_url,source_label,raw_values_json FROM value_external_financial_facts
             WHERE symbol=? AND period_end=? AND metric='lease_liabilities' AND status='STAGED'
