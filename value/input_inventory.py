@@ -795,7 +795,7 @@ def rebuild_inventory(db: sqlite3.Connection, only_symbols: set[str] | None = No
         inputs["pb"] = (float(inputs["market_cap"]) / ratio_equity
                          if inputs["market_cap"] and ratio_equity else None)
         inputs["ev_ebitda"] = (enterprise_value / ebitda
-                               if enterprise_value and ebitda else None)
+                               if enterprise_value is not None and ebitda not in {None, 0} else None)
         inputs["roa"] = (ttm_pat / balance_facts["total_assets"] * 100
                          if ttm_pat is not None and balance_facts.get("total_assets") else None)
         inputs["roe"] = (ttm_pat / ratio_equity * 100

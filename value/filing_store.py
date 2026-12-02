@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS value_filing_registry (
     symbol TEXT NOT NULL,
     isin TEXT,
     company_name TEXT,
+    announcement_subject TEXT,
     filing_type TEXT NOT NULL,
     reporting_period TEXT,
     filing_date TEXT,
@@ -105,6 +106,7 @@ def ensure_schema(db: sqlite3.Connection) -> None:
             "original_filename": "TEXT", "file_format": "TEXT", "file_size": "INTEGER",
             "http_status": "INTEGER", "http_content_type": "TEXT", "http_content_length": "INTEGER",
             "http_etag": "TEXT", "http_last_modified": "TEXT", "http_final_url": "TEXT",
+            "announcement_subject": "TEXT",
         },
         "value_xbrl_fact_staging": {
             "qname": "TEXT", "entity_identifier": "TEXT", "precision": "TEXT",
@@ -122,8 +124,10 @@ def ensure_schema(db: sqlite3.Connection) -> None:
 
 def make_filing_id(filing: dict[str, Any]) -> str:
     stable = "|".join(str(filing.get(key) or "") for key in (
-        "symbol", "filing_type", "reporting_period", "filing_date", "xbrl_url"
+        "symbol", "filing_type", "reporting_period", "filing_date"
     ))
+    stable += "|" + str(filing.get("document_url") or filing.get("xbrl_url")
+                         or filing.get("source_url") or "")
     return hashlib.sha256(stable.encode("utf-8")).hexdigest()
 
 
@@ -138,6 +142,7 @@ def save_discoveries(db: sqlite3.Connection, filings: list[dict[str, Any]]) -> t
             continue
         filing_type = str(filing.get("filing_type") or "Integrated Filing - Financials").strip()
         xbrl_url = str(filing.get("xbrl_url") or "").strip() or None
+        source_url = str(filing.get("document_url") or filing.get("source_url") or "")
         period = str(filing.get("reporting_period") or "").strip() or None
         existing = db.execute(
             "SELECT filing_id FROM value_filing_registry WHERE filing_id=?", (filing_id,)
@@ -157,12 +162,13 @@ def save_discoveries(db: sqlite3.Connection, filings: list[dict[str, Any]]) -> t
         amended = bool(has_revision or (previous and xbrl_url and previous[1] != xbrl_url))
         db.execute("""
             INSERT INTO value_filing_registry(
-                filing_id,symbol,isin,company_name,filing_type,reporting_period,filing_date,
+                filing_id,symbol,isin,company_name,announcement_subject,filing_type,reporting_period,filing_date,
                 source_url,xbrl_url,revision_date,revision_remarks,consolidation,is_amendment,status,discovered_at
-            ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,'DISCOVERED',?)
+            ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,'DISCOVERED',?)
         """, (
-            filing_id, symbol, filing.get("isin"), filing.get("company_name"), filing_type, period,
-            filing.get("filing_date"), str(filing.get("source_url") or ""), xbrl_url,
+            filing_id, symbol, filing.get("isin"), filing.get("company_name"),
+            filing.get("announcement_subject"), filing_type, period,
+            filing.get("filing_date"), source_url, xbrl_url,
             filing.get("revision_date"), filing.get("revision_remarks"), filing.get("consolidation"),
             int(amended), utc_now(),
         ))

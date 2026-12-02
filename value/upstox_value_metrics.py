@@ -445,9 +445,9 @@ def calculate_metrics(inputs: dict[str, Any], *, market_price: float | None,
     fcf_yield = ((ocf - capex) / market_cap * 100
                  if ocf is not None and capex is not None and market_cap and market_cap > 0 else None)
     ocf_ev_yield = (ocf / enterprise_value * 100
-                    if ocf is not None and enterprise_value is not None and enterprise_value > 0 else None)
+                    if ocf is not None and enterprise_value is not None and enterprise_value != 0 else None)
     debt_equity = (total_debt / total_equity
-                   if total_debt is not None and total_equity is not None and total_equity > 0 else None)
+                   if total_debt is not None and total_equity is not None and total_equity != 0 else None)
     return {"market_cap": market_cap, "enterprise_value": enterprise_value,
             "fcf_yield": fcf_yield, "ocf_ev_yield": ocf_ev_yield,
             "debt_equity": debt_equity}

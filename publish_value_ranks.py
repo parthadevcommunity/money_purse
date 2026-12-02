@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export saved Value ranks (without underlying financial metrics) for Pages."""
+"""Export Value ranks and selected financial metrics for GitHub Pages."""
 
 from __future__ import annotations
 
@@ -54,14 +54,14 @@ def export_value_ranks() -> int:
                                for row in momentum_rows}
             if publication_status == "production":
                 rows = db.execute(
-                    "SELECT value_rank,symbol,sector,value_score,data_coverage,score_status "
+                    "SELECT value_rank,symbol,sector,value_score,data_coverage,score_status,metrics_json "
                     "FROM value_factor_scores WHERE snapshot_date=? AND value_rank IS NOT NULL "
                     "ORDER BY value_rank,symbol",
                     (snapshot_date,),
                 ).fetchall()
             else:
                 rows = db.execute(
-                    "SELECT value_rank,symbol,sector,value_score,data_coverage,score_status "
+                    "SELECT value_rank,symbol,sector,value_score,data_coverage,score_status,metrics_json "
                     "FROM value_provisional_rank_preview WHERE snapshot_date=? "
                     "AND value_rank IS NOT NULL AND score_status='PROVISIONAL_REVIEW' "
                     "ORDER BY value_rank,symbol",
@@ -79,7 +79,12 @@ def export_value_ranks() -> int:
                     "data_coverage": coverage,
                     "score_status": status,
                     "market_cap": market_caps.get(symbol, "Unclassified"),
-                } for rank, symbol, sector, score, coverage, status in rows],
+                } | {
+                    "pe": (json.loads(metrics_json or "{}").get("PE")
+                           if "PE" in json.loads(metrics_json or "{}") else None),
+                    "ev_ebitda": (json.loads(metrics_json or "{}").get("EV_EBITDA")
+                                  if "EV_EBITDA" in json.loads(metrics_json or "{}") else None),
+                } for rank, symbol, sector, score, coverage, status, metrics_json in rows],
             }
             target = PUBLIC_DIR / f"{snapshot_date}.json"
             target.write_text(json.dumps(payload, separators=(",", ":")) + "\n", encoding="utf-8")

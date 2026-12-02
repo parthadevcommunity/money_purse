@@ -17,8 +17,10 @@ from .filing_store import ensure_schema, utc_now
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT / "data" / "raw" / "nse_filings"
+BSE_RAW_DIR = ROOT / "data" / "raw" / "bse_filings"
 ALLOWED_HOSTS = {"nseindia.com", "www.nseindia.com", "nsearchives.nseindia.com",
-                 "betanseapi.nseindia.com"}
+                 "betanseapi.nseindia.com", "www.bseindia.com", "bseindia.com",
+                 "api.bseindia.com"}
 
 
 def _allowed(url: str) -> bool:
@@ -46,19 +48,20 @@ def download_filing(db: sqlite3.Connection, filing_id: str, *, timeout: float = 
                     retries: int = 3, session: requests.Session | None = None) -> dict[str, str | int | None]:
     ensure_schema(db)
     row = db.execute(
-        "SELECT symbol,xbrl_url,original_path,sha256,retry_count FROM value_filing_registry WHERE filing_id=?",
+        "SELECT symbol,COALESCE(NULLIF(xbrl_url,''),source_url),original_path,sha256,retry_count,source_url "
+        "FROM value_filing_registry WHERE filing_id=?",
         (filing_id,),
     ).fetchone()
     if not row:
         raise KeyError(f"Unknown filing id: {filing_id}")
-    symbol, url, original_path, saved_hash, retry_count = row
+    symbol, url, original_path, saved_hash, retry_count, source_url = row
     if not url:
-        message = "Filing row has no XBRL download URL"
+        message = "Filing row has no document download URL"
         db.execute("UPDATE value_filing_registry SET status='REJECTED',error_message=? WHERE filing_id=?",
                    (message, filing_id))
         return {"status": "REJECTED", "error": message, "sha256": None, "path": None}
     if not _allowed(url):
-        message = "Download URL is outside the approved NSE source allowlist"
+        message = "Download URL is outside the approved NSE/BSE source allowlist"
         db.execute("UPDATE value_filing_registry SET status='REJECTED',error_message=? WHERE filing_id=?",
                    (message, filing_id))
         return {"status": "REJECTED", "error": message, "sha256": None, "path": None}
@@ -72,16 +75,18 @@ def download_filing(db: sqlite3.Connection, filing_id: str, *, timeout: float = 
 
     extension = Path(urlparse(url).path).suffix.lower()
     if not extension or len(extension) > 8:
-        extension = ".xbrl"
+        extension = ".xbrl" if "bseindia.com" not in url else ".pdf"
     safe_symbol = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in symbol)
-    folder = RAW_DIR / safe_symbol
+    folder = (BSE_RAW_DIR if "bseindia.com" in url else RAW_DIR) / safe_symbol
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / f"{filing_id[:24]}{extension}"
     if target.exists():
         target = folder / f"{filing_id[:24]}-{_sha256(target)[:12]}{extension}"
     partial = target.with_name(target.name + ".part")
     client = session or requests.Session()
-    client.headers.update({"User-Agent": "MoneyPurseValueFilingCollector/1.0", "Accept": "application/octet-stream, application/zip, application/xml, text/xml, */*"})
+    client.headers.update({"User-Agent": "Mozilla/5.0 (compatible; MoneyPurseValueFilingCollector/1.0)",
+                           "Accept": "application/octet-stream, application/pdf, application/zip, application/xml, text/xml, */*",
+                           "Referer": "https://www.bseindia.com/" if "bseindia.com" in url else "https://www.nseindia.com/"})
     last_error: Exception | None = None
     attempts = max(1, retries)
 

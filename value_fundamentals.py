@@ -32,6 +32,10 @@ WEIGHTS = {
     "EARNINGS_GROWTH": 5,
 }
 LOWER_BETTER = {"PE", "PB", "EV_EBITDA", "DEBT_EQUITY"}
+# A negative valuation multiple or debt/equity ratio usually reflects losses,
+# negative book equity, or both. Keep it as a real numeric observation, but do
+# not let a very negative number win the "lower is better" percentile.
+NEGATIVE_DISTRESS_METRICS = {"PE", "PB", "EV_EBITDA", "DEBT_EQUITY"}
 MAX_FILING_AGE_DAYS = 180
 FINANCIAL_AMOUNT_FIELDS = {
     "TTM_NET_INCOME", "TTM_EBITDA", "TTM_CFO", "TTM_CAPEX", "TOTAL_EQUITY",
@@ -665,23 +669,20 @@ def calculate_snapshot(db: sqlite3.Connection, as_of: str, *,
             operating_cash, capex = number(values.get("ttm_cfo")), number(values.get("ttm_capex"))
             fcf = operating_cash - capex if operating_cash is not None and capex is not None else None
             metrics = {
-                "PE": ratio(market_cap, net_income),
-                "PB": ratio(market_cap, number(values.get("total_equity"))),
-                "EV_EBITDA": ratio(enterprise_value, number(values.get("ttm_ebitda"))),
+                "PE": ratio(market_cap, net_income, positive_denominator=False),
+                "PB": ratio(market_cap, number(values.get("total_equity")), positive_denominator=False),
+                "EV_EBITDA": ratio(enterprise_value, number(values.get("ttm_ebitda")), positive_denominator=False),
                 "FCF_YIELD": ratio(fcf, market_cap, pct=True),
-                "OCF_EV_YIELD": ratio(operating_cash, enterprise_value, pct=True),
-                "ROE": ratio(net_income, number(values.get("avg_equity")), pct=True),
-                "ROCE": ratio(number(values.get("ttm_ebit")), number(values.get("capital_employed")), pct=True),
-                "DEBT_EQUITY": ratio(debt, number(values.get("total_equity"))),
+                "OCF_EV_YIELD": ratio(operating_cash, enterprise_value, pct=True, positive_denominator=False),
+                "ROE": ratio(net_income, number(values.get("avg_equity")), pct=True, positive_denominator=False),
+                "ROCE": ratio(number(values.get("ttm_ebit")), number(values.get("capital_employed")), pct=True, positive_denominator=False),
+                "DEBT_EQUITY": ratio(debt, number(values.get("total_equity")), positive_denominator=False),
                 "EARNINGS_GROWTH": ratio(
                     net_income - previous_income if net_income is not None and previous_income is not None else None,
-                    abs(previous_income) if previous_income is not None and previous_income > 0 else None,
+                    abs(previous_income) if previous_income is not None and previous_income != 0 else None,
                     pct=True,
                 ),
             }
-            for metric in ("PE", "PB", "EV_EBITDA"):
-                if metrics[metric] is not None and metrics[metric] <= 0:
-                    metrics[metric] = None
             validation_status = "ACCEPTED"
         record = {
             "snapshot_date": as_of, "symbol": values["symbol"], "sector": values.get("sector"),
@@ -739,6 +740,23 @@ def percentile(value: float, peers: list[float], lower_better: bool) -> float:
     return 100 - score if lower_better else score
 
 
+def metric_percentile(metric: str, value: float, peers: list[float]) -> float:
+    """Score a metric while treating negative valuation ratios as distress.
+
+    Negative PE/PB/EV-to-EBITDA and debt/equity values stay in the data and
+    count toward coverage. They receive the bottom score because the negative
+    sign represents losses or negative equity, not an unusually cheap multiple
+    or favorable leverage. Nonnegative observations are compared with the
+    nonnegative peer cohort. Other metrics keep ordinary percentile behavior,
+    so negative growth, returns, and yields rank below positive values.
+    """
+    if metric in NEGATIVE_DISTRESS_METRICS:
+        if value < 0:
+            return 0.0
+        peers = [peer for peer in peers if peer >= 0]
+    return percentile(value, peers, metric in LOWER_BETTER)
+
+
 def score_snapshot(db: sqlite3.Connection, records: list[dict[str, Any]], as_of: str,
                    minimum_coverage: float = 80) -> list[dict[str, Any]]:
     date.fromisoformat(as_of)
@@ -775,7 +793,7 @@ def score_snapshot(db: sqlite3.Connection, records: list[dict[str, Any]], as_of:
             if len(group) < MIN_SECTOR_PEERS:
                 insufficient_metrics.append(name)
                 continue
-            points += percentile(float(value), group, name in LOWER_BETTER) * weight
+            points += metric_percentile(name, float(value), group) * weight
             coverage += weight
         score = round(points / coverage, 2) if coverage else None
         filing_age = (date.fromisoformat(as_of) - date.fromisoformat(row["filing_date"])).days

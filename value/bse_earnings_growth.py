@@ -76,7 +76,7 @@ def _security_map(session: requests.Session, isins: set[str]) -> dict[str, dict[
     records = data if isinstance(data, list) else data.get("Table", data.get("Table1", []))
     mapped: dict[str, dict[str, str]] = {}
     for row in records:
-        isin = str(row.get("ISIN", row.get("ISINNO", ""))).strip().upper()
+        isin = str(row.get("ISIN_NUMBER", row.get("ISIN", row.get("ISINNO", "")))).strip().upper()
         if isin in isins:
             mapped[isin] = {
                 "scrip_code": str(row.get("SCRIP_CD", row.get("SCRIPCODE", row.get("SCRIP_CODE", "")))).strip(),
@@ -86,12 +86,21 @@ def _security_map(session: requests.Session, isins: set[str]) -> dict[str, dict[
 
 
 def _result_rows(session: requests.Session, scrip_code: str, start: date, end: date) -> list[dict[str, Any]]:
-    data = _request_json(session, ANNOUNCEMENTS, {
-        "pageno": 1, "strCat": "Result", "subcategory": "-1",
-        "strPrevDate": start.strftime("%Y%m%d"), "strToDate": end.strftime("%Y%m%d"),
-        "strSearch": "P", "strScrip": scrip_code, "strType": "C",
-    })
-    return data.get("Table", []) if isinstance(data, dict) else []
+    rows: dict[str, dict[str, Any]] = {}
+    cursor = start
+    while cursor <= end:
+        window_end = min(end, cursor + timedelta(days=350))
+        data = _request_json(session, ANNOUNCEMENTS, {
+            "pageno": 1, "strCat": "Result", "subcategory": "-1",
+            "strPrevDate": cursor.strftime("%Y%m%d"), "strToDate": window_end.strftime("%Y%m%d"),
+            "strSearch": "P", "strScrip": scrip_code, "strType": "C",
+        })
+        for row in data.get("Table", []) if isinstance(data, dict) else []:
+            identity = str(row.get("NEWSID") or row.get("ATTACHMENTNAME") or row.get("XML_NAME") or "")
+            if identity:
+                rows[identity] = row
+        cursor = window_end + timedelta(days=1)
+    return list(rows.values())
 
 
 def scan(database: Path = DATABASE, *, years: int = 3, limit: int | None = None,

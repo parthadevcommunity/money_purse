@@ -215,6 +215,16 @@ def export_rank_history() -> int:
         if not snapshots:
             raise SystemExit("No saved V2 ranks found. Run the scanner first.")
         caps = dict(connection.execute("SELECT symbol,category FROM market_cap_categories"))
+        company_names = dict(connection.execute(
+            "SELECT symbol,company FROM value_stock_universe WHERE company IS NOT NULL"
+        )) if connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='value_stock_universe'"
+        ).fetchone() else {}
+        latest_valuation_periods = dict(connection.execute(
+            "SELECT symbol,nse_period_end FROM value_metric_input_inventory WHERE nse_period_end IS NOT NULL"
+        )) if connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='value_metric_input_inventory'"
+        ).fetchone() else {}
         sectors = {
             symbol: (sector, sector_index)
             for symbol, sector, sector_index in connection.execute(
@@ -235,6 +245,36 @@ def export_rank_history() -> int:
 
         breadth_history = []
         for (snapshot_date,) in snapshots:
+            valuation = {}
+            valuation_periods = {}
+            value_table = None
+            for candidate in ("value_factor_scores", "value_provisional_rank_preview"):
+                if connection.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (candidate,)
+                ).fetchone() and connection.execute(
+                    f"SELECT 1 FROM {candidate} WHERE snapshot_date=? LIMIT 1", (snapshot_date,)
+                ).fetchone():
+                    value_table = candidate
+                    break
+            if value_table:
+                for symbol, metrics_json, *period in connection.execute(
+                    f"SELECT symbol,metrics_json," +
+                    ("nse_period_end " if value_table == "value_provisional_rank_preview" else "NULL ") +
+                    f"FROM {value_table} WHERE snapshot_date=?", (snapshot_date,)
+                ):
+                    metrics = json.loads(metrics_json or "{}")
+                    valuation[symbol] = metrics
+                    if period and period[0]:
+                        valuation_periods[symbol] = period[0]
+            else:
+                for symbol, inputs_json, period_end in connection.execute(
+                    "SELECT symbol,inputs_json,nse_period_end FROM value_metric_input_inventory"
+                ) if connection.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='value_metric_input_inventory'"
+                ).fetchone() else []:
+                    inputs = json.loads(inputs_json or "{}")
+                    valuation[symbol] = {"PE": inputs.get("pe"), "EV_EBITDA": inputs.get("ev_ebitda")}
+                    valuation_periods[symbol] = period_end
             records = connection.execute(
                 "SELECT symbol,rank,score,momentum_status,close,metrics_json "
                 "FROM momentum_rank_history WHERE model='V2' AND snapshot_date=? "
@@ -251,8 +291,13 @@ def export_rank_history() -> int:
                 rows.append({
                     "Rank": rank,
                     "Stock": symbol,
+                    "Company_Name": company_names.get(symbol, "") or symbol,
                     "Sector": sector or metrics.get("Sector") or "Unclassified",
                     "Market_Cap": caps.get(symbol, "Unclassified"),
+                    "PE": valuation.get(symbol, {}).get("PE", valuation.get(symbol, {}).get("pe")),
+                    "EV_EBITDA": valuation.get(symbol, {}).get("EV_EBITDA",
+                        valuation.get(symbol, {}).get("ev_ebitda")),
+                    "Valuation_Period": valuation_periods.get(symbol) or latest_valuation_periods.get(symbol, ""),
                     "Momentum_V2_Score_%": score,
                     "Momentum_Status": status or metrics.get("Momentum_Status", ""),
                     "Close": close,

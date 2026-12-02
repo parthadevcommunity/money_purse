@@ -15,7 +15,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from value_fundamentals import LOWER_BETTER, MIN_SECTOR_PEERS, WEIGHTS, percentile
+from value_fundamentals import MIN_SECTOR_PEERS, WEIGHTS, metric_percentile
 
 ROOT = Path(__file__).resolve().parents[1]
 DATABASE = ROOT / "nse_stock_prices.sqlite3"
@@ -93,10 +93,6 @@ def build_preview(db: sqlite3.Connection, as_of: str | None = None) -> dict[str,
         metrics: dict[str, float | None] = {}
         for metric, field in INPUT_FIELDS.items():
             value = _number(inputs.get(field))
-            if metric in {"PE", "PB", "EV_EBITDA"} and value is not None and value <= 0:
-                value = None
-            if metric == "DEBT_EQUITY" and value is not None and value < 0:
-                value = None
             metrics[metric] = value
         missing = [metric for metric, value in metrics.items() if value is None]
         rows.append({"symbol": symbol, "sector": sector, "metrics": metrics,
@@ -130,7 +126,7 @@ def build_preview(db: sqlite3.Connection, as_of: str | None = None) -> dict[str,
                 if value is not None and len(peers) < MIN_SECTOR_PEERS:
                     insufficient_peers.append(metric)
                 continue
-            points += percentile(value, peers, metric in LOWER_BETTER) * weight
+            points += metric_percentile(metric, value, peers) * weight
             coverage += weight
         score = round(points / coverage, 2) if coverage else None
         source_missing = []

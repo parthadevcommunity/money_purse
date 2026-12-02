@@ -14,6 +14,8 @@ import sqlite3
 import json
 from pathlib import Path
 
+from value_fundamentals import metric_percentile
+
 ROOT = Path(__file__).resolve().parent
 DEFAULT_DATABASE = ROOT / "nse_stock_prices.sqlite3"
 
@@ -68,15 +70,6 @@ def normalize(row: dict[str, object]) -> dict[str, object]:
     result: dict[str, object] = {"SYMBOL": symbol, "SECTOR": sector}
     for metric in WEIGHTS:
         value = number(normalized.get(metric))
-        # Ratios with non-positive denominators are not meaningful for a
-        # conventional value comparison; yields and growth may be negative.
-        invalid_if_nonpositive = {"PE", "PB", "EV_EBITDA"}
-        invalid_if_negative = {"DEBT_EQUITY"}
-        if value is not None and (
-            (metric in invalid_if_nonpositive and value <= 0)
-            or (metric in invalid_if_negative and value < 0)
-        ):
-            value = None
         result[metric] = value
     for field in ("REPORT_PERIOD", "AS_OF_DATE", "SOURCE"):
         result[field] = str(normalized.get(field, "") or "").strip()
@@ -98,11 +91,8 @@ def read_database(path: Path) -> list[dict[str, object]]:
 
 
 def metric_score(value: float, peers: list[float], metric: str) -> float:
-    """Empirical percentile, with mid-rank ties and reverse for lower-is-better."""
-    less = sum(peer < value for peer in peers)
-    equal = sum(peer == value for peer in peers)
-    percentile = 100 * (less + (equal - 1) / 2) / (len(peers) - 1) if len(peers) > 1 else 50.0
-    return 100 - percentile if metric in LOWER_IS_BETTER else percentile
+    """Empirical percentile with explicit distress handling for negative ratios."""
+    return metric_percentile(metric, value, peers)
 
 
 def score_rows(rows: list[dict[str, object]]) -> list[dict[str, object]]:
