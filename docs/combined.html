@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Combined Stock Ranks</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1020;--panel:#111a2e;--line:#26334d;--muted:#9aabc7;--text:#edf3ff;--accent:#7dd3fc}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172746,var(--bg) 55%);color:var(--text);font:14px/1.45 system-ui,-apple-system,sans-serif}main{max-width:1500px;margin:auto;padding:30px 22px 48px}h1{margin:0;font-size:clamp(25px,4vw,36px)}.sub{color:var(--muted);margin-top:7px}.links{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px}.links a{color:var(--accent)}.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0 14px}input,select,button{min-height:42px;border:1px solid var(--line);border-radius:10px;background:#101a2d;color:var(--text);padding:0 13px;font:inherit}input{flex:1 1 260px;max-width:450px}select{min-width:170px}.panel{overflow:hidden;border:1px solid var(--line);border-radius:14px;background:#0e1729ef}.table-wrap{overflow:auto;max-height:76vh}table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-variant-numeric:tabular-nums}th,td{padding:10px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid #202d43}th{position:sticky;top:0;background:#17243a;color:#d9e7fb;font-size:12px}th button{all:unset;cursor:pointer;font:inherit}th button:hover{color:var(--accent)}tbody tr:hover{background:#15233a}td:first-child,th:first-child{position:sticky;left:0;background:#111d31}th:first-child{z-index:2;background:#17243a}.foot{color:var(--muted);font-size:12px;margin:12px 2px}.error{padding:22px;color:#fecaca}
+  </style>
+</head>
+<body><main>
+  <h1>Combined Stock Ranks</h1>
+  <nav class="links"><a href="index.html">Momentum ranks</a><a href="growth.html">Growth ranks</a><a href="value.html">Value ranks</a><a href="macro.html">Nifty factor macro</a></nav>
+  <div class="sub" id="info">Loading the latest Growth, Value, and Momentum snapshots…</div>
+  <div class="sub">Combined rank weights: Growth 35%, Value 35%, Momentum 30%. Lower ranks are better; the combined rank sorts the weighted average of the three source ranks.</div>
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="Search company, stock, or sector…" aria-label="Search company, stock, or sector">
+    <select id="sector"><option value="">All sectors</option></select>
+    <select id="cap"><option value="">All market caps</option><option>Large Cap</option><option>Mid Cap</option><option>Small Cap</option><option>Unclassified</option></select>
+    <button id="reset" type="button">Reset filters</button>
+    <span id="count"></span>
+  </div>
+  <div class="foot" id="dates"></div>
+  <section class="panel"><div class="table-wrap" id="table"><div class="error">Loading ranks…</div></div></section>
+  <div class="foot">Only stocks present in all three latest published snapshots receive a combined rank. Source ranks use each source’s own ranked universe.</div>
+</main>
+<script>
+const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let allRows=[],sortKey='Combined_Rank',sortDir=1;
+const columns=['Combined_Rank','Stock','Company','Sector','Market_Cap','Growth_Rank','Value_Rank','Momentum_Rank'];
+function compare(a,b,key){const x=String(a[key]??''),y=String(b[key]??''),nx=Number(x),ny=Number(y);if(x!==''&&y!==''&&Number.isFinite(nx)&&Number.isFinite(ny))return nx-ny;return x.localeCompare(y,undefined,{numeric:true,sensitivity:'base'})}
+function render(){const q=$('#search').value.trim().toLowerCase(),sector=$('#sector').value,cap=$('#cap').value;const rows=allRows.filter(r=>(!q||[r.Stock,r.Company,r.Sector].some(v=>String(v||'').toLowerCase().includes(q)))&&(!sector||r.Sector===sector)&&(!cap||r.Market_Cap===cap));rows.sort((a,b)=>sortDir*compare(a,b,sortKey)||a.Stock.localeCompare(b.Stock));$('#count').textContent=`${rows.length.toLocaleString()} of ${allRows.length.toLocaleString()} stocks`;const head=`<thead><tr>${columns.map(c=>`<th><button data-key="${esc(c)}">${esc(c.replaceAll('_',' '))} ${sortKey===c?(sortDir===1?'↑':'↓'):''}</button></th>`).join('')}</tr></thead>`;const body=rows.map(r=>`<tr>${columns.map(c=>`<td>${esc(c==='Combined_Rank'?r[c].toFixed(2):(r[c]??'—'))}</td>`).join('')}</tr>`).join('');$('#table').innerHTML=`<table>${head}<tbody>${body}</tbody></table>`;document.querySelectorAll('th button').forEach(b=>b.onclick=()=>{if(sortKey===b.dataset.key)sortDir*=-1;else{sortKey=b.dataset.key;sortDir=1}render()})}
+async function latest(indexPath,folder){const index=await fetch(indexPath,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(`Could not load ${folder} snapshot index`);return r.json()});const date=(index.snapshot_dates||[])[0];if(!date)throw Error(`No ${folder} snapshots are published`);const data=await fetch(`${folder}/${encodeURIComponent(date)}.json`,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(`Could not load ${folder} snapshot ${date}`);return r.json()});return{date,data}}
+async function init(){try{const [growth,value,momentum]=await Promise.all([latest('growth-ranks/index.json','growth-ranks'),latest('value-ranks/index.json','value-ranks'),latest('ranks-index.json','ranks')]);const bySymbol=[new Map(),new Map(),new Map()];for(const [map,rows,key] of [[bySymbol[0],growth.data.rows||[],'rank'],[bySymbol[1],value.data.rows||[],'rank'],[bySymbol[2],momentum.data.rows||[],'Rank']])for(const row of rows){const symbol=String(row.symbol??row.Stock??'').trim().toUpperCase();const rank=Number(row[key]);if(symbol&&Number.isFinite(rank))map.set(symbol,row)}const symbols=[...bySymbol[0].keys()].filter(s=>bySymbol[1].has(s)&&bySymbol[2].has(s));allRows=symbols.map(symbol=>{const g=bySymbol[0].get(symbol),v=bySymbol[1].get(symbol),m=bySymbol[2].get(symbol);const gr=Number(g.rank),vr=Number(v.rank),mr=Number(m.Rank);return{Stock:symbol,Company:g.company_name||v.company_name||m.Company_Name||symbol,Sector:g.sector||v.sector||m.Sector||'Unclassified',Market_Cap:m.Market_Cap||g.market_cap||v.market_cap||'Unclassified',Growth_Rank:gr,Value_Rank:vr,Momentum_Rank:mr,Combined_Rank:.35*gr+.35*vr+.30*mr}});allRows.sort((a,b)=>a.Combined_Rank-b.Combined_Rank||a.Stock.localeCompare(b.Stock));allRows.forEach((r,i)=>r.Combined_Rank=i+1);const sectors=[...new Set(allRows.map(r=>r.Sector).filter(Boolean))].sort();$('#sector').innerHTML='<option value="">All sectors</option>'+sectors.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');$('#dates').textContent=`Growth: ${growth.date} · Value: ${value.date} · Momentum: ${momentum.date}`;$('#info').textContent=`${allRows.length.toLocaleString()} stocks ranked across all three latest snapshots`;render()}catch(e){$('#info').textContent='Combined ranks unavailable';$('#table').innerHTML=`<div class="error">${esc(e.message)}</div>`}}
+$('#search').addEventListener('input',render);$('#sector').addEventListener('change',render);$('#cap').addEventListener('change',render);$('#reset').addEventListener('click',()=>{$('#search').value='';$('#sector').value='';$('#cap').value='';render()});init();
+</script>
+</body></html>
