@@ -8,6 +8,8 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
+from publish_rank_history import SECTOR_INDEXES
+
 
 ROOT = Path(__file__).resolve().parent
 DATABASE = ROOT / "nse_stock_prices.sqlite3"
@@ -67,9 +69,39 @@ def export_value_ranks() -> int:
                     "ORDER BY value_rank,symbol",
                     (snapshot_date,),
                 ).fetchall()
+            sector_momentum = {}
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='index_daily_prices'").fetchone():
+                sectors = sorted({row[2] for row in rows if row[2] and row[2] != "Unclassified"})
+                for sector in sectors:
+                    ticker = SECTOR_INDEXES.get(sector)
+                    if not ticker:
+                        continue
+                    closes = db.execute(
+                        "SELECT trade_date,close FROM index_daily_prices "
+                        "WHERE index_ticker=? AND trade_date<=? AND close IS NOT NULL "
+                        "ORDER BY trade_date DESC LIMIT 2",
+                        (ticker, snapshot_date),
+                    ).fetchall()
+                    if len(closes) >= 2 and closes[1][1]:
+                        current_date, current_close = closes[0]
+                        prior_date, prior_close = closes[1]
+                        sector_momentum[sector] = {
+                            "index": ticker,
+                            "change_pct": round((current_close / prior_close - 1) * 100, 2),
+                            "from_date": prior_date,
+                            "to_date": current_date,
+                        }
+                    else:
+                        sector_momentum[sector] = {
+                            "index": ticker,
+                            "change_pct": None,
+                            "from_date": None,
+                            "to_date": None,
+                        }
             payload = {
                 "snapshot_date": snapshot_date,
                 "publication_status": publication_status,
+                "sector_momentum": sector_momentum,
                 "rows": [{
                     "rank": rank,
                     "symbol": symbol,
