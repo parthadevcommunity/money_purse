@@ -6,6 +6,10 @@ This repository contains a momentum scanner for NSE-listed stocks, a local CSV d
 
 `value_fundamentals.py` is the filings-first Value calculation path. It reads accepted financial records from SQLite and writes Value metric snapshots and ranks to Value-specific tables in `nse_stock_prices.sqlite3`; Momentum tables and calculations are separate.
 
+`growth_ranking.py` is a separate Growth pipeline. It normalizes completed March-year annual observations from archived Upstox fundamentals into `growth_financials`, then fills gaps from parsed NSE annual filings already stored in `value_rendered_filing_imports`. It writes Growth-only `growth_scores` and `growth_refresh_log` tables, `NSE_Growth_Ranking.csv`, and the audit worklist `NSE_Growth_Missing_Data.csv`. It makes no network calls. Run `python3 growth_ranking.py`; the sector peer minimum defaults to 5 and minimum data coverage to 60%, configurable with `--min-peer-count` and `--min-coverage`. Missing factors reduce the final score without rescaling. YoY/CAGR growth combines valid annual observations and caps extremes; positive PAT growth unsupported by revenue is discounted. EPS comparisons are suppressed across detected split, bonus, rights, or subdivision events. EBITDA is derived only when annual revenue, expenses, finance costs, and depreciation are explicit; operating margin uses EBIT/revenue. Debt/equity uses explicit borrowings and equity from the latest available filing. Some inputs remain unavailable because the local filings archive does not contain three years of complete statements for every issuer; do not substitute zeros or quarterly figures to force 100% coverage. Review the missing-data worklist and `growth_refresh_log` before interpreting ranks.
+
+Run `python3 growth_nse_gap_scan.py` to check Growth gaps against live NSE filings. By default it refreshes the latest filings for only symbols with gaps, asks the existing NSE importer to backfill up to 2,500 missing historical reports, refreshes Growth, then writes timestamped CSV and log files under `reports/`. Live filing data remains in review staging. Use `--local-only` to scan cached data, `--symbol SYMBOL` to restrict the scan, `--history-limit N` to change the backfill cap, or `--output PATH --log PATH` to choose exact destinations. The log records retrieval errors and the final per-metric gap counts; the CSV lists relevant filing URLs, dates, statement lines, units, and extraction validation status. NSE may block automated requests; a failed live run exits with status 2 and preserves the local audit output.
+
 The legacy `python3 -m value.upstox_loader` command can archive Upstox fundamentals. The Value pipeline does not start a refresh automatically; it uses an already archived Upstox metric only as the last fallback when NSE and a verified staged BSE metric are unavailable.
 
 `python3 -m value.upstox_value_metrics` collects daily prices using the official Upstox NSE instrument master and Full Market Quotes V3 (`GET /v3/market-quote/quotes?instrument_key=...`). The master is cached in SQLite for seven days. Quote requests batch up to 500 unique NSE equity instrument keys. Use `--limit N` for a small refresh or `--dry-run` to estimate batches without network access. A successful run is skipped for the rest of that India market date unless `--force` is supplied. Quote snapshots (including Upstox symbol, last trade time, response timestamp and raw response), batch statuses, missing instruments, run summaries, and persistent request timestamps are stored in SQLite. The migration only adds columns or creates new quote-collection tables; existing data is retained. The collector uses a shared SQLite reservation limiter with safety thresholds of 45 requests/second, 450/minute, and 1,800/rolling 30 minutes for V3 quotes. It retries HTTP 429 and temporary server failures with exponential backoff and `Retry-After`, resumes failed/interrupted batches, and refuses overlapping runs.
@@ -152,7 +156,7 @@ The scanner imports market-cap categories into the database from [`amfi_market_c
 
 ## Publish rank snapshots with GitHub Pages
 
-The static site is in [`docs/`](docs/). After each scanner run, the saved V2 rank snapshots are exported as JSON files under `docs/ranks/`; the page lets visitors select a date and search, filter, and sort ranks by sector and market cap. The SQLite database and price history are not published.
+The static site is in [`docs/`](docs/). Momentum, Value, and Growth ranks are exported as JSON files under `docs/`; visitors can select a snapshot and search, filter, and sort stocks. Growth ranks are displayed at `growth.html`. The SQLite database and price history are not published.
 
 To publish the page, configure GitHub Pages once under **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**. The Actions workflow uploads the static `docs/` site and deploys it. To update rank data, run the scanner and push changed `docs/` files to `main`; that push triggers deployment. The page URL is `https://parthadevcommunity.github.io/money_purse/`.
 
@@ -163,7 +167,7 @@ python3 new_code_transcipt_load_only.py
 ./publish_ranks.sh
 ```
 
-The scanner updates the SQLite database and local ranking files. The publishing script does not download prices or change the database; it exports the saved ranks and pushes the static files. The push triggers the Pages deployment workflow.
+The scanner updates the SQLite database and local ranking files. The publishing script exports the saved Momentum, Value, and Growth ranks and pushes the static files. The push triggers the Pages deployment workflow.
 
 ### Schedule the daily refresh
 
