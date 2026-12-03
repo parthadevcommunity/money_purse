@@ -19,12 +19,13 @@
   <section class="sector-panel" aria-labelledby="sector-heading">
     <h2 id="sector-heading">Sector Value indicators</h2>
     <div class="sector-note">Compare sector average Value scores, ranked stock counts, and average data coverage across saved Value snapshots.</div>
-    <div class="sector-toolbar"><label for="date">Rank date</label><select id="date" disabled></select><label for="sector-measure">Measure</label><select id="sector-measure"><option value="above75_pct">Score ≥75 share</option><option value="avg_score">Average Value score</option><option value="ranked_count">Ranked stocks</option><option value="avg_coverage">Average data coverage</option></select><label for="sector-range">Timeframe</label><select id="sector-range"><option value="30">1 month</option><option value="90" selected>3 months</option><option value="180">6 months</option><option value="all">All history</option></select></div>
+    <div class="sector-toolbar"><label for="sector-measure">Measure</label><select id="sector-measure"><option value="above75_pct">Score ≥75 share</option><option value="avg_score">Average Value score</option><option value="ranked_count">Ranked stocks</option><option value="avg_coverage">Average data coverage</option></select><label for="sector-range">Timeframe</label><select id="sector-range"><option value="30">1 month</option><option value="90" selected>3 months</option><option value="180">6 months</option><option value="all">All history</option></select></div>
     <div class="sector-chart" id="sector-chart"><div class="empty">Loading sector indicators…</div></div>
     <div class="sector-legend" id="sector-legend"></div>
     <div class="sector-grid" id="sector-summary"></div>
   </section>
   <div class="toolbar">
+    <label for="date">Rank date</label><select id="date" disabled aria-label="Select Value rank date"></select>
     <input id="search" type="search" placeholder="Search company name or symbol…" aria-label="Search company names or symbols">
     <select id="sector" aria-label="Filter by sector"><option value="">All sectors</option></select>
     <select id="cap" aria-label="Filter by market capitalization"><option value="">All market caps</option><option>Large Cap</option><option>Mid Cap</option><option>Small Cap</option><option>Unclassified</option></select>
