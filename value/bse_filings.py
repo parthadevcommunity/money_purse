@@ -13,6 +13,7 @@ import json
 import re
 import sqlite3
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -47,6 +48,121 @@ FINANCIAL_ROW_RE = re.compile(
     r"profit|loss|revenue|income|cash flow|operating activities|investing activities|"
     r"financing activities|borrowings|total assets|equity|capital employed|tax expense|"
     r"depreciation|finance cost|exceptional item|earnings per share", re.I)
+
+
+def export_review_queue(database: Path, output: Path) -> int:
+    """Export extracted BSE candidates with their source metadata for human review."""
+    with sqlite3.connect(database) as db:
+        db.row_factory = sqlite3.Row
+        ensure_schema(db)
+        ensure_parse_schema(db)
+        rows = db.execute("""SELECT r.filing_id,r.symbol,r.company_name,r.reporting_period,
+                r.filing_date,r.source_url,r.sha256,r.announcement_subject,
+                e.parse_status,e.page_count,e.candidates_json,
+                i.missing_inputs_json,i.populated_input_count,i.field_count
+            FROM value_filing_registry r JOIN value_bse_pdf_extractions e USING(filing_id)
+            LEFT JOIN value_metric_input_inventory i ON i.symbol=r.symbol
+            WHERE r.filing_type='BSE Financial Results'
+            ORDER BY COALESCE(i.populated_input_count,0),r.symbol,r.reporting_period,r.filing_date""").fetchall()
+    payload = [dict(row) for row in rows]
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return len(payload)
+
+
+def stage_reviewed_facts(database: Path, facts_path: Path) -> int:
+    """Persist only explicitly reviewed BSE facts as VERIFIED external inputs.
+
+    The JSON is a human review artifact. Every row must identify its source
+    filing, exact period, statement basis, currency/scale, audit status and
+    reviewer attestation. Candidate extraction itself never calls this method.
+    """
+    facts = json.loads(facts_path.read_text(encoding="utf-8"))
+    if not isinstance(facts, list):
+        raise ValueError("Reviewed facts file must contain a JSON list")
+    from value.input_inventory import ensure_schema as ensure_inventory_schema
+
+    allowed_basis = {"STANDALONE", "CONSOLIDATED"}
+    allowed_audit = {"AUDITED", "UNAUDITED", "LIMITED_REVIEW", "UNKNOWN"}
+    allowed_metrics = {"PE", "PB", "EV_EBITDA", "FCF_YIELD", "OCF_EV_YIELD",
+                       "FCF_YIELD_TTM_PCT", "OCF_EV_YIELD_TTM_PCT", "ROE", "ROCE",
+                       "DEBT_EQUITY", "EARNINGS_GROWTH", "SHARES_OUTSTANDING",
+                       "LEASE_LIABILITIES"}
+    allowed_currencies = {"INR", "RUPEES", "NOT_APPLICABLE"}
+    allowed_scales = {"INR", "RUPEES", "THOUSAND_INR", "THOUSAND_RUPEES",
+                      "LAKH", "LAKHS", "LAKH_INR", "CRORE", "CRORES", "CRORE_INR",
+                      "NOT_APPLICABLE"}
+    inserted = 0
+    with sqlite3.connect(database, timeout=60) as db:
+        db.row_factory = sqlite3.Row
+        ensure_schema(db)
+        ensure_parse_schema(db)
+        ensure_inventory_schema(db)
+        for index, fact in enumerate(facts):
+            if not isinstance(fact, dict):
+                raise ValueError(f"Fact #{index + 1} must be an object")
+            required = ("filing_id", "period_end", "metric", "value", "statement_basis",
+                        "currency", "source_scale", "audit_status", "source_label",
+                        "reviewed_by", "verification_note", "raw_values")
+            missing = [key for key in required if fact.get(key) in (None, "")]
+            if missing:
+                raise ValueError(f"Fact #{index + 1} missing required fields: {', '.join(missing)}")
+            try:
+                period = date.fromisoformat(str(fact["period_end"])).isoformat()
+                value = float(fact["value"])
+            except (TypeError, ValueError) as error:
+                raise ValueError(f"Fact #{index + 1} has invalid period/value") from error
+            if not (value == value and abs(value) != float("inf")):
+                raise ValueError(f"Fact #{index + 1} value must be finite")
+            basis = str(fact["statement_basis"]).upper()
+            audit = str(fact["audit_status"]).upper()
+            metric = str(fact["metric"]).strip().upper()
+            currency = str(fact["currency"]).strip().upper()
+            scale = str(fact["source_scale"]).strip().upper()
+            if basis not in allowed_basis:
+                raise ValueError(f"Fact #{index + 1}: statement_basis must be STANDALONE or CONSOLIDATED")
+            if audit not in allowed_audit:
+                raise ValueError(f"Fact #{index + 1}: unsupported audit_status {audit}")
+            if metric not in allowed_metrics:
+                raise ValueError(f"Fact #{index + 1}: unsupported ranking metric {metric}")
+            if currency not in allowed_currencies or scale not in allowed_scales:
+                raise ValueError(f"Fact #{index + 1}: currency/source_scale must use the documented INR or NOT_APPLICABLE values")
+            if not isinstance(fact["raw_values"], (dict, list)):
+                raise ValueError(f"Fact #{index + 1}: raw_values must preserve the source row/value context")
+            if len(str(fact["verification_note"]).strip()) < 12:
+                raise ValueError(f"Fact #{index + 1}: add a specific verification_note")
+            filing = db.execute("""SELECT r.symbol,r.source_url,r.reporting_period,r.status,e.parse_status
+                FROM value_filing_registry r JOIN value_bse_pdf_extractions e USING(filing_id)
+                WHERE r.filing_id=? AND r.filing_type='BSE Financial Results'""",
+                (str(fact["filing_id"]),)).fetchone()
+            if not filing or filing["parse_status"] not in {"REVIEW_REQUIRED", "TEXT_EXTRACTED_NO_FINANCIAL_ROWS"}:
+                raise ValueError(f"Fact #{index + 1}: filing is not an extracted BSE review document")
+            hostname = (urlparse(str(filing["source_url"])).hostname or "").lower()
+            if hostname != "bseindia.com" and not hostname.endswith(".bseindia.com"):
+                raise ValueError(f"Fact #{index + 1}: source is not an official BSE URL")
+            try:
+                amount = float(fact["value"])
+            except (TypeError, ValueError):
+                raise ValueError(f"Fact #{index + 1}: value must be numeric")
+            db.execute("""INSERT INTO value_external_financial_facts(
+                symbol,period_end,metric,value,currency,source_scale,statement_basis,
+                audit_status,source_url,source_label,raw_values_json,status,recorded_at
+            ) VALUES(?,?,?,?,?,?,?,?,?,?,?,'VERIFIED',?)
+            ON CONFLICT(symbol,period_end,metric,source_url) DO UPDATE SET
+                value=excluded.value,currency=excluded.currency,source_scale=excluded.source_scale,
+                statement_basis=excluded.statement_basis,audit_status=excluded.audit_status,
+                source_label=excluded.source_label,raw_values_json=excluded.raw_values_json,
+                status='VERIFIED',recorded_at=excluded.recorded_at""",
+                (filing["symbol"], period, str(fact["metric"]).strip().upper(), amount,
+                 currency, scale,
+                 basis, audit, filing["source_url"],
+                 f"BSE reviewed by {str(fact['reviewed_by']).strip()}: {str(fact['source_label']).strip()}",
+                 json.dumps({"raw_values": fact["raw_values"], "verification_note": fact["verification_note"],
+                             "filing_id": fact["filing_id"], "registry_period": filing["reporting_period"]},
+                            ensure_ascii=False), utc_now()))
+            inserted += 1
+        db.commit()
+    return inserted
 
 
 def _date_from_text(text: str) -> str | None:
@@ -282,9 +398,17 @@ def parse_downloaded_pdf(db: sqlite3.Connection, filing_id: str) -> dict[str, An
             "financial_rows": len(candidates), "status": status}
 
 
+def _parse_in_worker(database: Path, filing_id: str) -> dict[str, Any]:
+    """Parse one downloaded PDF on a worker-owned SQLite connection."""
+    with sqlite3.connect(database, timeout=120) as worker_db:
+        worker_db.row_factory = sqlite3.Row
+        return parse_downloaded_pdf(worker_db, filing_id)
+
+
 def run(database: Path = DATABASE, *, symbols: list[str] | None = None,
         years: int = 1, limit: int | None = None, delay: float = 0.08,
-        parse: bool = True, retry_failed: bool = False) -> dict[str, Any]:
+        parse: bool = True, retry_failed: bool = False,
+        parse_workers: int = 2) -> dict[str, Any]:
     db = sqlite3.connect(database, timeout=60)
     db.row_factory = sqlite3.Row
     ensure_schema(db)
@@ -305,47 +429,77 @@ def run(database: Path = DATABASE, *, symbols: list[str] | None = None,
             query += " AND 1=0"
     filings = db.execute(query + " ORDER BY filing_date, symbol", params).fetchall()
     downloaded = failed = parsed = 0
-    for filing in filings:
-        result = download_filing(db, filing["filing_id"], retries=2, timeout=35)
-        if result["status"] != "DOWNLOADED":
-            failed += 1
-            db.execute("UPDATE value_filing_registry SET status='FETCH_FAILED' WHERE filing_id=?",
-                       (filing["filing_id"],))
-            db.commit()
-            continue
-        downloaded += 1
-        if parse:
+    parse_errors = 0
+    executor = ThreadPoolExecutor(max_workers=max(1, parse_workers)) if parse else None
+    pending = {}
+    try:
+        for filing in filings:
+            result = download_filing(db, filing["filing_id"], retries=2, timeout=35)
+            if result["status"] != "DOWNLOADED":
+                failed += 1
+                db.execute("UPDATE value_filing_registry SET status='FETCH_FAILED' WHERE filing_id=?",
+                           (filing["filing_id"],))
+                db.commit()
+                continue
+            downloaded += 1
+            if executor:
+                # Submit as soon as the download is committed so extraction
+                # runs while the next BSE attachment is being fetched.
+                future = executor.submit(_parse_in_worker, database, filing["filing_id"])
+                pending[future] = filing["filing_id"]
+
+        for future in as_completed(pending):
+            filing_id = pending[future]
             try:
-                parse_downloaded_pdf(db, filing["filing_id"])
+                future.result()
                 parsed += 1
             except Exception as error:
+                parse_errors += 1
                 db.execute("UPDATE value_filing_registry SET status='DOWNLOADED',error_message=? WHERE filing_id=?",
-                           (f"PDF parse: {type(error).__name__}: {error}", filing["filing_id"]))
-    db.commit()
-    db.close()
+                           (f"PDF parse: {type(error).__name__}: {error}", filing_id))
+                db.commit()
+    finally:
+        if executor:
+            executor.shutdown(wait=True)
+        db.close()
     return {"discovery": discovery, "downloaded": downloaded,
             "download_failures": failed, "pdfs_parsed_to_review": parsed,
+            "pdf_parse_failures": parse_errors, "parse_workers": max(1, parse_workers) if parse else 0,
             "note": "PDF extraction is review-only; it does not write verified financial facts."}
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", type=Path, default=DATABASE)
+    parser.add_argument("--export-review-queue", type=Path,
+                        help="Export extracted BSE PDF candidates and source metadata as JSON")
+    parser.add_argument("--stage-reviewed-facts", type=Path,
+                        help="Validate and stage a human-reviewed JSON facts list as VERIFIED")
     parser.add_argument("--symbol", action="append", help="Limit to these symbols; repeat as needed")
     parser.add_argument("--years", type=int, default=1)
     parser.add_argument("--limit", type=int)
     parser.add_argument("--delay", type=float, default=0.08)
+    parser.add_argument("--parse-workers", type=int, default=2,
+                        help="Concurrent PDF parsing workers; parsing starts as each download completes")
     parser.add_argument("--discover-only", action="store_true", help="Save filing metadata without downloading PDFs")
     parser.add_argument("--retry-failed", action="store_true", help="Retry previously failed BSE attachments")
     args = parser.parse_args()
-    if args.discover_only:
+    if args.export_review_queue:
+        count = export_review_queue(args.database, args.export_review_queue)
+        print(json.dumps({"review_documents_exported": count,
+                          "output": str(args.export_review_queue)}, indent=2))
+    elif args.stage_reviewed_facts:
+        count = stage_reviewed_facts(args.database, args.stage_reviewed_facts)
+        print(json.dumps({"verified_facts_staged": count}, indent=2))
+    elif args.discover_only:
         with sqlite3.connect(args.database, timeout=60) as db:
             print(json.dumps(discover(db, symbols=args.symbol, years=args.years,
                                       limit=args.limit, delay=args.delay), indent=2))
     else:
         print(json.dumps(run(args.database, symbols=args.symbol, years=args.years,
                              limit=args.limit, delay=args.delay,
-                             retry_failed=args.retry_failed), indent=2))
+                             retry_failed=args.retry_failed,
+                             parse_workers=args.parse_workers), indent=2))
 
 
 if __name__ == "__main__":

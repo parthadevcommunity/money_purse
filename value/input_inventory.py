@@ -101,6 +101,92 @@ def _to_crore(value: Any, scale: str | None) -> tuple[float | None, float | None
     return float(value) * factor, factor
 
 
+def _upstox_history(statement: Any, label: str) -> list[tuple[str, float]]:
+    """Return one Upstox statement line, newest annual period first."""
+    if not isinstance(statement, dict):
+        return []
+    for item in statement.get("full_statement", []):
+        if not isinstance(item, dict) or str(item.get("particular", "")).strip().casefold() != label.casefold():
+            continue
+        values = []
+        for point in item.get("history", []):
+            try:
+                value = float(point["value"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            values.append((str(point.get("period", "")), value))
+        def period_order(item: tuple[str, float]) -> tuple[int, int]:
+            period = item[0].strip()
+            year_match = re.search(r"(?:19|20)\d{2}", period)
+            if not year_match:
+                return (0, 0)
+            year = int(year_match.group())
+            month_match = re.search(r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b", period, re.I)
+            month = ("jan feb mar apr may jun jul aug sep oct nov dec".split().index(
+                month_match.group(1)[:3].casefold()) + 1) if month_match else 12
+            return year, month
+
+        return sorted(values, key=period_order, reverse=True)
+    return []
+
+
+def _same_period_share_count(db: sqlite3.Connection, symbol: str,
+                             period_end: str | None,
+                             selected_filing_key: str | None,
+                             selected_basis: str | None) -> dict[str, Any] | None:
+    """Find an approximate issuer share count in another parsed filing basis.
+
+    Paid-up share capital and face value describe the listed issuer's shares,
+    so an exact-period standalone filing can safely supply shares when the
+    selected consolidated filing omitted or zeroed those issuer-level fields.
+    No older period is used, and the source scale/currency must be explicit.
+    """
+    if not period_end:
+        return None
+    records = db.execute("""SELECT filing_key,consolidation,source_currency,source_scale,candidates_json
+        FROM value_rendered_filing_imports
+        WHERE symbol=? AND period_end=? AND status='PARSED'
+          AND filing_key<>COALESCE(?, '')
+        ORDER BY CASE WHEN consolidation='Standalone' THEN 0 ELSE 1 END,
+                 filing_date DESC""", (symbol, period_end, selected_filing_key)).fetchall()
+    for record in records:
+        if (selected_basis and record["consolidation"]
+                and str(record["consolidation"]).casefold() == selected_basis.casefold()):
+            continue
+        if str(record["source_currency"] or "").strip().upper() not in {
+            "INR", "RUPEES", "INDIAN RUPEE",
+        }:
+            continue
+        try:
+            candidates = json.loads(record["candidates_json"] or "{}")
+            raw = candidates.get("raw_inputs", {})
+            paid_up = float(raw.get("paid_up_share_capital"))
+            face_value = float(raw.get("face_value"))
+        except (TypeError, ValueError, json.JSONDecodeError):
+            continue
+        capital_crore, _ = _to_crore(paid_up, record["source_scale"])
+        if capital_crore is None or capital_crore <= 0 or face_value <= 0:
+            continue
+        shares = capital_crore * 10_000_000 / face_value
+        if not (shares > 0 and shares < 1_000_000_000_000):
+            continue
+        return {
+            "shares": shares,
+            "source": {
+                "filing_key": record["filing_key"],
+                "period_end": period_end,
+                "statement_basis": record["consolidation"],
+                "source_currency": record["source_currency"],
+                "source_scale": record["source_scale"],
+                "paid_up_share_capital": paid_up,
+                "face_value_rupees": face_value,
+                "method": "same-period paid-up share capital converted to INR ÷ face value",
+                "status": "APPROXIMATE_UNVERIFIED",
+            },
+        }
+    return None
+
+
 def _normalized_financials(filing: sqlite3.Row | None,
                            candidates: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     """Normalize available money inputs to INR crore without mixing periods."""
@@ -739,6 +825,21 @@ def rebuild_inventory(db: sqlite3.Connection, only_symbols: set[str] | None = No
         # face value gives an approximate share count; market cap is then
         # estimated from that count and the Momentum close (₹ crore).
         estimated_shares = candidates.get("shares_approx")
+        share_count_fallback = None
+        try:
+            if estimated_shares is not None and float(estimated_shares) <= 0:
+                estimated_shares = None
+        except (TypeError, ValueError):
+            estimated_shares = None
+        if estimated_shares is None and filing:
+            share_count_fallback = _same_period_share_count(
+                db, symbol, filing["period_end"], filing["filing_key"], filing["consolidation"],
+            )
+            if share_count_fallback:
+                estimated_shares = share_count_fallback["shares"]
+                normalized["share_count"] = share_count_fallback["source"]
+        normalized["share_count_approx"] = estimated_shares
+        inputs["nse_shares_approx"] = estimated_shares
         shares_source = None
         share_fact = db.execute("""SELECT value,source_url,source_label,raw_values_json,recorded_at
             FROM value_external_financial_facts
@@ -757,7 +858,11 @@ def rebuild_inventory(db: sqlite3.Connection, only_symbols: set[str] | None = No
         elif estimated_shares is not None:
             try:
                 inputs["shares_outstanding"] = float(estimated_shares)
-                shares_source = "NSE paid-up share capital ÷ face value (approximate)"
+                shares_source = (
+                    "NSE same-period alternate-basis paid-up share capital ÷ face value (approximate)"
+                    if share_count_fallback else
+                    "NSE paid-up share capital ÷ face value (approximate)"
+                )
             except (TypeError, ValueError):
                 pass
         inputs["shares_outstanding_approx_crore"] = (
@@ -905,7 +1010,7 @@ def rebuild_inventory(db: sqlite3.Connection, only_symbols: set[str] | None = No
         # then the most recent archived Upstox metric. BSE rows are not
         # auto-discovered yet; they must be staged with a BSE source URL.
         metric_aliases = {
-            "pe": ("pe", "PE"), "pb": ("pb", "PB"),
+            "pe": ("pe", "PE"), "pb": ("pb", "PB"), "roa": ("roa", "ROA"),
             "ev_ebitda": ("ev_ebitda", "EV_EBITDA"),
             "fcf_yield_ttm_pct": ("fcf_yield_ttm_pct", "FCF_YIELD"),
             "ocf_ev_yield_ttm_pct": ("ocf_ev_yield_ttm_pct", "OCF_EV_YIELD"),
@@ -919,9 +1024,117 @@ def rebuild_inventory(db: sqlite3.Connection, only_symbols: set[str] | None = No
         upstox_row = (db.execute("""SELECT * FROM upstox_fundamentals_history
             WHERE symbol=? ORDER BY snapshot_date DESC LIMIT 1""", (symbol,)).fetchone()
             if has_upstox else None)
+        upstox_metric_sources: dict[str, Any] = {}
+        upstox_endpoint_data: dict[str, Any] = {}
+        upstox_financial_candidates: dict[str, Any] = {}
+        if upstox_row:
+            try:
+                upstox_payload = json.loads(upstox_row["raw_payload_json"] or "{}")
+            except (TypeError, json.JSONDecodeError):
+                upstox_payload = {}
+            upstox_endpoint_data = upstox_payload.get("endpoints", {})
+            if not isinstance(upstox_endpoint_data, dict):
+                upstox_endpoint_data = {}
+            # Older archived snapshots stored only consolidated statements at
+            # the top level. Keep reading them while newer snapshots carry all
+            # Upstox fundamentals endpoints under `endpoints`.
+            basis = (str(filing["consolidation"] or "").casefold()
+                     if filing else "consolidated")
+            suffix = "_standalone" if "standalone" in basis else ""
+            income_key = f"income_statement{suffix}"
+            balance_key = f"balance_sheet{suffix}"
+            cash_key = f"cash_flow{suffix}"
+            up_income = upstox_endpoint_data.get(income_key) or upstox_payload.get("income_statement")
+            up_balance = upstox_endpoint_data.get(balance_key) or upstox_payload.get("balance_sheet")
+            up_cash = upstox_endpoint_data.get(cash_key) or upstox_payload.get("cash_flow")
+            from value.upstox_value_metrics import extract_inputs as extract_upstox_statement_inputs
+            extracted_upstox = extract_upstox_statement_inputs({
+                "balance_sheet": up_balance, "cash_flow": up_cash,
+            })
+            annual_pat = _upstox_history(up_income, "Profit After Tax")
+            upstox_financial_candidates = {
+                "statement_basis": "STANDALONE" if suffix else "CONSOLIDATED",
+                "income_periods": [period for period, _ in annual_pat],
+                "cash_flow_period": extracted_upstox.get("cash_period"),
+                "balance_sheet_period": extracted_upstox.get("balance_period"),
+                "currency_unit": "INR_CRORE",
+            }
+            upstox_line_values = {
+                "latest_net_income": annual_pat[0][1] if annual_pat else None,
+                "previous_net_income": annual_pat[1][1] if len(annual_pat) > 1 else None,
+                "latest_operating_cash_flow": extracted_upstox.get("operating_cash_flow"),
+                "latest_capex": extracted_upstox.get("capex"),
+                "total_debt": extracted_upstox.get("total_debt"),
+                "total_equity": extracted_upstox.get("total_equity"),
+                "cash_and_equivalents": extracted_upstox.get("cash"),
+            }
+            for field, value in upstox_line_values.items():
+                if inputs.get(field) is None and value is not None:
+                    inputs[field] = float(value)
+                    upstox_metric_sources[field] = {
+                        "source": "Upstox API statement fallback",
+                        "snapshot_date": upstox_row["snapshot_date"],
+                        "statement_basis": upstox_financial_candidates["statement_basis"],
+                        "period": (upstox_financial_candidates["income_periods"][0]
+                                   if field == "latest_net_income" and upstox_financial_candidates["income_periods"]
+                                   else upstox_financial_candidates["income_periods"][1]
+                                   if field == "previous_net_income" and len(upstox_financial_candidates["income_periods"]) > 1
+                                   else upstox_financial_candidates["cash_flow_period"]
+                                   if field in {"latest_operating_cash_flow", "latest_capex"}
+                                   else upstox_financial_candidates["balance_sheet_period"]),
+                        "units": "INR_CRORE",
+                    }
+            # Derive earnings growth from the same Upstox annual PAT series so
+            # the two periods share a source, basis, and units. A zero prior
+            # PAT has no meaningful percentage growth denominator.
+            if (inputs.get("earnings_growth") is None and len(annual_pat) >= 2
+                    and annual_pat[0][1] is not None and annual_pat[1][1] not in {None, 0}):
+                inputs["earnings_growth"] = (
+                    (float(annual_pat[0][1]) - float(annual_pat[1][1]))
+                    / abs(float(annual_pat[1][1])) * 100
+                )
+                upstox_metric_sources["earnings_growth"] = {
+                    "source": "Upstox API annual income statement: PAT growth calculated",
+                    "snapshot_date": upstox_row["snapshot_date"],
+                    "statement_basis": upstox_financial_candidates["statement_basis"],
+                    "periods": upstox_financial_candidates["income_periods"][:2],
+                    "formula": "(latest annual PAT - prior annual PAT) / abs(prior annual PAT) * 100",
+                    "units": "percent",
+                }
+            if inputs["free_cash_flow"] is None and inputs["latest_operating_cash_flow"] is not None and inputs["latest_capex"] is not None:
+                inputs["free_cash_flow"] = inputs["latest_operating_cash_flow"] - inputs["latest_capex"]
+                inputs["fcf_before_asset_sales"] = inputs["free_cash_flow"]
+                upstox_metric_sources["free_cash_flow"] = {
+                    "source": "Upstox API annual cash flow: operating cash flow minus CapEx",
+                    "snapshot_date": upstox_row["snapshot_date"],
+                    "statement_basis": upstox_financial_candidates["statement_basis"],
+                    "period": upstox_financial_candidates["cash_flow_period"],
+                    "units": "INR_CRORE",
+                }
+            if inputs["debt_equity"] is None and inputs["total_debt"] is not None and inputs["total_equity"] not in {None, 0}:
+                inputs["debt_equity"] = inputs["total_debt"] / inputs["total_equity"]
+                inputs["gross_debt_equity"] = inputs["debt_equity"]
+                upstox_metric_sources["debt_equity"] = {
+                    "source": "Upstox API balance sheet: total debt divided by total equity",
+                    "snapshot_date": upstox_row["snapshot_date"],
+                    "statement_basis": upstox_financial_candidates["statement_basis"],
+                    "period": upstox_financial_candidates["balance_sheet_period"],
+                }
+            for target, fallback in (("operating_cash_flow", "latest_operating_cash_flow"),
+                                     ("capex", "latest_capex"), ("borrowings", "total_debt"),
+                                     ("equity", "total_equity"), ("cash_equivalents", "cash_and_equivalents")):
+                if inputs[target] is None:
+                    inputs[target] = inputs[fallback]
+            if inputs["market_cap"] is not None and inputs["total_debt"] is not None and inputs["cash_and_equivalents"] is not None:
+                inputs["enterprise_value_crore_approx"] = (
+                    inputs["market_cap"] + inputs["total_debt"] - inputs["cash_and_equivalents"]
+                )
+                inputs["enterprise_value"] = inputs["enterprise_value_crore_approx"]
+            normalized["upstox_financial_candidates"] = upstox_financial_candidates
         for field, (bse_metric, upstox_field) in metric_aliases.items():
             if inputs.get(field) is not None:
-                metric_sources[field] = {"source": "NSE-derived"}
+                metric_sources[field] = (upstox_metric_sources.get(field)
+                                         or {"source": "NSE-derived"})
                 continue
             bse_fact = db.execute("""SELECT value,period_end,statement_basis,source_scale,
                     audit_status,source_url,source_label,raw_values_json
@@ -953,6 +1166,7 @@ def rebuild_inventory(db: sqlite3.Connection, only_symbols: set[str] | None = No
                     "source": "Upstox archived metric fallback",
                     "snapshot_date": upstox_row["snapshot_date"],
                     "period_end": upstox_row["period_end"],
+                    "statement_basis": "CONSOLIDATED",
                 }
             else:
                 metric_sources[field] = {"source": None, "missing": "NSE, BSE and Upstox unavailable"}

@@ -31,26 +31,38 @@ def run_pipeline(*, database: Path = DATABASE, step: str = "all",
                  as_of: str | None = None) -> dict[str, Any]:
     """Run one stage or the complete staged-input pipeline in dependency order."""
     result: dict[str, Any] = {"step": step, "database": str(database)}
-    steps = ("reparse", "populate", "normalize", "rank") if step == "all" else (step,)
+    steps = ("reparse", "populate", "bse", "normalize", "rank") if step == "all" else (step,)
     _log(f"Pipeline started: step={step}, database={database}")
     if "reparse" in steps:
         _log("Stage 1/4: rebuilding candidate metrics from all staged NSE filing rows")
         result["reparse"] = {"filings": reparse_staged_candidates(database)}
         _log(f"NSE candidate reparse complete: {result['reparse']['filings']} filings")
     if "populate" in steps:
-        _log("Stage 2/4: loading and parsing NSE filings")
+        _log("Stage 2/5: loading and parsing NSE filings")
         result["populate"] = import_all(
             database=database, limit=limit, delay=delay,
             progress_every=progress_every, history_limit=history_limit,
         )
         _log(f"Population complete: {json.dumps(result['populate'], sort_keys=True)}")
+    if "bse" in steps:
+        _log("Stage 3/5: discovering and parsing BSE filings where no NSE filing parsed")
+        try:
+            from value.bse_filings import run as run_bse_fallback
+            result["bse"] = run_bse_fallback(
+                database, years=1, limit=limit, delay=min(delay, 0.15),
+            )
+        except Exception as error:
+            # BSE is a fallback source. An outage must leave Upstox available
+            # and must not prevent the scheduled Momentum/Value publication.
+            result["bse"] = {"status": "UNAVAILABLE", "error": f"{type(error).__name__}: {error}"}
+        _log(f"BSE fallback complete: {json.dumps(result['bse'], sort_keys=True)}")
     if "normalize" in steps:
-        _log("Stage 3/4: rebuilding normalized input inventory from NSE filings and prices")
+        _log("Stage 4/5: rebuilding inventory with NSE → BSE → Upstox metric precedence")
         with sqlite3.connect(database, timeout=60) as db:
             result["normalize"] = {"symbols": rebuild_inventory(db)}
         _log(f"Normalization complete: {result['normalize']['symbols']} symbols")
     if "rank" in steps:
-        _log("Stage 4/4: building provisional ranking preview")
+        _log("Stage 5/5: building provisional ranking preview")
         with sqlite3.connect(database, timeout=60) as db:
             result["rank"] = build_preview(db, as_of)
         _log(f"Ranking preview complete: {json.dumps(result['rank'], sort_keys=True)}")
@@ -61,7 +73,7 @@ def run_pipeline(*, database: Path = DATABASE, step: str = "all",
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", type=Path, default=DATABASE)
-    parser.add_argument("--step", choices=("populate", "reparse", "normalize", "rank", "all"),
+    parser.add_argument("--step", choices=("populate", "reparse", "bse", "normalize", "rank", "all"),
                         default="all", help="Run one resumable step or the full pipeline")
     parser.add_argument("--limit", type=int,
                         help="Limit population to the first N official NSE symbols")

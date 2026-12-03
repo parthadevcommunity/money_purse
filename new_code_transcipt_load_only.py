@@ -147,6 +147,25 @@ def open_price_database():
             metrics_json TEXT,
             PRIMARY KEY (snapshot_date, model, symbol)
         );
+        CREATE TABLE IF NOT EXISTS momentum_scan_runs (
+            scan_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            scan_date TEXT NOT NULL,
+            universe_json TEXT NOT NULL,
+            ticker_map_json TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'IN_PROGRESS',
+            started_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_momentum_scan_runs_status
+            ON momentum_scan_runs(status, scan_id);
+        CREATE TABLE IF NOT EXISTS momentum_scan_results (
+            scan_id INTEGER NOT NULL,
+            symbol TEXT NOT NULL,
+            result_json TEXT,
+            processed_at TEXT NOT NULL,
+            PRIMARY KEY (scan_id, symbol),
+            FOREIGN KEY (scan_id) REFERENCES momentum_scan_runs(scan_id)
+        );
         CREATE INDEX IF NOT EXISTS idx_momentum_rank_history_lookup
             ON momentum_rank_history(model, snapshot_date, rank);
         CREATE TABLE IF NOT EXISTS market_cap_categories (
@@ -707,18 +726,18 @@ def refresh_price_cache(connection, symbol, ticker):
     return True
 
 
-def load_cached_prices(connection, symbol):
-    first_date = (
-        datetime.now(INDIA_TZ).date() - timedelta(days=INITIAL_HISTORY_DAYS)
-    ).isoformat()
+def load_cached_prices(connection, symbol, as_of_date=None):
+    end_date = date.fromisoformat(as_of_date) if as_of_date else datetime.now(INDIA_TZ).date()
+    first_date = (end_date - timedelta(days=INITIAL_HISTORY_DAYS)).isoformat()
     rows = connection.execute(
         """
         SELECT trade_date, open, high, low, close, volume
         FROM daily_prices
         WHERE symbol = ? AND trade_date >= ?
+          AND (? IS NULL OR trade_date <= ?)
         ORDER BY trade_date
         """,
-        (symbol, first_date),
+        (symbol, first_date, as_of_date, as_of_date),
     ).fetchall()
     if not rows:
         return pd.DataFrame()
@@ -818,7 +837,7 @@ def calculate_momentum_v2(df):
 # CALCULATE MOMENTUM INDICATORS
 # ==========================================
 
-def analyse_stock(symbol, ticker_map, connection):
+def analyse_stock(symbol, ticker_map, connection, as_of_date=None):
 
     ticker = ticker_map.get(
         symbol,
@@ -838,7 +857,7 @@ def analyse_stock(symbol, ticker_map, connection):
             print("Price update failed:", symbol, refresh_error)
             price_update_error = str(refresh_error)
 
-        df = load_cached_prices(connection, symbol)
+        df = load_cached_prices(connection, symbol, as_of_date)
         # Yahoo can include placeholder rows with no traded volume. They are
         # not trading sessions and would otherwise distort rolling indicators
         # and return lookbacks for illiquid stocks.
@@ -1005,25 +1024,88 @@ def analyse_stock(symbol, ticker_map, connection):
 # RUN SCANNER
 # ==========================================
 
-def run_scanner():
-    print("\nDownloading", INDEX_NAME, "constituents...")
+def _checkpoint_json_default(value):
+    if isinstance(value, (date, datetime, pd.Timestamp)):
+        return value.isoformat()
+    if isinstance(value, (np.integer, np.floating)):
+        return value.item()
+    if isinstance(value, np.bool_):
+        return bool(value)
+    raise TypeError(f"Cannot checkpoint {type(value).__name__}")
 
-    stocks, ticker_map = get_stocks()
 
-    print("Total NSE symbols found:", len(stocks))
-
+def run_scanner(*, _after_resuming_old_run=False):
     results = []
     price_db = open_price_database()
     try:
+        pending_run = price_db.execute("""
+            SELECT scan_id,scan_date,universe_json,ticker_map_json,status
+            FROM momentum_scan_runs WHERE status IN ('IN_PROGRESS','SCANNED')
+            ORDER BY scan_id LIMIT 1
+        """).fetchone()
+        resumed = pending_run is not None
+        if pending_run:
+            scan_id, scan_date, universe_json, ticker_map_json, run_status = pending_run
+            stocks = json.loads(universe_json)
+            ticker_map = json.loads(ticker_map_json)
+            print(f"Resuming Momentum scan {scan_id} for {scan_date} ({run_status}).", flush=True)
+        else:
+            print("\nDownloading", INDEX_NAME, "constituents...", flush=True)
+            stocks, ticker_map = get_stocks()
+            scan_date = datetime.now(INDIA_TZ).date().isoformat()
+            ticker_map = {str(key): str(value) for key, value in ticker_map.items()}
+            cursor = price_db.execute("""
+                INSERT INTO momentum_scan_runs
+                    (scan_date,universe_json,ticker_map_json,status,started_at,updated_at)
+                VALUES(?,?,?,'IN_PROGRESS',?,?)
+            """, (scan_date, json.dumps(stocks), json.dumps(ticker_map),
+                  datetime.now(INDIA_TZ).isoformat(timespec="seconds"),
+                  datetime.now(INDIA_TZ).isoformat(timespec="seconds")))
+            scan_id = cursor.lastrowid
+            price_db.commit()
+            print(f"Started Momentum scan {scan_id} for {scan_date}.", flush=True)
+
+        saved = {row[0]: row[1] for row in price_db.execute(
+            "SELECT symbol,result_json FROM momentum_scan_results WHERE scan_id=?", (scan_id,)
+        )}
+        print(f"Total NSE symbols in scan: {len(stocks)}; already checkpointed: {len(saved)}", flush=True)
         for i, stock in enumerate(stocks, start=1):
-            print(f"Scanning {i}/{len(stocks)}: {stock}")
-            result = analyse_stock(stock, ticker_map, price_db)
+            if stock in saved:
+                result_json = saved[stock]
+                if result_json:
+                    results.append(json.loads(result_json))
+                continue
+            print(f"Scanning {i}/{len(stocks)}: {stock}", flush=True)
+            result = analyse_stock(stock, ticker_map, price_db, as_of_date=scan_date)
+            result_json = (json.dumps(result, default=_checkpoint_json_default, allow_nan=False)
+                           if result is not None else None)
+            price_db.execute("""
+                INSERT INTO momentum_scan_results(scan_id,symbol,result_json,processed_at)
+                VALUES(?,?,?,?)
+                ON CONFLICT(scan_id,symbol) DO UPDATE SET
+                    result_json=excluded.result_json,processed_at=excluded.processed_at
+            """, (scan_id, stock, result_json,
+                  datetime.now(INDIA_TZ).isoformat(timespec="seconds")))
+            price_db.execute("UPDATE momentum_scan_runs SET updated_at=? WHERE scan_id=?",
+                             (datetime.now(INDIA_TZ).isoformat(timespec="seconds"), scan_id))
+            price_db.commit()
             if result is not None:
                 results.append(result)
         pending_issues = price_db.execute(
             "SELECT COUNT(*) FROM stock_data_issues WHERE status='pending'"
         ).fetchone()[0]
         print("Stocks needing further processing:", pending_issues)
+        if not results:
+            print("No usable stock results; clearing this pass's checkpoints so a retry reprocesses the universe.",
+                  flush=True)
+            price_db.execute("DELETE FROM momentum_scan_results WHERE scan_id=?", (scan_id,))
+            price_db.execute("UPDATE momentum_scan_runs SET status='IN_PROGRESS',updated_at=? WHERE scan_id=?",
+                             (datetime.now(INDIA_TZ).isoformat(timespec="seconds"), scan_id))
+            price_db.commit()
+            raise ValueError("No stock data retrieved. Check internet or ticker availability.")
+        price_db.execute("UPDATE momentum_scan_runs SET status='SCANNED',updated_at=? WHERE scan_id=?",
+                         (datetime.now(INDIA_TZ).isoformat(timespec="seconds"), scan_id))
+        price_db.commit()
     finally:
         price_db.close()
 
@@ -1252,6 +1334,23 @@ def run_scanner():
     )
 
     print("\nSCAN COMPLETED")
+
+    price_db = open_price_database()
+    try:
+        price_db.execute("UPDATE momentum_scan_runs SET status='COMPLETE',updated_at=? WHERE scan_id=?",
+                         (datetime.now(INDIA_TZ).isoformat(timespec="seconds"), scan_id))
+        price_db.execute("DELETE FROM momentum_scan_results WHERE scan_id=?", (scan_id,))
+        price_db.commit()
+    finally:
+        price_db.close()
+
+    today = datetime.now(INDIA_TZ).date().isoformat()
+    if resumed and scan_date < today and not _after_resuming_old_run:
+        print(
+            f"Completed interrupted Momentum scan for {scan_date}; starting today's fresh scan for {today}.",
+            flush=True,
+        )
+        run_scanner(_after_resuming_old_run=True)
 
 
 if __name__ == "__main__":

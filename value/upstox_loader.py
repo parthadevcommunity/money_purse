@@ -3,7 +3,9 @@
 
 Each refresh fetches current Upstox fundamentals, compares a canonical hash to
 the latest stored version, and inserts a dated version only when the response
-has changed. It does not alter NSE filing data or Momentum tables.
+has changed. It applies persistent safety ceilings based on Upstox's published
+standard API windows and reports partial endpoint responses separately. It does
+not alter NSE filing data or Momentum tables.
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ import os
 import sqlite3
 import threading
 import time
+from email.utils import parsedate_to_datetime
 from bisect import bisect_right
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
@@ -32,6 +35,20 @@ UPSTOX_BASE = "https://api.upstox.com/v2/fundamentals"
 NSE_EQUITY_MASTER = "https://archives.nseindia.com/content/equities/EQUITY_L.csv"
 INDIA_TZ = ZoneInfo("Asia/Kolkata")
 HEADERS = {"User-Agent": "MoneyPurseValueLoader/1.0", "Accept": "application/json"}
+UPSTOX_RATE_LIMIT_DOCS = "https://upstox.com/developer/api-documentation/rate-limiting/"
+# Upstox documents Standard API ceilings of 50/sec, 500/min, and 2,000 per
+# rolling 30 minutes. Keep local safety margins and a slower default because
+# this loader calls many distinct fundamentals endpoints for each company.
+SAFE_REQUESTS_PER_SECOND = 45
+SAFE_REQUESTS_PER_MINUTE = 450
+SAFE_REQUESTS_PER_30_MINUTES = 1_800
+DEFAULT_REQUEST_GAP_SECONDS = 1.25
+FUNDAMENTAL_ENDPOINT_KEYS = (
+    "profile", "key_ratios", "income_statement", "income_statement_quarterly",
+    "income_statement_standalone", "income_statement_quarterly_standalone",
+    "balance_sheet", "balance_sheet_standalone", "cash_flow", "cash_flow_standalone",
+    "share_holdings", "corporate_actions", "competitors",
+)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS upstox_fundamentals_history (
@@ -42,7 +59,7 @@ CREATE TABLE IF NOT EXISTS upstox_fundamentals_history (
     sector TEXT,
     changed_at TEXT NOT NULL,
     payload_hash TEXT NOT NULL,
-    pe REAL, pb REAL, ev_ebitda REAL, roe REAL, roce REAL,
+    pe REAL, pb REAL, ev_ebitda REAL, roa REAL, roe REAL, roce REAL,
     earnings_growth REAL,
     fcf_yield REAL, ocf_ev_yield REAL, debt_equity REAL,
     latest_net_income REAL, previous_net_income REAL,
@@ -89,6 +106,11 @@ CREATE TABLE IF NOT EXISTS upstox_symbol_refresh_status (
     error_message TEXT,
     PRIMARY KEY(snapshot_date,symbol)
 );
+CREATE TABLE IF NOT EXISTS upstox_fundamentals_request_starts (
+    request_started_epoch REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_upstox_fundamentals_request_starts_epoch
+    ON upstox_fundamentals_request_starts(request_started_epoch);
 """
 
 
@@ -192,7 +214,7 @@ def ensure_history_schema(db: sqlite3.Connection) -> None:
                "ON upstox_fundamentals_history(symbol,snapshot_date DESC)")
     # Additive migration: retain all existing raw payloads and history rows.
     additions = {
-        "latest_capex": "REAL", "market_price": "REAL",
+        "roa": "REAL", "latest_capex": "REAL", "market_price": "REAL",
         "market_price_timestamp": "TEXT", "market_price_source": "TEXT",
         "quote_raw_json": "TEXT", "instrument_key": "TEXT",
         "shares_outstanding": "REAL", "shares_source": "TEXT",
@@ -269,7 +291,25 @@ def align_history_to_trading_dates(db: sqlite3.Connection) -> None:
 def _get_json(session: requests.Session, url: str, params: dict[str, str] | None = None) -> Any:
     response = session.get(url, params=params, timeout=30)
     if response.status_code == 429:
-        raise UpstoxRateLimitError("Upstox returned HTTP 429; batch stopped")
+        retry_after = response.headers.get("Retry-After")
+        retry_after_seconds = None
+        if retry_after:
+            try:
+                retry_after_seconds = max(0.0, float(retry_after))
+            except ValueError:
+                try:
+                    retry_after_seconds = max(
+                        0.0, (parsedate_to_datetime(retry_after).timestamp() - time.time())
+                    )
+                except (TypeError, ValueError, OverflowError):
+                    retry_after_seconds = None
+        retry_text = (f"; Retry-After={retry_after_seconds:.1f}s"
+                      if retry_after_seconds is not None else "")
+        raise UpstoxRateLimitError(
+            "Upstox returned HTTP 429; stop this batch and retry after the "
+            f"documented limit window resets{retry_text}",
+            retry_after_seconds=retry_after_seconds,
+        )
     response.raise_for_status()
     payload = response.json()
     if payload.get("status") not in (None, "success"):
@@ -284,11 +324,24 @@ def _optional_json(session: requests.Session, url: str,
     except requests.HTTPError as error:
         if error.response is not None and error.response.status_code == 404:
             return None
+        if error.response is not None and error.response.status_code == 400:
+            try:
+                payload = error.response.json()
+            except ValueError:
+                payload = {}
+            details = payload.get("errors", []) if isinstance(payload, dict) else []
+            codes = {str(item.get("errorCode") or item.get("code") or "")
+                     for item in details if isinstance(item, dict)}
+            # The official Competitors API documents UDAPI1206 for an invalid
+            # ISIN. Treat that as unavailable data for this stock and continue.
+            if "UDAPI1206" in codes:
+                return None
         raise
 
 
 def _ratio_map(data: Any) -> dict[str, float | None]:
-    mapping = {"P/E": "pe", "P/B": "pb", "EV/EBITDA": "ev_ebitda", "ROE": "roe", "ROCE": "roce"}
+    mapping = {"P/E": "pe", "P/B": "pb", "EV/EBITDA": "ev_ebitda",
+               "ROA": "roa", "ROE": "roe", "ROCE": "roce"}
     result: dict[str, float | None] = {}
     if isinstance(data, list):
         for item in data:
@@ -312,17 +365,40 @@ def _history_values(statement: Any, label: str) -> list[tuple[str, float]]:
     return []
 
 
+def _payload_is_complete(raw_payload_json: str | None, *,
+                         include_competitors: bool = False) -> bool:
+    try:
+        payload = json.loads(raw_payload_json or "{}")
+    except (TypeError, json.JSONDecodeError):
+        return False
+    statuses = payload.get("endpoint_status")
+    endpoint_errors = payload.get("endpoint_errors") or []
+    if not include_competitors:
+        endpoint_errors = [error for error in endpoint_errors
+                           if not str(error).startswith("competitors:")]
+    required_keys = (FUNDAMENTAL_ENDPOINT_KEYS if include_competitors else
+                     tuple(key for key in FUNDAMENTAL_ENDPOINT_KEYS if key != "competitors"))
+    return (isinstance(statuses, dict)
+            and not endpoint_errors
+            and all(statuses.get(key) in {"available", "not_found"}
+                    for key in required_keys))
+
+
 class UpstoxRateLimitError(RuntimeError):
     """Upstox returned HTTP 429; the current batch must stop."""
 
+    def __init__(self, message: str, *, retry_after_seconds: float | None = None):
+        super().__init__(message)
+        self.retry_after_seconds = retry_after_seconds
+
 
 class RequestPacer:
-    """Apply a shared minimum gap across all workers and endpoints."""
+    """Persistently enforce safe rolling request windows across loader runs."""
 
-    def __init__(self, minimum_gap: float):
-        self.minimum_gap = minimum_gap
+    def __init__(self, minimum_gap: float, database: Path = DATABASE):
+        self.minimum_gap = max(DEFAULT_REQUEST_GAP_SECONDS, minimum_gap)
+        self.database = database
         self.lock = threading.Lock()
-        self.last_started = 0.0
         self.halted = threading.Event()
 
     def stop(self) -> bool:
@@ -333,18 +409,43 @@ class RequestPacer:
             return first_stop
 
     def wait(self) -> None:
-        with self.lock:
-            if self.halted.is_set():
-                raise UpstoxRateLimitError("Batch paused after an Upstox rate limit response")
-            now = time.monotonic()
-            remaining = self.minimum_gap - (now - self.last_started)
-            if remaining > 0:
-                time.sleep(remaining)
-            self.last_started = time.monotonic()
+        while True:
+            with self.lock:
+                if self.halted.is_set():
+                    raise UpstoxRateLimitError("Batch paused after an Upstox rate limit response")
+                now = time.time()
+                with sqlite3.connect(self.database, timeout=60) as db:
+                    db.execute("BEGIN IMMEDIATE")
+                    db.execute(
+                        "DELETE FROM upstox_fundamentals_request_starts "
+                        "WHERE request_started_epoch < ?", (now - 1_800,)
+                    )
+                    rows = db.execute(
+                        "SELECT request_started_epoch FROM upstox_fundamentals_request_starts "
+                        "ORDER BY request_started_epoch"
+                    ).fetchall()
+                    starts = [row[0] for row in rows]
+                    delays = [self.minimum_gap - (now - starts[-1])] if starts else []
+                    for window, limit in ((1, SAFE_REQUESTS_PER_SECOND),
+                                          (60, SAFE_REQUESTS_PER_MINUTE),
+                                          (1_800, SAFE_REQUESTS_PER_30_MINUTES)):
+                        recent = [started for started in starts if started > now - window]
+                        if len(recent) >= limit:
+                            delays.append(recent[-limit] + window - now + 0.05)
+                    delay = max(delays, default=0.0)
+                    if delay <= 0:
+                        db.execute(
+                            "INSERT INTO upstox_fundamentals_request_starts VALUES(?)", (now,)
+                        )
+                        db.commit()
+                        return
+                    db.rollback()
+            time.sleep(min(delay, 30.0))
 
 
 def fetch_company(client: requests.Session, item: dict[str, str],
-                  request_pacer: RequestPacer) -> dict[str, Any]:
+                  request_pacer: RequestPacer, *,
+                  include_competitors: bool = True) -> dict[str, Any]:
     isin = item["isin"]
     base = f"{UPSTOX_BASE}/{isin}"
 
@@ -353,13 +454,65 @@ def fetch_company(client: requests.Session, item: dict[str, str],
         getter = _optional_json if optional else _get_json
         try:
             return getter(client, f"{base}/{path}", params)
-        except UpstoxRateLimitError:
-            request_pacer.stop()
+        except UpstoxRateLimitError as error:
+            if request_pacer.stop():
+                print(f"Upstox HTTP 429 at {path} for {item['symbol']}; "
+                      f"stopping new API calls. {error}", flush=True)
             raise
-    ratios = fetch("key-ratios")
-    income = fetch("income-statement", {"type": "consolidated", "time_period": "yearly", "fs": "true"})
-    balance = fetch("balance-sheet", {"type": "consolidated", "fs": "true"}, optional=True)
-    cashflow = fetch("cash-flow", {"type": "consolidated", "fs": "true"}, optional=True)
+    # Keep every Upstox fundamentals response in the raw history. Quarterly
+    # income summaries are separate from the annual detailed statements; the
+    # API documents full_statement as annual even when quarterly is requested.
+    requests_to_make = [
+        ("profile", "profile", None),
+        ("key_ratios", "key-ratios", None),
+        ("income_statement", "income-statement",
+         {"type": "consolidated", "time_period": "yearly", "fs": "true"}),
+        ("income_statement_quarterly", "income-statement",
+         {"type": "consolidated", "time_period": "quarterly", "fs": "true"}),
+        ("income_statement_standalone", "income-statement",
+         {"type": "standalone", "time_period": "yearly", "fs": "true"}),
+        ("income_statement_quarterly_standalone", "income-statement",
+         {"type": "standalone", "time_period": "quarterly", "fs": "true"}),
+        ("balance_sheet", "balance-sheet", {"type": "consolidated", "fs": "true"}),
+        ("balance_sheet_standalone", "balance-sheet", {"type": "standalone", "fs": "true"}),
+        ("cash_flow", "cash-flow", {"type": "consolidated", "fs": "true"}),
+        ("cash_flow_standalone", "cash-flow", {"type": "standalone", "fs": "true"}),
+        ("share_holdings", "share-holdings", None),
+        ("corporate_actions", "corporate-actions", None),
+    ]
+    raw: dict[str, Any] = {"api_payload_version": 2, "endpoints": {}, "endpoint_status": {}}
+    if include_competitors:
+        requests_to_make.append(("competitors", "competitors", None))
+    else:
+        raw["endpoints"]["competitors"] = None
+        raw["endpoint_status"]["competitors"] = "skipped_not_required_for_ranking"
+    endpoint_errors: list[str] = []
+    for key, path, params in requests_to_make:
+        try:
+            data = fetch(path, params, optional=True)
+            raw["endpoints"][key] = data
+            raw["endpoint_status"][key] = "available" if data is not None else "not_found"
+        except UpstoxRateLimitError as error:
+            raw["endpoint_status"][key] = "rate_limited"
+            endpoint_errors.append(f"{key}: {error}")
+            break
+        except (requests.RequestException, RuntimeError, ValueError, TypeError) as error:
+            raw["endpoints"][key] = None
+            raw["endpoint_status"][key] = "failed"
+            endpoint_errors.append(f"{key}: {type(error).__name__}: {error}")
+            response = getattr(error, "response", None)
+            if response is not None and response.status_code in {401, 403}:
+                break
+
+    # Preserve the original keys expected by existing readers while retaining
+    # the complete endpoint set under `endpoints` above.
+    ratios = raw["endpoints"].get("key_ratios")
+    income = raw["endpoints"].get("income_statement") or {}
+    balance = raw["endpoints"].get("balance_sheet") or {}
+    cashflow = raw["endpoints"].get("cash_flow") or {}
+    raw.update({"key_ratios": ratios, "income_statement": income,
+                "balance_sheet": balance, "cash_flow": cashflow,
+                "endpoint_errors": endpoint_errors})
 
     # Upstox returns annual histories newest first. We derive net income growth
     # only when both years are present and the prior value is non-zero.
@@ -370,13 +523,10 @@ def fetch_company(client: requests.Session, item: dict[str, str],
     growth = None
     if len(net_income) >= 2 and net_income[1][1] != 0:
         growth = (net_income[0][1] - net_income[1][1]) / abs(net_income[1][1]) * 100
-
-    raw = {
-        "key_ratios": ratios,
-        "income_statement": income,
-        "balance_sheet": balance,
-        "cash_flow": cashflow,
-    }
+    from value.upstox_value_metrics import extract_inputs
+    extracted = extract_inputs({"cash_flow": cashflow, "balance_sheet": balance})
+    equity = extracted.get("total_equity")
+    debt = extracted.get("total_debt")
     canonical = json.dumps(_canonicalize(raw), sort_keys=True,
                            separators=(",", ":"), allow_nan=False)
     return {
@@ -386,9 +536,15 @@ def fetch_company(client: requests.Session, item: dict[str, str],
         "latest_net_income": net_income[0][1] if net_income else None,
         "previous_net_income": net_income[1][1] if len(net_income) > 1 else None,
         "latest_operating_cash_flow": op_cash[0][1] if op_cash else None,
+        "latest_capex": extracted.get("capex"),
+        "total_debt": debt,
+        "total_equity": equity,
+        "cash_and_equivalents": extracted.get("cash"),
+        "debt_equity": (debt / equity if debt is not None and equity not in {None, 0} else None),
         "period_end": net_income[0][0] if net_income else None,
         "raw_payload_json": canonical,
         "payload_hash": hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
+        "endpoint_errors": endpoint_errors,
     }
 
 
@@ -404,40 +560,42 @@ def persist_if_changed(db: sqlite3.Connection, record: dict[str, Any], snapshot_
         "SELECT 1 FROM upstox_fundamentals_history WHERE symbol=? AND snapshot_date=?",
         (record["symbol"], snapshot_date),
     ).fetchone()
-    values = (
-        record["isin"], record.get("company"), record.get("sector"),
-        datetime.now(INDIA_TZ).isoformat(timespec="seconds"), record["payload_hash"],
-        record.get("pe"), record.get("pb"), record.get("ev_ebitda"), record.get("roe"),
-        record.get("roce"), record.get("earnings_growth"), record.get("latest_net_income"),
-        record.get("previous_net_income"), record.get("latest_operating_cash_flow"),
-        record.get("period_end"), record["raw_payload_json"],
-    )
+    row = {
+        "isin": record["isin"], "company": record.get("company"), "sector": record.get("sector"),
+        "changed_at": datetime.now(INDIA_TZ).isoformat(timespec="seconds"),
+        "payload_hash": record["payload_hash"], "pe": record.get("pe"), "pb": record.get("pb"),
+        "ev_ebitda": record.get("ev_ebitda"), "roa": record.get("roa"),
+        "roe": record.get("roe"), "roce": record.get("roce"),
+        "earnings_growth": record.get("earnings_growth"),
+        "fcf_yield": record.get("fcf_yield"), "ocf_ev_yield": record.get("ocf_ev_yield"),
+        "debt_equity": record.get("debt_equity"),
+        "latest_net_income": record.get("latest_net_income"),
+        "previous_net_income": record.get("previous_net_income"),
+        "latest_operating_cash_flow": record.get("latest_operating_cash_flow"),
+        "latest_capex": record.get("latest_capex"), "total_debt": record.get("total_debt"),
+        "total_equity": record.get("total_equity"),
+        "cash_and_equivalents": record.get("cash_and_equivalents"),
+        "period_end": record.get("period_end"), "raw_payload_json": record["raw_payload_json"],
+    }
     if existing_today:
-        db.execute("""
-            UPDATE upstox_fundamentals_history SET
-                isin=?,company=?,sector=?,changed_at=?,payload_hash=?,pe=?,pb=?,ev_ebitda=?,
-                roe=?,roce=?,earnings_growth=?,latest_net_income=?,previous_net_income=?,
-                latest_operating_cash_flow=?,period_end=?,raw_payload_json=?
-            WHERE snapshot_date=? AND symbol=?
-        """, (*values, snapshot_date, record["symbol"]))
+        assignments = ",".join(f"{column}=?" for column in row)
+        db.execute(f"UPDATE upstox_fundamentals_history SET {assignments} "
+                   "WHERE snapshot_date=? AND symbol=?",
+                   (*row.values(), snapshot_date, record["symbol"]))
         return "updated"
-    db.execute("""
-        INSERT INTO upstox_fundamentals_history(
-            snapshot_date,symbol,isin,company,sector,changed_at,payload_hash,
-            pe,pb,ev_ebitda,roe,roce,earnings_growth,fcf_yield,ocf_ev_yield,debt_equity,
-            latest_net_income,previous_net_income,latest_operating_cash_flow,period_end,raw_payload_json
-        ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-    """, (
-        snapshot_date, record["symbol"], *values[:10], values[10], None, None, None, *values[11:],
-    ))
+    columns = ("snapshot_date", "symbol", *row.keys())
+    db.execute(f"INSERT INTO upstox_fundamentals_history({','.join(columns)}) "
+               f"VALUES({','.join('?' for _ in columns)})",
+               (snapshot_date, record["symbol"], *row.values()))
     return "inserted"
 
 
 def refresh(database: Path = DATABASE, *, limit: int | None = None,
-            minimum_gap: float = 0.23, workers: int = 4,
+            minimum_gap: float = DEFAULT_REQUEST_GAP_SECONDS, workers: int = 1,
             resume: bool = False,
             only_symbols: set[str] | None = None,
-            missing_only: bool = False) -> dict[str, int]:
+            missing_only: bool = False,
+            include_competitors: bool = True) -> dict[str, int]:
     load_local_env()
     token = os.environ.get("UPSTOX_ACCESS_TOKEN", "").strip()
     if not token:
@@ -460,23 +618,41 @@ def refresh(database: Path = DATABASE, *, limit: int | None = None,
         if only_symbols is not None:
             universe = [item for item in universe if item["symbol"] in only_symbols]
         if resume:
-            already_loaded = {row[0] for row in db.execute(
-                "SELECT DISTINCT symbol FROM upstox_fundamentals_history WHERE snapshot_date=?",
-                (snapshot_date,),
-            )}
-            universe = [item for item in universe if item["symbol"] not in already_loaded]
+            complete_today = {row[0] for row in db.execute(
+                "SELECT symbol,raw_payload_json FROM upstox_fundamentals_history "
+                "WHERE snapshot_date=?", (snapshot_date,),
+            ) if _payload_is_complete(row[1], include_competitors=include_competitors)}
+            universe = [item for item in universe if item["symbol"] not in complete_today]
         if limit:
             universe = universe[:limit]
         print(f"Upstox refresh: {len(universe)} symbols queued; "
               f"missing_only={missing_only}, workers={max(1, workers)}, "
-              f"minimum request gap={minimum_gap:.2f}s.", flush=True)
+              f"minimum request gap={max(DEFAULT_REQUEST_GAP_SECONDS, minimum_gap):.2f}s; "
+              f"competitors_endpoint={'included' if include_competitors else 'skipped'}; "
+              f"safety ceilings={SAFE_REQUESTS_PER_SECOND}/sec, "
+              f"{SAFE_REQUESTS_PER_MINUTE}/min, "
+              f"{SAFE_REQUESTS_PER_30_MINUTES}/30min per "
+              f"{UPSTOX_RATE_LIMIT_DOCS}.", flush=True)
 
-        request_pacer = RequestPacer(minimum_gap)
+        request_pacer = RequestPacer(minimum_gap, database)
         def worker(item: dict[str, str]) -> tuple[dict[str, Any] | None, str | None, str | None]:
             client = requests.Session()
             client.headers.update({**HEADERS, "Authorization": f"Bearer {token}"})
             try:
-                return fetch_company(client, item, request_pacer), None, None
+                record = fetch_company(client, item, request_pacer,
+                                       include_competitors=include_competitors)
+                endpoint_errors = record.get("endpoint_errors") or []
+                if not endpoint_errors:
+                    return record, None, None
+                joined_errors = "; ".join(endpoint_errors)
+                if any("HTTP 429" in message for message in endpoint_errors):
+                    status = "rate_limited"
+                elif any("paused after an Upstox rate limit" in message
+                          for message in endpoint_errors):
+                    status = "paused"
+                else:
+                    status = "partial"
+                return record, f"{item['symbol']}: {joined_errors}", status
             except UpstoxRateLimitError as error:
                 first_limit = request_pacer.stop()
                 if first_limit and "HTTP 429" in str(error):
@@ -490,7 +666,7 @@ def refresh(database: Path = DATABASE, *, limit: int | None = None,
             finally:
                 client.close()
 
-        inserted = updated = unchanged = paused = 0
+        inserted = updated = unchanged = paused = partial = rate_limited = 0
         errors: list[str] = []
         with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
             futures = [pool.submit(worker, item) for item in universe]
@@ -501,12 +677,14 @@ def refresh(database: Path = DATABASE, *, limit: int | None = None,
                     inserted += result == "inserted"
                     updated += result == "updated"
                     unchanged += result == "unchanged"
+                    record_status = error_status or result
                     db.execute("""
                         INSERT INTO upstox_symbol_refresh_status(snapshot_date,symbol,status,attempted_at,error_message)
-                        VALUES(?,?,?,?,NULL) ON CONFLICT(snapshot_date,symbol) DO UPDATE SET
-                            status=excluded.status,attempted_at=excluded.attempted_at,error_message=NULL
-                    """, (snapshot_date, record["symbol"], result,
-                          datetime.now(INDIA_TZ).isoformat(timespec="seconds")))
+                        VALUES(?,?,?,?,?) ON CONFLICT(snapshot_date,symbol) DO UPDATE SET
+                            status=excluded.status,attempted_at=excluded.attempted_at,
+                            error_message=excluded.error_message
+                    """, (snapshot_date, record["symbol"], record_status,
+                          datetime.now(INDIA_TZ).isoformat(timespec="seconds"), error))
                     # Make each stock durable immediately. A later request
                     # failure or process interruption must not discard prior
                     # successful responses.
@@ -514,20 +692,29 @@ def refresh(database: Path = DATABASE, *, limit: int | None = None,
                 if error:
                     if error_status == "paused":
                         paused += 1
+                    elif error_status == "rate_limited":
+                        rate_limited += 1
+                        errors.append(error)
+                    elif error_status == "partial":
+                        partial += 1
+                        errors.append(error)
                     else:
                         errors.append(error)
-                    symbol = error.split(":", 1)[0]
-                    db.execute("""
-                        INSERT INTO upstox_symbol_refresh_status(snapshot_date,symbol,status,attempted_at,error_message)
-                        VALUES(?,?,?,?,?) ON CONFLICT(snapshot_date,symbol) DO UPDATE SET
-                            status=excluded.status,attempted_at=excluded.attempted_at,error_message=excluded.error_message
-                    """, (snapshot_date, symbol, error_status or "failed",
-                          datetime.now(INDIA_TZ).isoformat(timespec="seconds"), error))
+                    if not record:
+                        symbol = error.split(":", 1)[0]
+                        db.execute("""
+                            INSERT INTO upstox_symbol_refresh_status(snapshot_date,symbol,status,attempted_at,error_message)
+                            VALUES(?,?,?,?,?) ON CONFLICT(snapshot_date,symbol) DO UPDATE SET
+                                status=excluded.status,attempted_at=excluded.attempted_at,
+                                error_message=excluded.error_message
+                        """, (snapshot_date, symbol, error_status or "failed",
+                              datetime.now(INDIA_TZ).isoformat(timespec="seconds"), error))
                     db.commit()
                 if completed % 10 == 0:
                     print(f"Upstox refresh progress: {completed}/{len(universe)} symbols; "
                           f"{inserted} new date rows, {updated} same-day updates, "
-                          f"{unchanged} unchanged, {len(errors)} failed, {paused} paused.", flush=True)
+                          f"{unchanged} unchanged, {partial} partial, {rate_limited} rate-limited, "
+                          f"{len(errors)} failed/partial, {paused} paused.", flush=True)
         finished = datetime.now(INDIA_TZ)
         db.execute("""
             INSERT INTO upstox_refresh_runs(
@@ -540,7 +727,9 @@ def refresh(database: Path = DATABASE, *, limit: int | None = None,
         db.commit()
         return {"symbols_seen": len(universe), "new_date_rows": inserted,
                 "same_day_updates": updated, "unchanged_symbols": unchanged,
-                "failed_symbols": len(errors), "paused_symbols": paused}
+                "partial_symbols": partial, "rate_limited_symbols": rate_limited,
+                "failed_symbols": len(errors) - partial - rate_limited,
+                "paused_symbols": paused}
 
 
 def main() -> None:
@@ -548,19 +737,22 @@ def main() -> None:
     parser.add_argument("--db", type=Path, default=DATABASE)
     parser.add_argument("--limit", type=int, help="Refresh only the first N symbols; useful for a pilot")
     parser.add_argument("--resume", action="store_true",
-                        help="Skip symbols already stored today; use to continue an interrupted full refresh")
+                        help="Skip only complete payloads stored for the current snapshot date")
     parser.add_argument("--symbol", action="append", default=[],
                         help="Refresh only this symbol; may be repeated")
     parser.add_argument("--missing-only", action="store_true",
                         help="Refresh only NSE symbols with no Upstox fundamentals history")
-    parser.add_argument("--workers", type=int, default=4)
-    parser.add_argument("--request-gap", type=float, default=0.23,
-                        help="Minimum gap between API request starts; default respects a conservative rate")
+    parser.add_argument("--skip-competitors", action="store_true",
+                        help="Skip the competitors endpoint (not used by Value ranking)")
+    parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--request-gap", type=float, default=DEFAULT_REQUEST_GAP_SECONDS,
+                        help="Minimum gap between request starts; cannot be lower than the safety default")
     args = parser.parse_args()
     result = refresh(args.db, limit=args.limit, minimum_gap=args.request_gap,
                      workers=args.workers, resume=args.resume,
                      only_symbols=set(args.symbol) or None,
-                     missing_only=args.missing_only)
+                     missing_only=args.missing_only,
+                     include_competitors=not args.skip_competitors)
     print("Upstox SQLite refresh complete:")
     for key, value in result.items():
         print(f"  {key}: {value}")

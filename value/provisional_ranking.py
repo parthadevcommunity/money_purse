@@ -129,9 +129,11 @@ def build_preview(db: sqlite3.Connection, as_of: str | None = None) -> dict[str,
             points += metric_percentile(metric, value, peers) * weight
             coverage += weight
         score = round(points / coverage, 2) if coverage else None
+        # Coverage is based on the actual ranking inputs. A parsed NSE filing
+        # is not itself a ranking metric requirement: verified BSE inputs or
+        # archived Upstox fallback values can supply metrics when NSE data is
+        # unavailable.
         source_missing = []
-        if row["nse_status"] != "PARSED":
-            source_missing.append("nse_filing_not_parsed")
         if not row["price_date"]:
             source_missing.append("price_missing")
         status = ("PROVISIONAL_REVIEW" if score is not None and coverage >= MINIMUM_COVERAGE

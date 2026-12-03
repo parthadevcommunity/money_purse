@@ -130,6 +130,14 @@ def main() -> int:
             flush=True,
         )
         return 3
+    # Refresh staged Value fundamentals on every market day. The pipeline
+    # checks NSE filings first, then BSE disclosures, and retains Upstox as
+    # the metric-level fallback when exchange filings are unavailable.
+    subprocess.run(
+        [sys.executable, "-u", "-m", "value.population_pipeline", "--step", "all"],
+        cwd=ROOT,
+        check=True,
+    )
     subprocess.run([str(ROOT / "publish_ranks.sh")], cwd=ROOT, check=True)
     print("Daily refresh and GitHub Pages publish completed.", flush=True)
     return 0
