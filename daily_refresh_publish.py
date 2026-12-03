@@ -7,7 +7,7 @@ import argparse
 import sqlite3
 import subprocess
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, time as datetime_time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -23,6 +23,7 @@ HEADERS = {
     "Accept-Language": "en-US,en;q=0.9",
     "Referer": "https://www.nseindia.in/resources/exchange-communication-holidays",
 }
+EQUITY_MARKET_CLOSE = datetime_time(15, 30)
 
 
 def parse_holiday_date(value: str) -> date:
@@ -67,6 +68,16 @@ def get_nse_cash_market_holidays() -> dict[date, str]:
     return holidays
 
 
+def latest_completed_market_date(now: datetime, holidays: dict[date, str]) -> date:
+    """Return today's date after the equity close, otherwise the prior session."""
+    candidate = now.date()
+    if now.timetz().replace(tzinfo=None) < EQUITY_MARKET_CLOSE:
+        candidate -= timedelta(days=1)
+    while candidate.weekday() >= 5 or candidate in holidays:
+        candidate -= timedelta(days=1)
+    return candidate
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -75,7 +86,8 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    today = datetime.now(INDIA_TZ).date()
+    now = datetime.now(INDIA_TZ)
+    today = now.date()
     if today.weekday() >= 5:
         print(f"Skipping {today}: weekend.", flush=True)
         return 0
@@ -108,11 +120,16 @@ def main() -> int:
         print("Check only: scanner and publisher were not run.", flush=True)
         return 0
 
-    subprocess.run(
-        [sys.executable, str(ROOT / "new_code_transcipt_load_only.py")],
-        cwd=ROOT,
-        check=True,
-    )
+    expected_market_date = latest_completed_market_date(now, holidays)
+    try:
+        subprocess.run(
+            [sys.executable, str(ROOT / "new_code_transcipt_load_only.py")],
+            cwd=ROOT,
+            check=True,
+        )
+    except (subprocess.CalledProcessError, OSError) as error:
+        print(f"Momentum scanner failed ({error}); continuing with the Value refresh.", flush=True)
+
     with sqlite3.connect(ROOT / "nse_stock_prices.sqlite3") as connection:
         snapshot = connection.execute(
             "SELECT MAX(snapshot_date) FROM momentum_rank_history WHERE model='V2'"
@@ -123,21 +140,30 @@ def main() -> int:
             "GROUP BY data_date ORDER BY COUNT(*) DESC, data_date DESC LIMIT 1",
             (snapshot,),
         ).fetchone()[0] if snapshot else None
-    if snapshot != today.isoformat() or latest_price_date != today.isoformat():
+
+        latest_value_price_date = connection.execute(
+            "SELECT MAX(trade_date) FROM daily_prices "
+            "WHERE close IS NOT NULL AND trade_date<=?",
+            (expected_market_date.isoformat(),),
+        ).fetchone()[0]
+
+    # Refresh Value even when Momentum has no rank for the latest completed
+    # session. Its preview can still use the newest available close; publishing
+    # remains gated on Momentum matching that completed market session.
+    value_command = [sys.executable, "-u", "-m", "value.population_pipeline", "--step", "all"]
+    if latest_value_price_date:
+        value_command.extend(("--as-of", latest_value_price_date))
+    subprocess.run(value_command, cwd=ROOT, check=True)
+
+    if snapshot != expected_market_date.isoformat() or latest_price_date != expected_market_date.isoformat():
         print(
-            f"Not publishing: latest rank snapshot is {snapshot or 'missing'} and "
-            f"latest price date in it is {latest_price_date or 'missing'}; expected {today}.",
+            f"Value refresh completed for price date {latest_value_price_date or 'unavailable'}. "
+            f"Not publishing: latest Momentum snapshot is {snapshot or 'missing'} and "
+            f"latest price date in it is {latest_price_date or 'missing'}; "
+            f"expected latest completed NSE session {expected_market_date}.",
             flush=True,
         )
         return 3
-    # Refresh staged Value fundamentals on every market day. The pipeline
-    # checks NSE filings first, then BSE disclosures, and retains Upstox as
-    # the metric-level fallback when exchange filings are unavailable.
-    subprocess.run(
-        [sys.executable, "-u", "-m", "value.population_pipeline", "--step", "all"],
-        cwd=ROOT,
-        check=True,
-    )
     subprocess.run([str(ROOT / "publish_ranks.sh")], cwd=ROOT, check=True)
     print("Daily refresh and GitHub Pages publish completed.", flush=True)
     return 0

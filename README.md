@@ -175,7 +175,7 @@ Install the 5:00 pm Asia/Kolkata weekday job on this Mac with:
 
 To run Momentum and Value manually in sequence, use `python3 daily_refresh_publish.py`.
 
-The LaunchAgent checks NSE's official Cash Market holiday calendar and skips weekends and listed market holidays. If it cannot verify the calendar, it skips the run and logs the reason. It also skips publishing unless the new rank snapshot contains prices dated today. Logs are written to `logs/daily_refresh_publish.log` and `logs/daily_refresh_publish_error.log`. To check today's holiday status without running the scanner, use `python3 daily_refresh_publish.py --check-only`.
+The LaunchAgent checks NSE's official Cash Market holiday calendar and skips weekends and listed market holidays. If it cannot verify the calendar, it skips the run and logs the reason. Value refresh runs using the latest available completed-session prices even if Momentum fails or has no rank for that session; publishing waits until Momentum matches the latest completed NSE session. Logs are written to `logs/daily_refresh_publish.log` and `logs/daily_refresh_publish_error.log`. To check today's holiday status without running the scanner, use `python3 daily_refresh_publish.py --check-only`.
 
 The Momentum scanner checkpoints each processed symbol in SQLite. If a scan stops, rerun `python3 daily_refresh_publish.py`; it resumes from the first uncheckpointed symbol. A resumed scan keeps its original price-date cutoff. If it resumes an older date, it completes that snapshot and then scans today's universe before the Value refresh and publish. Runs that failed before checkpoint support was installed cannot be resumed and must start from the beginning.
 

@@ -139,6 +139,10 @@ date before the Value refresh. This December 2 failure predates the checkpoint
 tables and cannot be resumed; the next scan starts from the beginning. The
 underlying SQLite lock cause still needs separate diagnosis. Logs are in
 `logs/daily_refresh_publish.log` and `logs/daily_refresh_publish_error.log`.
+The daily date gate is now based on the latest completed NSE session: before
+the 15:30 India equity close it expects the prior session. Value refresh runs
+against the latest available price date even after a Momentum error; publishing
+waits until Momentum matches the latest completed session.
 
 The following collector-session notes are historical context for a separate
 NSE filing run and do not describe a currently running process.
