@@ -107,6 +107,24 @@ def _ratios(payload: dict) -> dict[str, float | None]:
     return result
 
 
+def _filing_statement_value(row: dict) -> float | None:
+    values = row.get("numeric_values") or row.get("raw_values") or []
+    if not values:
+        return None
+    contexts = row.get("column_contexts") or []
+    if contexts:
+        for annual_context in ("fy", "current_ytd"):
+            index = next(
+                (index for index, context in enumerate(contexts)
+                 if context == annual_context and index < len(values)),
+                None,
+            )
+            if index is not None:
+                return _number(values[index])
+        return None
+    return _number(values[-1])
+
+
 def _share_action_in_period(payload: dict, periods: list[str]) -> bool:
     dates = [_period_key(p) for p in periods]
     dates = [d for d in dates if d]
@@ -183,7 +201,7 @@ def extract_observations(db: sqlite3.Connection) -> int:
             # September observation is not a completed annual period.
             if not key or key[1] != 3:
                 continue
-            period_end = f"{key[0]:04d}-{key[1]:02d}-01"
+            period_end = f"{key[0]:04d}-{key[1]:02d}-31"
             year = str(key[0])
             values = {"revenue": inc.get(period), "ebitda": ebitda.get(period), "pat": pat.get(period),
                       "eps": eps.get(period), "operating_cash_flow": cfo.get(period)}
@@ -208,12 +226,13 @@ def extract_observations(db: sqlite3.Connection) -> int:
 
 
 def enrich_from_rendered_filings(db: sqlite3.Connection) -> int:
-    """Fill statement gaps from already parsed NSE annual filings.
+    """Fill statement gaps and onboard active filing-only companies.
 
     Filings are matched by symbol, year and explicit consolidated/standalone
-    basis. Flow figures use the annual YTD column in March year-end filings;
-    balance sheet figures come only from explicit borrowings/equity candidates.
-    The filing's review status and URL are retained in each row's audit JSON.
+    basis. Flow figures use the audited FY/current-YTD column in March year-end filings;
+    active companies without Upstox rows need at least two annual periods on a
+    consistent basis. Balance sheet figures come only from explicit candidates.
+    Filing validation status and URL are retained in the row audit.
     """
     db.row_factory = sqlite3.Row
     bases = {r["symbol"]: r["statement_basis"] for r in db.execute(
@@ -224,6 +243,23 @@ def enrich_from_rendered_filings(db: sqlite3.Connection) -> int:
         rows_json,candidates_json,source_url,validation_status,extraction_confidence
         FROM value_rendered_filing_imports WHERE status='PARSED' AND period_end LIKE '%-03-31'
         ORDER BY filing_date DESC""").fetchall()
+    active_symbols = {row[0] for row in db.execute(
+        "SELECT symbol FROM value_stock_universe WHERE active=1")}
+    filing_periods: dict[tuple[str, str], set[str]] = {}
+    for filing in filings:
+        symbol = filing["symbol"]
+        basis = "consolidated" if "consolidated" in str(filing["consolidation"]).lower() else "standalone"
+        if symbol not in bases and symbol in active_symbols:
+            filing_periods.setdefault((symbol, basis), set()).add(filing["period_end"])
+    candidate_bases: dict[str, list[tuple[int, str]]] = {}
+    for (symbol, basis), periods in filing_periods.items():
+        if len(periods) >= 2:
+            candidate_bases.setdefault(symbol, []).append((len(periods), basis))
+    for symbol, candidates in candidate_bases.items():
+        # Prefer the basis with the longest annual history, then consolidated.
+        bases[symbol] = max(candidates, key=lambda candidate: (
+            candidate[0], candidate[1] == "consolidated"))[1]
+
     chosen = {}
     for f in filings:
         symbol = f["symbol"]
@@ -250,34 +286,50 @@ def enrich_from_rendered_filings(db: sqlite3.Connection) -> int:
             continue
         values: dict[str, float | None] = {}
         aliases = {
-            "revenue": {"revenue from operations"},
-            "pat": {"total profit (loss) for period", "total profit or loss for the period",
-                    "net profit loss for the period from continuing operations"},
-            "expenses": {"total expenses"}, "finance": {"finance costs"},
-            "depreciation": {"depreciation, depletion and amortisation expense",
-                             "depreciation and amortisation expense"},
-            "eps": {"earnings per share - basic", "earnings per share - diluted",
-                    "basic earnings per share", "diluted earnings per share"},
+            "revenue": ("revenue from operations", "total revenue from operations"),
+            "pat": ("total profit (loss) for period", "total profit or loss for the period",
+                    "net profit loss for the period from continuing operations"),
+            "expenses": ("total expenses",),
+            "finance": ("finance costs",),
+            "depreciation": ("depreciation, depletion and amortisation expense",
+                             "depreciation, depletion and amortization expense",
+                             "depreciation and amortisation expense",
+                             "depreciation and amortization expense"),
+            "eps": ("diluted earnings (loss) per share from continuing and discontinued operations",
+                    "diluted earnings per share from continuing and discontinued operations",
+                    "diluted earnings (loss) per share from continuing operations",
+                    "diluted earnings per share from continuing operations",
+                    "earnings per share - diluted", "diluted earnings (loss) per share",
+                    "diluted earnings per share",
+                    "basic earnings (loss) per share from continuing and discontinued operations",
+                    "basic earnings per share from continuing and discontinued operations",
+                    "basic earnings (loss) per share from continuing operations",
+                    "basic earnings per share from continuing operations",
+                    "earnings per share - basic", "basic earnings (loss) per share",
+                    "basic earnings per share"),
         }
         for metric, labels in aliases.items():
-            matches = [row for row in rows if str(row.get("label", "")).strip().casefold() in labels
-                       and row.get("section") in {"Financial Results Ind-AS", "General information about company"}]
-            if not matches:
-                continue
-            # Q4 integrated filings report the quarter first, then full-year YTD.
-            for match in matches:
-                # The staged NSE parser normalizes accounting parentheses to
-                # signed values in numeric_values, e.g. "(12.4)" -> -12.4.
-                # Prefer that parsed value over display text.
-                numeric_values = match.get("numeric_values") or match.get("raw_values") or []
-                value = _number(numeric_values[-1]) if numeric_values else None
+            for label in labels:
+                match = next(
+                    (row for row in rows
+                     if str(row.get("label", "")).strip().casefold() == label
+                     and (
+                         str(row.get("section", "")).strip().casefold().startswith("financial results")
+                         or str(row.get("section", "")).strip().casefold()
+                         == "general information about company"
+                     )),
+                    None,
+                )
+                if match is None:
+                    continue
+                value = _filing_statement_value(match)
                 if value is not None:
                     values[metric] = value
                     break
         revenue, expenses, finance, depreciation = (values.get(k) for k in
                                                     ("revenue", "expenses", "finance", "depreciation"))
-        ebit = (revenue - expenses + finance + depreciation
-                if None not in (revenue, expenses, finance, depreciation) else None)
+        ebit = (revenue - expenses + finance
+                if None not in (revenue, expenses, finance) else None)
         ebitda = ebit + depreciation if ebit is not None and depreciation is not None else None
         margin = ebit / revenue * 100 if ebit is not None and revenue not in (None, 0) else None
         fv = candidates.get("fact_validation", {})
@@ -299,7 +351,8 @@ def enrich_from_rendered_filings(db: sqlite3.Connection) -> int:
         audit["nse_annual_filing"] = {"url": f["source_url"], "filing_date": f["filing_date"],
             "validation_status": f["validation_status"], "extraction_confidence": f["extraction_confidence"],
             "source_scale": f["source_scale"], "basis": f["consolidation"],
-            "operating_margin_definition": "(Revenue from operations - total expenses + finance costs + depreciation) / revenue",
+            "operating_margin_definition": "(Revenue from operations - total expenses + finance costs) / revenue",
+            "ebit_definition": "Revenue from operations - total expenses + finance costs",
             "ebitda_definition": "EBIT + depreciation; derived from explicit annual statement lines"}
         updates = {"revenue": amount(values.get("revenue")), "pat": amount(values.get("pat")),
                    "eps": values.get("eps"), "ebitda": amount(ebitda), "operating_cash_flow": cfo,
@@ -319,17 +372,23 @@ def enrich_from_rendered_filings(db: sqlite3.Connection) -> int:
                 audit["nse_annual_filing"] = {"url": f["source_url"], "filing_date": f["filing_date"],
                     "validation_status": f["validation_status"], "extraction_confidence": f["extraction_confidence"],
                     "source_scale": f["source_scale"], "basis": f["consolidation"],
-                    "operating_margin_definition": "(Revenue from operations - total expenses + finance costs + depreciation) / revenue",
+                    "operating_margin_definition": "(Revenue from operations - total expenses + finance costs) / revenue",
+                    "ebit_definition": "Revenue from operations - total expenses + finance costs",
                     "ebitda_definition": "EBIT + depreciation; derived from explicit annual statement lines"}
                 if updates.get("roce") is not None:
                     audit["nse_annual_filing"]["roce_definition"] = "EBIT / (total debt + total equity - cash and cash equivalents) (%)"
+                classification = db.execute("""SELECT COALESCE(sc.sector,u.sector),u.company
+                    FROM value_stock_universe u LEFT JOIN stock_classifications sc ON sc.symbol=u.symbol
+                    WHERE u.symbol=?""", (symbol,)).fetchone()
+                sector = classification[0] if classification else None
+                company_name = (classification[1] if classification else None) or f["company_name"]
                 db.execute("""INSERT INTO growth_financials(
                     symbol,company_name,sector,financial_year,period_end,filing_date,statement_basis,
                     revenue,ebitda,pat,eps,operating_cash_flow,roe,roce,operating_margin,
                     operating_margin_definition,total_debt,total_equity,source,source_url,
                     source_snapshot_date,raw_observation_json)
                     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                    (symbol, f["company_name"], None, fiscal_year, period_end, f["filing_date"], bases[symbol],
+                    (symbol, company_name, sector, fiscal_year, period_end, f["filing_date"], bases[symbol],
                      updates["revenue"], updates["ebitda"], updates["pat"], updates["eps"],
                      updates["operating_cash_flow"], ratio_row["roe"] if ratio_row else None,
                      updates.get("roce", ratio_row["roce"] if ratio_row else None), updates["operating_margin"],
@@ -454,12 +513,15 @@ def percentile(value: float, peers: list[float], lower_better: bool = False) -> 
 
 
 def _growth_value(rows: list[sqlite3.Row], field: str) -> float | None:
-    valid = [r[field] for r in rows if r[field] is not None]
+    valid = [(int(r["financial_year"]), r[field]) for r in rows if r[field] is not None]
     if len(valid) < 2:
         return None
-    yoy = growth_rate(valid[-1], valid[-2])
+    latest_year, latest_value = valid[-1]
+    previous_year, previous_value = valid[-2]
+    yoy = growth_rate(latest_value, previous_value) if latest_year - previous_year == 1 else None
     # Blend latest YoY and multi-year CAGR when both exist, rewarding consistency.
-    cg = cagr(valid[0], valid[-1], len(valid) - 1)
+    elapsed_years = valid[-1][0] - valid[0][0]
+    cg = cagr(valid[0][1], valid[-1][1], elapsed_years)
     if yoy is not None and cg is not None:
         return max(-100.0, min(200.0, .5 * yoy + .5 * cg))
     value = yoy if yoy is not None else cg
@@ -498,9 +560,15 @@ def score(db: sqlite3.Connection, snapshot_date: str | None = None, *, min_cover
         data["margin_improvement"] = margins[-1] - margins[0] if len(margins) >= 2 else None
         debt, equity = latest["total_debt"], latest["total_equity"]
         data["debt_equity"] = debt / equity if debt is not None and equity not in (None, 0) else None
+        observation_audit = json.loads(latest["raw_observation_json"] or "{}")
+        nse_audit = observation_audit.get("nse_annual_filing")
+        source_validation = (nse_audit or {}).get("validation_status")
         records.append({"symbol": symbol, "company_name": latest["company_name"], "sector": latest["sector"] or "Unclassified",
                         "financial_year": latest["financial_year"], "statement_basis": latest["statement_basis"],
-                        "metrics": data, "audit": {"periods": len(rows), "source": latest["source"]}})
+                        "metrics": data, "audit": {"periods": len(rows), "source": latest["source"],
+                        "source_validation_status": source_validation or (
+                            "UPSTOX_ARCHIVED" if "Upstox" in latest["source"] else "NOT_RECORDED"),
+                        "nse_annual_filing": nse_audit}})
     scored = []
     for r in records:
         metric_scores: dict[str, float | None] = {}
@@ -527,7 +595,7 @@ def score(db: sqlite3.Connection, snapshot_date: str | None = None, *, min_cover
 
 CSV_FIELDS = ["Rank", "Symbol", "Company Name", "Sector", "Final Growth Score", "Revenue Growth", "EBITDA Growth",
  "PAT Growth", "EPS Growth", "Operating Cash Flow Growth", "ROE", "ROCE", "Operating Margin Improvement",
- "Debt/Equity", "Data Coverage", "Financial Year", "Statement Basis"]
+ "Debt/Equity", "Data Coverage", "Source Validation", "Financial Year", "Statement Basis"]
 
 
 def write_csv(result: dict[str, Any], path: Path = OUTPUT) -> int:
@@ -541,7 +609,8 @@ def write_csv(result: dict[str, Any], path: Path = OUTPUT) -> int:
              "Final Growth Score": round(final, 4), "Revenue Growth": m["revenue_growth"], "EBITDA Growth": m["ebitda_growth"],
              "PAT Growth": m["pat_growth"], "EPS Growth": m["eps_growth"], "Operating Cash Flow Growth": m["ocf_growth"],
              "ROE": m["roe"], "ROCE": m["roce"], "Operating Margin Improvement": m["margin_improvement"],
-             "Debt/Equity": m["debt_equity"], "Data Coverage": round(coverage, 4), "Financial Year": r["financial_year"],
+             "Debt/Equity": m["debt_equity"], "Data Coverage": round(coverage, 4),
+             "Source Validation": r["audit"]["source_validation_status"], "Financial Year": r["financial_year"],
              "Statement Basis": r["statement_basis"]})
     return len(eligible)
 

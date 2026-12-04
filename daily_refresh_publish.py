@@ -155,9 +155,15 @@ def main() -> int:
         value_command.extend(("--as-of", latest_value_price_date))
     subprocess.run(value_command, cwd=ROOT, check=True)
 
+    subprocess.run(
+        [sys.executable, "-u", str(ROOT / "growth_ranking.py")],
+        cwd=ROOT,
+        check=True,
+    )
+
     if snapshot != expected_market_date.isoformat() or latest_price_date != expected_market_date.isoformat():
         print(
-            f"Value refresh completed for price date {latest_value_price_date or 'unavailable'}. "
+            f"Value and Growth refresh completed for price date {latest_value_price_date or 'unavailable'}. "
             f"Not publishing: latest Momentum snapshot is {snapshot or 'missing'} and "
             f"latest price date in it is {latest_price_date or 'missing'}; "
             f"expected latest completed NSE session {expected_market_date}.",

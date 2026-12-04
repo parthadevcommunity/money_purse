@@ -28,7 +28,9 @@ LINE_GROUPS = {
     "pat_growth": ("total profit (loss) for period", "total profit or loss for the period",
                    "net profit loss for the period from continuing operations"),
     "eps_growth": ("earnings per share - basic", "earnings per share - diluted",
-                   "basic earnings per share", "diluted earnings per share"),
+                   "basic earnings per share", "diluted earnings per share",
+                   "basic earnings (loss) per share from continuing",
+                   "diluted earnings (loss) per share from continuing"),
     "ocf_growth": ("net cash flows from (used in) operating activities",
                    "cash flow from operations"),
     "roe": ("total profit (loss) for period", "total equity"),
@@ -167,6 +169,32 @@ def scan(database: Path, symbol: str | None = None) -> tuple[list[dict], dict]:
         db.close()
 
 
+def symbols_needing_nse_refresh(
+    db: sqlite3.Connection, snapshot_date: str, symbol: str | None = None
+) -> set[str]:
+    """Return incomplete ranked symbols plus active companies not ranked yet."""
+    if symbol:
+        symbol = symbol.upper()
+        row = db.execute(
+            "SELECT data_coverage FROM growth_scores WHERE snapshot_date=? AND symbol=?",
+            (snapshot_date, symbol),
+        ).fetchone()
+        return {symbol} if row is None or row[0] < 1 else set()
+
+    symbols = {row[0] for row in db.execute(
+        "SELECT DISTINCT symbol FROM growth_scores WHERE snapshot_date=? AND data_coverage<1",
+        (snapshot_date,),
+    )}
+    symbols.update(row[0] for row in db.execute("""
+        SELECT u.symbol FROM value_stock_universe u
+        WHERE u.active=1 AND NOT EXISTS (
+            SELECT 1 FROM growth_scores s
+            WHERE s.snapshot_date=? AND s.symbol=u.symbol
+        )
+    """, (snapshot_date,)))
+    return symbols
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", type=Path, default=DATABASE)
@@ -192,23 +220,17 @@ def main() -> None:
     live_succeeded = False
     try:
         if not args.local_only:
-            # Live refresh is explicitly limited to symbols that currently have
-            # Growth gaps. The existing importer stores parsed NSE data in its
-            # review staging table; it does not promote filings or edit ranks.
-            scan(args.database, args.symbol)
             db = sqlite3.connect(f"file:{args.database.resolve()}?mode=ro", uri=True)
             try:
                 latest = db.execute("SELECT MAX(snapshot_date) FROM growth_scores").fetchone()[0]
-                query = "SELECT DISTINCT symbol FROM growth_scores WHERE snapshot_date=? AND data_coverage<1"
-                params = [latest]
-                if args.symbol:
-                    query += " AND symbol=?"; params.append(args.symbol.upper())
-                missing_symbols = {row[0] for row in db.execute(query, params)}
+                if not latest:
+                    raise RuntimeError("No Growth scores found. Run growth_ranking.py first.")
+                missing_symbols = symbols_needing_nse_refresh(db, latest, args.symbol)
             finally:
                 db.close()
             if missing_symbols:
                 live_attempted = True
-                logging.info("Live NSE scan requested for %s companies with Growth gaps; history cap=%s filings.",
+                logging.info("Live NSE scan requested for %s companies with Growth gaps or no rank; history cap=%s filings.",
                              len(missing_symbols), args.history_limit)
                 try:
                     from value.rendered_filing_ingest import import_all
