@@ -174,10 +174,10 @@
     const minValue = Math.min(...values), maxValue = Math.max(...values);
     const padding = Math.max(1, (maxValue - minValue) * 0.12);
     const bounded = ["avg_score", "above75_pct", "avg_coverage"].includes(measure);
-    const yMin = bounded ? 0 : measure === "ranked_count"
+    const yMin = bounded ? Math.max(0, Math.floor(minValue - padding)) : measure === "ranked_count"
       ? 0
       : Math.max(0, Math.floor(minValue - padding));
-    const yMax = bounded ? 100 : Math.ceil(maxValue + padding);
+    const yMax = bounded ? Math.min(100, Math.ceil(maxValue + padding)) : Math.ceil(maxValue + padding);
     const x = (index) => left + (visibleSnapshots.length < 2
       ? innerWidth / 2
       : index / (visibleSnapshots.length - 1) * innerWidth);
