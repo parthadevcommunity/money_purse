@@ -49,7 +49,8 @@
         metrics.avg_score = group.valueSum / group.count;
         metrics.above75_pct = group.above75 / group.count * 100;
       } else {
-        metrics.average_rank = group.valueSum / group.count;
+        metrics.rank_score = group.valueSum / group.count;
+        metrics.above75_pct = group.above75 / group.count * 100;
       }
       return [name, metrics];
     }));
@@ -112,7 +113,7 @@
       above75_pct: { key: "above75_pct", label: "Score ≥75 share", unit: "%" },
       ranked_count: { key: "ranked_count", label: "Ranked stocks", integer: true, unit: "" },
       avg_coverage: { key: "avg_coverage", label: "Average data coverage", unit: "%" },
-      average_rank: { key: "average_rank", label: "Average weighted rank (lower is better)", unit: "" },
+      rank_score: { key: "rank_score", label: "Weighted rank score (higher is better)", unit: "" },
     }[measure];
 
     let visibleSnapshots = snapshots.filter((snapshot) =>
@@ -236,7 +237,10 @@
         '<option value="avg_coverage">Average data coverage</option>',
       ].join("");
     } else {
-      measure.innerHTML = '<option value="average_rank">Average weighted rank (lower is better)</option>';
+      measure.innerHTML = [
+        '<option value="rank_score">Weighted rank score (higher is better)</option>',
+        '<option value="above75_pct">Score ≥75 share</option>',
+      ].join("");
     }
     const state = {
       root,
@@ -307,17 +311,30 @@
           return [symbol, { row, rank }];
         }).filter(([symbol, item]) => symbol && item.rank !== null)
       ));
+      const rankRanges = maps.map((map) => {
+        let min = Infinity;
+        let max = -Infinity;
+        for (const { rank } of map.values()) {
+          min = Math.min(min, rank);
+          max = Math.max(max, rank);
+        }
+        return { min, max };
+      });
       const symbols = [...maps[0].keys()].filter((symbol) =>
         maps.every((map) => map.has(symbol))
       );
       const rows = symbols.map((symbol) => {
         const items = maps.map((map) => map.get(symbol));
-        const rank = items.reduce((sum, item, index) => sum + weights[index] * item.rank, 0);
+        const rankScore = items.reduce((sum, item, index) => {
+          const { min, max } = rankRanges[index];
+          const score = max === min ? 100 : (max - item.rank) / (max - min) * 100;
+          return sum + weights[index] * score;
+        }, 0);
         const sector = items.map(({ row }) => row.sector ?? row.Sector)
           .find((value) => value && value !== "Unclassified") || "Unclassified";
         const marketCap = items.map(({ row }) => row.market_cap ?? row.Market_Cap)
           .find((value) => CAP_CATEGORIES.includes(value)) || "Unclassified";
-        return { sector, market_cap: marketCap, value: rank };
+        return { sector, market_cap: marketCap, value: rankScore };
       });
       return { snapshot_date: point.anchor, rows };
     }));
