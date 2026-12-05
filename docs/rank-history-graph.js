@@ -50,6 +50,7 @@
         metrics.above75_pct = group.above75 / group.count * 100;
       } else {
         metrics.rank_score = group.valueSum / group.count;
+        metrics.above75_pct = group.above75 / group.count * 100;
       }
       return [name, metrics];
     }));
@@ -236,7 +237,10 @@
         '<option value="avg_coverage">Average data coverage</option>',
       ].join("");
     } else {
-      measure.innerHTML = '<option value="rank_score">Weighted rank score (higher is better)</option>';
+      measure.innerHTML = [
+        '<option value="rank_score">Weighted rank score (higher is better)</option>',
+        '<option value="above75_pct">Score ≥75 share</option>',
+      ].join("");
     }
     const state = {
       root,
