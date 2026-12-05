@@ -151,7 +151,14 @@ def main() -> int:
     # Refresh Value even when Momentum has no rank for the latest completed
     # session. Its preview can still use the newest available close; publishing
     # remains gated on Momentum matching that completed market session.
-    value_command = [sys.executable, "-u", "-m", "value.population_pipeline", "--step", "all"]
+    value_command = [
+        sys.executable,
+        "-u",
+        "-m",
+        "market_analytics.value.population_pipeline",
+        "--step",
+        "all",
+    ]
     if latest_value_price_date:
         value_command.extend(("--as-of", latest_value_price_date))
     subprocess.run(value_command, cwd=ROOT, check=True)
