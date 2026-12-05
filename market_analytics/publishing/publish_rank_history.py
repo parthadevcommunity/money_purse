@@ -24,9 +24,9 @@ SECTOR_OVERRIDES = {
     "ZODIAC": "Utilities",
 }
 SECTOR_INDEXES = {
-    "Technology": "^CNXIT", "Financial Services": "^CNXFINANCE",
+    "Technology": "^CNXIT", "Financial Services": "NIFTY_FIN_SERVICE.NS",
     "Healthcare": "^CNXPHARMA", "Consumer Defensive": "^CNXFMCG",
-    "Consumer Cyclical": "^CNXAUTO", "Industrials": "^CNXCG",
+    "Consumer Cyclical": "^CNXAUTO", "Industrials": "^CNXINFRA",
     "Basic Materials": "^CNXMETAL", "Energy": "^CNXENERGY",
     "Utilities": "^CNXENERGY", "Communication Services": "^CNXMEDIA",
     "Real Estate": "^CNXREALTY",
@@ -57,6 +57,37 @@ def split_groups(groups: dict) -> dict:
         else:
             by_cap.setdefault(sector, {})[cap] = value
     return {"sectors": sectors, "sector_market_caps": by_cap}
+
+
+def _sector_momentum_for_snapshot(rows: list[dict], index_prices: dict, snapshot_date: str) -> dict:
+    sector_tickers = {}
+    for row in rows:
+        sector = row["Sector"]
+        ticker = row["Sector_Index"] or SECTOR_INDEXES.get(sector)
+        if sector and sector != "Unclassified" and ticker:
+            sector_tickers.setdefault(sector, ticker)
+
+    result = {}
+    for sector, ticker in sorted(sector_tickers.items()):
+        available = [item for item in index_prices.get(ticker, []) if item[0] <= snapshot_date]
+        if len(available) >= 2:
+            prior_date, prior_close = available[-2]
+            current_date, current_close = available[-1]
+            if prior_close:
+                result[sector] = {
+                    "index": ticker,
+                    "change_pct": round((current_close / prior_close - 1) * 100, 2),
+                    "from_date": prior_date,
+                    "to_date": current_date,
+                }
+                continue
+        result[sector] = {
+            "index": ticker,
+            "change_pct": None,
+            "from_date": None,
+            "to_date": None,
+        }
+    return result
 
 
 def summarize_snapshot(rows: list[dict]) -> dict:
@@ -287,8 +318,10 @@ def export_rank_history() -> int:
                 metrics = json.loads(metrics_json) if metrics_json else {}
                 sector, sector_index = sectors.get(symbol, (None, None))
                 sector = SECTOR_OVERRIDES.get(symbol, sector)
-                if sector and not sector_index:
-                    sector_index = SECTOR_INDEXES.get(sector)
+                if sector in {"Financial Services", "Industrials"}:
+                    sector_index = SECTOR_INDEXES.get(sector) or sector_index
+                elif sector and not sector_index:
+                    sector_index = SECTOR_INDEXES.get(sector) or sector_index
                 rows.append({
                     "Rank": rank,
                     "Stock": symbol,
@@ -310,32 +343,7 @@ def export_rank_history() -> int:
                     "V2_EMA20_Above_EMA50": metrics.get("V2_EMA20_Above_EMA50"),
                     "V2_52W_High": metrics.get("V2_52W_High"),
                 })
-            sector_momentum = {}
-            sector_tickers = {}
-            for row in rows:
-                sector = row["Sector"]
-                ticker = row["Sector_Index"] or SECTOR_INDEXES.get(sector)
-                if sector and sector != "Unclassified" and ticker:
-                    sector_tickers.setdefault(sector, ticker)
-            for sector, ticker in sorted(sector_tickers.items()):
-                available = [item for item in index_prices.get(ticker, []) if item[0] <= snapshot_date]
-                if len(available) >= 2:
-                    prior_date, prior_close = available[-2]
-                    current_date, current_close = available[-1]
-                    if prior_close:
-                        sector_momentum[sector] = {
-                            "index": ticker,
-                            "change_pct": round((current_close / prior_close - 1) * 100, 2),
-                            "from_date": prior_date,
-                            "to_date": current_date,
-                        }
-                else:
-                    sector_momentum[sector] = {
-                        "index": ticker,
-                        "change_pct": None,
-                        "from_date": None,
-                        "to_date": None,
-                    }
+            sector_momentum = _sector_momentum_for_snapshot(rows, index_prices, snapshot_date)
             breadth = summarize_snapshot(rows)
             forward_rows = connection.execute(
                 "SELECT horizon,symbol,return_pct FROM rank_forward_outcomes "
