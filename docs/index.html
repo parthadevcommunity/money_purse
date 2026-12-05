@@ -59,7 +59,10 @@ async function loadDate(){try{const date=$('#date').value, data=await fetch(`ran
 function renderBreadth(){
   const view=$('#breadth-view').value, sectorSelect=$('#breadth-sector'), range=$('#breadth-range').value, metric=$('#breadth-metric').value;
   const horizon=$('#breadth-horizon').value, forwardHorizon=$('#breadth-forward-horizon').value;
-  const availableSectors=[...new Set(breadthHistory.flatMap(s=>Object.keys(s.sector_market_caps||{})))].sort();
+  const sourceKey=metric==='trend'?'trend':metric==='strong_score'?'strong_score':null;
+  const valueKey=metric==='trend'?'net_breadth':metric==='strong_score'?'strong_pct':metric==='relative_strength'?'relative_strength_pct':metric==='forward'?'excess_mean_pct':null;
+  const sourceFor=s=>metric==='relative_strength'?s.relative_strength?.[horizon]:metric==='forward'?s.forward_returns?.[forwardHorizon]:s[sourceKey];
+  const availableSectors=[...new Set(breadthHistory.flatMap(s=>Object.keys(sourceFor(s)?.sector_market_caps||{})))].sort();
   sectorSelect.innerHTML=availableSectors.map(s=>`<option>${esc(s)}</option>`).join('');
   const selectedSector=availableSectors.includes(sectorSelect.dataset.value)?sectorSelect.dataset.value:(availableSectors[0]||'');
   sectorSelect.value=selectedSector;sectorSelect.dataset.value=selectedSector;
@@ -69,9 +72,6 @@ function renderBreadth(){
   let snapshots=[...breadthHistory].sort((a,b)=>a.snapshot_date.localeCompare(b.snapshot_date));
   if(range!=='all'&&snapshots.length){const latest=new Date(`${snapshots.at(-1).snapshot_date}T00:00:00Z`);latest.setUTCDate(latest.getUTCDate()-Number(range));const start=latest.toISOString().slice(0,10);snapshots=snapshots.filter(s=>s.snapshot_date>=start)}
   const grouped=view==='sectors';
-  const sourceKey=metric==='trend'?'trend':metric==='strong_score'?'strong_score':null;
-  const valueKey=metric==='trend'?'net_breadth':metric==='strong_score'?'strong_pct':metric==='relative_strength'?'relative_strength_pct':metric==='forward'?'excess_mean_pct':null;
-  const sourceFor=s=>metric==='relative_strength'?s.relative_strength?.[horizon]:metric==='forward'?s.forward_returns?.[forwardHorizon]:s[sourceKey];
   const sectorKeys=s=>Object.keys(sourceFor(s)?.sectors||{}).filter(name=>name!=='Unclassified');
   const seriesNames=grouped?[...new Set(snapshots.flatMap(sectorKeys))].sort():['Large Cap','Mid Cap','Small Cap'];
   const colors=Object.fromEntries(seriesNames.map((name,i)=>[name,chartColors[i%chartColors.length]]));
