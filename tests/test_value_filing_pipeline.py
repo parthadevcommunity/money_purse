@@ -9,11 +9,11 @@ from unittest.mock import patch
 
 import requests
 
-from value.filing_discovery import parse_filing_page
-from value.filing_downloader import download_filing
-from value.filing_store import ensure_schema, persist_inspection, save_discoveries
-from value.taxonomy_registry import cache_taxonomy, register_reference, referenced_resources, resolve_taxonomy_tree
-from value.xbrl_inspector import XBRLInspectionError, inspect_xbrl
+from market_analytics.value.filing_discovery import parse_filing_page
+from market_analytics.value.filing_downloader import download_filing
+from market_analytics.value.filing_store import ensure_schema, persist_inspection, save_discoveries
+from market_analytics.value.taxonomy_registry import cache_taxonomy, register_reference, referenced_resources, resolve_taxonomy_tree
+from market_analytics.value.xbrl_inspector import XBRLInspectionError, inspect_xbrl
 
 
 SAMPLE_XBRL = b'''<?xml version="1.0" encoding="UTF-8"?>
@@ -119,7 +119,7 @@ class ValueFilingPipelineTests(unittest.TestCase):
         headers = {"Content-Length": str(len(body)), "Content-Type": "application/zip",
                    "Content-Disposition": 'attachment; filename="acme-q1.zip"',
                    "ETag": '"abc123"', "Last-Modified": "Sat, 29 Nov 2026 12:00:00 GMT"}
-        with tempfile.TemporaryDirectory() as temp_dir, patch("value.filing_downloader.RAW_DIR", Path(temp_dir)):
+        with tempfile.TemporaryDirectory() as temp_dir,         patch("market_analytics.value.filing_downloader.RAW_DIR", Path(temp_dir)):
             result = download_filing(self.db, filing_id, session=FakeSession([FakeResponse(body, headers=headers)]))
             path = Path(temp_dir) / "ACME" / Path(result["path"]).name
             self.assertEqual(result["status"], "DOWNLOADED")
@@ -136,7 +136,7 @@ class ValueFilingPipelineTests(unittest.TestCase):
         save_discoveries(self.db, [second])
         second_id = self.db.execute("SELECT filing_id FROM value_filing_registry WHERE reporting_period='2026-09-30'").fetchone()[0]
         body = b"same original bytes"
-        with tempfile.TemporaryDirectory() as temp_dir, patch("value.filing_downloader.RAW_DIR", Path(temp_dir)):
+        with tempfile.TemporaryDirectory() as temp_dir,         patch("market_analytics.value.filing_downloader.RAW_DIR", Path(temp_dir)):
             first_result = download_filing(self.db, first_id, session=FakeSession([FakeResponse(body)]))
             second_result = download_filing(self.db, second_id, session=FakeSession([FakeResponse(body)]))
             self.assertEqual(second_result["duplicate_of"], first_id)
@@ -146,7 +146,7 @@ class ValueFilingPipelineTests(unittest.TestCase):
     def test_download_timeout_retries_and_records_failure(self):
         filing_id = self.insert_filing()
         session = FakeSession([requests.Timeout("one"), requests.Timeout("two")])
-        with tempfile.TemporaryDirectory() as temp_dir, patch("value.filing_downloader.RAW_DIR", Path(temp_dir)):
+        with tempfile.TemporaryDirectory() as temp_dir,         patch("market_analytics.value.filing_downloader.RAW_DIR", Path(temp_dir)):
             result = download_filing(self.db, filing_id, retries=2, session=session)
             self.assertEqual(result["status"], "DISCOVERED")
             self.assertEqual(len(session.calls), 2)
@@ -165,7 +165,7 @@ class ValueFilingPipelineTests(unittest.TestCase):
         resumed = FakeResponse(b"", status_code=206, chunks=[b"second"],
                                headers={"Content-Range": "bytes 6-11/12", "Content-Length": "6"})
         session = FakeSession([PartialResponse(b""), resumed])
-        with tempfile.TemporaryDirectory() as temp_dir, patch("value.filing_downloader.RAW_DIR", Path(temp_dir)):
+        with tempfile.TemporaryDirectory() as temp_dir,         patch("market_analytics.value.filing_downloader.RAW_DIR", Path(temp_dir)):
             result = download_filing(self.db, filing_id, retries=2, session=session)
             self.assertEqual(result["status"], "DOWNLOADED")
             self.assertEqual(session.calls[1][1]["headers"]["Range"], "bytes=6-")
@@ -233,7 +233,7 @@ class ValueFilingPipelineTests(unittest.TestCase):
         self.assertIn("https://nsearchives.nseindia.com/taxonomy/2025/linkbase.xsd", refs)
         register_reference(self.db, "https://nsearchives.nseindia.com/taxonomy/IndAS-2025-03-31.xsd")
         register_reference(self.db, "https://nsearchives.nseindia.com/taxonomy/IndAS-2026-03-31.xsd")
-        with tempfile.TemporaryDirectory() as temp_dir, patch("value.taxonomy_registry.TAXONOMY_DIR", Path(temp_dir)):
+        with tempfile.TemporaryDirectory() as temp_dir,         patch("market_analytics.value.taxonomy_registry.TAXONOMY_DIR", Path(temp_dir)):
             one = cache_taxonomy(self.db, "https://nsearchives.nseindia.com/taxonomy/IndAS-2025-03-31.xsd",
                                   session=FakeSession([FakeResponse(xsd_one)]))
             two = cache_taxonomy(self.db, "https://nsearchives.nseindia.com/taxonomy/IndAS-2026-03-31.xsd",
@@ -252,7 +252,7 @@ class ValueFilingPipelineTests(unittest.TestCase):
         child_url = "https://nsearchives.nseindia.com/taxonomy/child.xsd"
         main = b'<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="urn:main"><xs:include schemaLocation="child.xsd"/></xs:schema>'
         child = b'<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="urn:child"/>'
-        with tempfile.TemporaryDirectory() as temp_dir, patch("value.taxonomy_registry.TAXONOMY_DIR", Path(temp_dir)):
+        with tempfile.TemporaryDirectory() as temp_dir,         patch("market_analytics.value.taxonomy_registry.TAXONOMY_DIR", Path(temp_dir)):
             result = resolve_taxonomy_tree(self.db, [main_url], session=FakeSession([
                 FakeResponse(main), FakeResponse(child),
             ]))
@@ -265,7 +265,7 @@ class ValueFilingPipelineTests(unittest.TestCase):
         second_url = "https://nsearchives.nseindia.com/taxonomy/second.xsd"
         first = b'<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:include schemaLocation="second.xsd"/></xs:schema>'
         second = b'<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:include schemaLocation="first.xsd"/></xs:schema>'
-        with tempfile.TemporaryDirectory() as temp_dir, patch("value.taxonomy_registry.TAXONOMY_DIR", Path(temp_dir)):
+        with tempfile.TemporaryDirectory() as temp_dir,         patch("market_analytics.value.taxonomy_registry.TAXONOMY_DIR", Path(temp_dir)):
             result = resolve_taxonomy_tree(self.db, [first_url], session=FakeSession([
                 FakeResponse(first), FakeResponse(second),
             ]))
@@ -274,7 +274,7 @@ class ValueFilingPipelineTests(unittest.TestCase):
 
         root_url = "https://nsearchives.nseindia.com/taxonomy/root.xsd"
         root = b'<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:include schemaLocation="missing.xsd"/></xs:schema>'
-        with tempfile.TemporaryDirectory() as temp_dir, patch("value.taxonomy_registry.TAXONOMY_DIR", Path(temp_dir)):
+        with tempfile.TemporaryDirectory() as temp_dir,         patch("market_analytics.value.taxonomy_registry.TAXONOMY_DIR", Path(temp_dir)):
             result = resolve_taxonomy_tree(self.db, [root_url], session=FakeSession([
                 FakeResponse(root), requests.HTTPError("404 Not Found"),
             ]))

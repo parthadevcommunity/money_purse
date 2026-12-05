@@ -10,15 +10,15 @@ searchable PDF text plus financial-row candidates in
 Run the full current target set and resume existing downloads with:
 
 ```sh
-python3 -m value.bse_filings
+python3 -m market_analytics.value.bse_filings
 ```
 
 Run a small symbol pilot, or limit discovery while diagnosing:
 
 ```sh
-python3 -m value.bse_filings --symbol 3BBLACKBIO
-python3 -m value.bse_filings --limit 10 --discover-only
-python3 -m value.bse_filings --retry-failed
+python3 -m market_analytics.value.bse_filings --symbol 3BBLACKBIO
+python3 -m market_analytics.value.bse_filings --limit 10 --discover-only
+python3 -m market_analytics.value.bse_filings --retry-failed
 ```
 
 The source URL and PDF SHA-256 are retained in the shared filing registry.
@@ -39,7 +39,7 @@ scanner queries overlapping-safe 350-day segments for the requested lookback.
 Export the extracted candidates and filing provenance into a human-review queue:
 
 ```sh
-python3 -m value.bse_filings --export-review-queue /tmp/bse_review.json
+python3 -m market_analytics.value.bse_filings --export-review-queue /tmp/bse_review.json
 ```
 
 After checking the PDF itself, prepare a JSON list of reviewed facts. Each fact
@@ -54,7 +54,7 @@ DEBT_EQUITY, EARNINGS_GROWTH, SHARES_OUTSTANDING and LEASE_LIABILITIES.
 Then stage only that reviewed list:
 
 ```sh
-python3 -m value.bse_filings --stage-reviewed-facts /path/to/reviewed_facts.json
+python3 -m market_analytics.value.bse_filings --stage-reviewed-facts /path/to/reviewed_facts.json
 ```
 
 The importer checks that each filing was extracted from an official BSE URL and
