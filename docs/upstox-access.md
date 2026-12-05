@@ -114,8 +114,8 @@ The loader archives data only. To make newly archived values available to the
 review ranking preview, rebuild the input inventory and then the preview:
 
 ```bash
-python3 -u -m value.population_pipeline --step normalize
-python3 -u -m value.population_pipeline --step rank
+python3 -u -m market_analytics.value.population_pipeline --step normalize
+python3 -u -m market_analytics.value.population_pipeline --step rank
 ```
 
 These commands write the provisional review preview; they do not publish
