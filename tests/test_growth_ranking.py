@@ -52,6 +52,49 @@ class GrowthRankingTests(unittest.TestCase):
         row = db.execute("SELECT period_end,revenue,ebitda,pat,eps,operating_cash_flow FROM growth_financials").fetchone()
         self.assertEqual(row, ("2025-03-31", 12, None, 2, 1, None))
 
+    def test_uses_populated_standalone_when_available_consolidated_is_empty(self):
+        db = sqlite3.connect(":memory:")
+        ensure_schema(db)
+        db.execute("CREATE TABLE upstox_fundamentals_history(symbol,company,sector,snapshot_date,raw_payload_json)")
+        db.execute("CREATE TABLE stock_classifications(symbol,sector)")
+        payload = {
+            "endpoint_status": {
+                "income_statement": "available",
+                "income_statement_standalone": "available",
+            },
+            "endpoints": {
+                "income_statement": {
+                    "type": "consolidated", "units_in": "crore", "full_statement": [],
+                },
+                "income_statement_standalone": {
+                    "type": "standalone", "units_in": "crore", "full_statement": [
+                        {"particular": "Total Revenue", "history": [
+                            {"period": "Mar 2025", "value": 100},
+                            {"period": "Mar 2026", "value": 120},
+                        ]},
+                        {"particular": "Profit After Tax", "history": [
+                            {"period": "Mar 2025", "value": 5},
+                            {"period": "Mar 2026", "value": 6},
+                        ]},
+                    ],
+                },
+            },
+            "key_ratios": [],
+        }
+        db.execute(
+            "INSERT INTO upstox_fundamentals_history VALUES(?,?,?,?,?)",
+            ("DCBBANK", "DCB Bank Limited", "Financial Services", "2026-12-02", json.dumps(payload)),
+        )
+
+        self.assertEqual(extract_observations(db), 2)
+        rows = db.execute(
+            "SELECT statement_basis,financial_year,revenue,pat FROM growth_financials ORDER BY financial_year"
+        ).fetchall()
+        self.assertEqual(rows, [
+            ("standalone", "2025", 100, 5),
+            ("standalone", "2026", 120, 6),
+        ])
+
     def test_enriches_filing_only_company_and_calculates_ebitda_from_ebit_once(self):
         db = sqlite3.connect(":memory:")
         ensure_schema(db)

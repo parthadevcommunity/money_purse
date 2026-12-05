@@ -165,16 +165,33 @@ def extract_observations(db: sqlite3.Connection) -> int:
             payload = json.loads(raw)
         except (TypeError, json.JSONDecodeError):
             continue
-        statuses = payload.get("endpoint_status", {})
-        # Prefer consolidated; use standalone only if consolidated income is unavailable.
+        statuses = payload.get("endpoint_status")
+        statuses = statuses if isinstance(statuses, dict) else {}
+        endpoints = payload.get("endpoints")
+        endpoints = endpoints if isinstance(endpoints, dict) else {}
+
+        def endpoint_data(name: str) -> dict[str, Any]:
+            data = endpoints.get(name)
+            if data is None:
+                data = payload.get(name)
+            return data if isinstance(data, dict) else {}
+
+        consolidated_income = endpoint_data("income_statement")
+        standalone_income = endpoint_data("income_statement_standalone")
+        consolidated_has_rows = bool(consolidated_income.get("full_statement"))
+        standalone_has_rows = bool(standalone_income.get("full_statement"))
         basis = "consolidated"
         endpoint_prefix = ""
-        if statuses.get("income_statement") not in {"available"} and statuses.get("income_statement_standalone") == "available":
+        if (
+            (statuses.get("income_statement") != "available" or not consolidated_has_rows)
+            and statuses.get("income_statement_standalone") == "available"
+            and standalone_has_rows
+        ):
             basis, endpoint_prefix = "standalone", "_standalone"
         income_key, cash_key, balance_key = "income_statement" + endpoint_prefix, "cash_flow" + endpoint_prefix, "balance_sheet" + endpoint_prefix
-        income_data = (payload.get("endpoints") or {}).get(income_key) or payload.get(income_key) or {}
-        cash_data = (payload.get("endpoints") or {}).get(cash_key) or payload.get(cash_key) or {}
-        inc = _line_values(payload, income_key, ("Revenue", "Revenue from Operations"))
+        income_data = endpoint_data(income_key)
+        cash_data = endpoint_data(cash_key)
+        inc = _line_values(payload, income_key, ("Revenue", "Revenue from Operations", "Total Revenue"))
         pat = _line_values(payload, income_key, ("Profit After Tax",))
         eps = _line_values(payload, income_key, ("EPS - Diluted", "EPS - Basic"))
         ebitda = _line_values(payload, income_key, ("EBITDA", "Operating EBITDA"))
@@ -183,7 +200,7 @@ def extract_observations(db: sqlite3.Connection) -> int:
         # payloads. Use EBIT only when explicitly supplied; never relabel EBITDA.
         operating_profit = _line_values(payload, income_key, ("Operating Profit", "EBIT"))
         ratios = _ratios(payload)
-        balance = (payload.get("endpoints") or {}).get(balance_key) or payload.get(balance_key) or {}
+        balance = endpoint_data(balance_key)
         debt = _line_values(payload, balance_key, ("Total Debt", "Borrowings", "Short Term Borrowings", "Long Term Borrowings"))
         equity = _line_values(payload, balance_key, ("Total Equity", "Shareholders' Funds", "Total Shareholders Equity"))
         periods = sorted(set(inc) | set(pat) | set(eps) | set(ebitda) | set(cfo), key=lambda p: _period_key(p) or (0, 0))
