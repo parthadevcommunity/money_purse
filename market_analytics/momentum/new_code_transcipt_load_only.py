@@ -39,11 +39,11 @@ CAP_INDEX_TICKERS = {
 }
 SECTOR_INDEX_TICKERS = {
     "Technology": "^CNXIT",
-    "Financial Services": "^CNXFINANCE",
+    "Financial Services": "NIFTY_FIN_SERVICE.NS",
     "Healthcare": "^CNXPHARMA",
     "Consumer Defensive": "^CNXFMCG",
     "Consumer Cyclical": "^CNXAUTO",
-    "Industrials": "^CNXCG",
+    "Industrials": "^CNXINFRA",
     "Basic Materials": "^CNXMETAL",
     "Energy": "^CNXENERGY",
     "Utilities": "^CNXENERGY",
@@ -634,6 +634,19 @@ def get_stock_classification(connection, symbol, ticker):
         "SELECT sector,sector_index FROM stock_classifications WHERE symbol=?", (symbol,)
     ).fetchone()
     if cached:
+        sector, cached_index = cached
+        sector_index = SECTOR_INDEX_TICKERS.get(sector)
+        if (
+            sector in {"Financial Services", "Industrials"}
+            and sector_index
+            and cached_index != sector_index
+        ):
+            connection.execute(
+                "UPDATE stock_classifications SET sector_index=?,updated_at=? WHERE symbol=?",
+                (sector_index, datetime.now(INDIA_TZ).date().isoformat(), symbol),
+            )
+            connection.commit()
+            return sector, sector_index
         return cached
     sector = None
     sector_index = None
