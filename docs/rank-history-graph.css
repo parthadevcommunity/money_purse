@@ -1,0 +1,16 @@
+.rank-history-panel{border:1px solid var(--line);border-radius:14px;background:#0e1729ef;padding:16px;margin:18px 0 22px}
+.rank-history-panel h2{margin:0 0 4px;font-size:18px}
+.rank-history-note{color:var(--muted);font-size:12px}
+.rank-history-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.rank-history-toolbar label{color:var(--muted)}
+.rank-history-toolbar select{min-width:150px}
+.rank-history-chart{width:100%;overflow-x:auto}
+.rank-history-chart svg{display:block;width:100%;min-width:620px;height:auto}
+.rank-history-grid{stroke:var(--line);stroke-width:1}
+.rank-history-axis{fill:var(--muted);font-size:12px}
+.rank-history-line{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.rank-history-point{stroke:#0e1729;stroke-width:1.5}
+.rank-history-legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px}
+.rank-history-legend-item{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px}
+.rank-history-swatch{width:12px;height:3px;border-radius:3px}
+.rank-history-current{color:var(--muted);font-size:12px;margin-top:10px}
