@@ -2,8 +2,8 @@ import json
 import sqlite3
 import unittest
 
-from growth_nse_gap_scan import symbols_needing_nse_refresh
-from growth_ranking import (
+from market_analytics.growth.growth_nse_gap_scan import symbols_needing_nse_refresh
+from market_analytics.growth.growth_ranking import (
     _filing_statement_value,
     _growth_value,
     cagr,

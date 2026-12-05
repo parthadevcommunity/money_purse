@@ -32,10 +32,10 @@ preview tables.
 Useful commands:
 
 ```bash
-python3 -m value.population_pipeline --step all
-python3 -m value.population_pipeline --step populate --history-limit 10000
-python3 -m value.population_pipeline --step normalize
-python3 -m value.population_pipeline --step rank
+python3 -m market_analytics.value.population_pipeline --step all
+python3 -m market_analytics.value.population_pipeline --step populate --history-limit 10000
+python3 -m market_analytics.value.population_pipeline --step normalize
+python3 -m market_analytics.value.population_pipeline --step rank
 ```
 
 ## Current run
@@ -151,7 +151,7 @@ At the time, a direct collector run was active in the user's terminal session
 (exec session ID 18001):
 
 ```bash
-python3 -m value.rendered_filing_ingest --history-limit 10000 --progress-every 25
+python3 -m market_analytics.value.rendered_filing_ingest --history-limit 10000 --progress-every 25
 ```
 
 The latest-filing pass completed with progress index 4,025; 1,771 parsed, 2,254

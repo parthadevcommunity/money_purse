@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-import macro_factor_data as macro
+import market_analytics.macro.macro_factor_data as macro
 
 
 def make_rbi_page(groups, rows):

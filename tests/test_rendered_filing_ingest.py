@@ -5,7 +5,7 @@ import json
 import unittest
 from decimal import Decimal
 
-from value.rendered_filing_ingest import (
+from market_analytics.value.rendered_filing_ingest import (
     _candidate_metrics,
     _normalize_to_crore,
     _resolve_fact,
@@ -13,7 +13,7 @@ from value.rendered_filing_ingest import (
     parse_rendered_filing,
     select_latest_filings,
 )
-from value.input_inventory import _ttm_cash_flows
+from market_analytics.value.input_inventory import _ttm_cash_flows
 
 
 class RenderedFilingIngestTests(unittest.TestCase):

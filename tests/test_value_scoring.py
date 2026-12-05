@@ -3,8 +3,8 @@ from __future__ import annotations
 import sqlite3
 import unittest
 
-import value_fundamentals as filing_value
-from value_stock_scoring import normalize, score_rows
+import market_analytics.value.value_fundamentals as filing_value
+from market_analytics.value.value_stock_scoring import normalize, score_rows
 
 
 class ValueScoringTests(unittest.TestCase):

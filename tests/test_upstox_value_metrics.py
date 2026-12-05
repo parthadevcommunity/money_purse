@@ -9,7 +9,7 @@ from pathlib import Path
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from value.upstox_value_metrics import (
+from market_analytics.value.upstox_value_metrics import (
     calculate_metrics,
     extract_inputs,
     migrate_snapshot_schema,
