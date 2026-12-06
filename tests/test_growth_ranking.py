@@ -94,6 +94,85 @@ class GrowthRankingTests(unittest.TestCase):
         self.assertEqual(rows[1][1], 150)
         self.assertEqual(rows[1][2], 30)
 
+    def test_bse_facts_do_not_overwrite_a_different_statement_basis(self):
+        db = sqlite3.connect(":memory:")
+        ensure_schema(db)
+        db.execute("""CREATE TABLE value_external_financial_facts(
+            symbol TEXT, period_end TEXT, metric TEXT, value REAL, currency TEXT,
+            source_scale TEXT, statement_basis TEXT, audit_status TEXT,
+            source_url TEXT, source_label TEXT, raw_values_json TEXT, status TEXT,
+            recorded_at TEXT
+        )""")
+        db.execute("""INSERT INTO growth_financials(
+            symbol,financial_year,period_end,statement_basis,revenue,source,
+            source_snapshot_date,raw_observation_json)
+            VALUES('BASIS','2025','2025-03-31','standalone',100,
+                   'NSE annual filing','2026-01-01','{}')""")
+        db.execute("""INSERT INTO value_external_financial_facts VALUES(
+            'BASIS','2025-03-31','revenue',999,'INR','CRORE','Consolidated',
+            'VERIFIED','https://www.bseindia.com/test','BSE verified','{}',
+            'VERIFIED','2026-01-02')""")
+
+        enrich_from_bse_facts(db)
+
+        standalone = db.execute(
+            "SELECT revenue FROM growth_financials WHERE symbol='BASIS' "
+            "AND statement_basis='standalone'"
+        ).fetchone()
+        consolidated = db.execute(
+            "SELECT revenue FROM growth_financials WHERE symbol='BASIS' "
+            "AND statement_basis='consolidated'"
+        ).fetchone()
+        self.assertEqual(standalone["revenue"], 100)
+        self.assertEqual(consolidated["revenue"], 999)
+
+    def test_bse_pat_refreshes_derived_roe(self):
+        db = sqlite3.connect(":memory:")
+        ensure_schema(db)
+        db.executescript("""
+        CREATE TABLE value_stock_universe(symbol TEXT PRIMARY KEY, active INTEGER);
+        CREATE TABLE stock_classifications(symbol TEXT PRIMARY KEY, sector TEXT);
+        CREATE TABLE value_rendered_filing_imports(
+            symbol TEXT, company_name TEXT, period_end TEXT, filing_date TEXT, consolidation TEXT,
+            source_scale TEXT, rows_json TEXT, candidates_json TEXT, source_url TEXT,
+            validation_status TEXT, extraction_confidence TEXT, status TEXT
+        );
+        CREATE TABLE upstox_fundamentals_history(
+            symbol TEXT, snapshot_date TEXT, raw_payload_json TEXT
+        );
+        CREATE TABLE value_external_financial_facts(
+            symbol TEXT, period_end TEXT, metric TEXT, value REAL, currency TEXT,
+            source_scale TEXT, statement_basis TEXT, audit_status TEXT,
+            source_url TEXT, source_label TEXT, raw_values_json TEXT, status TEXT,
+            recorded_at TEXT
+        );
+        INSERT INTO value_stock_universe VALUES('ROE','1');
+        """)
+        source = "Upstox fundamentals archived payload"
+        audit = json.dumps({"income_units": "crore", "balance_units": "crore"})
+        db.executemany(
+            """INSERT INTO growth_financials(
+                symbol,financial_year,period_end,statement_basis,pat,total_equity,roe,
+                source,source_snapshot_date,raw_observation_json)
+                VALUES('ROE',?,?,?,?,?,?,?,?,?)""",
+            [
+                ("2024", "2024-03-31", "consolidated", None, 500, None, source, "2026-01-01", audit),
+                ("2025", "2025-03-31", "consolidated", 90, 600, None, source, "2026-01-01", audit),
+            ],
+        )
+        db.execute("""INSERT INTO value_external_financial_facts VALUES(
+            'ROE','2025-03-31','pat',100,'INR','CRORE','Consolidated','VERIFIED',
+            'https://www.bseindia.com/test','BSE verified','{}','VERIFIED','2026-01-02')""")
+
+        enrich_from_rendered_filings(db)
+        enrich_from_bse_facts(db)
+
+        row = db.execute(
+            "SELECT pat,roe FROM growth_financials WHERE symbol='ROE' AND financial_year='2025'"
+        ).fetchone()
+        self.assertEqual(row["pat"], 100)
+        self.assertAlmostEqual(row["roe"], 100 / 550 * 100)
+
     def test_uses_populated_standalone_when_available_consolidated_is_empty(self):
         db = sqlite3.connect(":memory:")
         ensure_schema(db)

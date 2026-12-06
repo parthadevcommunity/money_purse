@@ -160,8 +160,10 @@ def _roe_equity_units_match(current: sqlite3.Row, previous: sqlite3.Row) -> bool
                 "pat", "total_equity"
             } <= previous_fields
         return same_scale
-    if (current["source"] == "Upstox fundamentals archived payload"
-            and previous["source"] == "Upstox fundamentals archived payload"):
+    current_source = str(current["source"] or "")
+    previous_source = str(previous["source"] or "")
+    if ("Upstox" in current_source and "Yahoo" not in current_source
+            and "Upstox" in previous_source and "Yahoo" not in previous_source):
         current_units = current_audit.get("income_units")
         previous_units = previous_audit.get("income_units")
         return bool(
@@ -553,46 +555,7 @@ def enrich_from_rendered_filings(db: sqlite3.Connection) -> int:
             db.execute("UPDATE growth_financials SET " + ",".join(set_parts) +
                        " WHERE symbol=? AND financial_year=? AND statement_basis=?", params)
             changed += 1
-    # Derive annual ROE from period-aligned earnings and average equity before
-    # the latest interim balance sheet is applied for leverage scoring.
-    for (symbol,) in db.execute("SELECT DISTINCT symbol FROM growth_financials").fetchall():
-        current = db.execute("SELECT * FROM growth_financials WHERE symbol=? "
-                             "ORDER BY period_end DESC LIMIT 1", (symbol,)).fetchone()
-        if (current is None or current["pat"] is None or current["total_equity"] is None
-                or not current["period_end"].endswith("-03-31")):
-            continue
-        previous = db.execute(
-            "SELECT period_end,total_equity,source,raw_observation_json FROM growth_financials WHERE symbol=? "
-            "AND statement_basis=? AND period_end<? AND total_equity IS NOT NULL "
-            "ORDER BY period_end DESC LIMIT 1",
-            (symbol, current["statement_basis"], current["period_end"]),
-        ).fetchone()
-        if previous is None or not previous["period_end"].endswith("-03-31"):
-            continue
-        try:
-            adjacent_years = int(current["period_end"][:4]) - int(previous["period_end"][:4]) == 1
-        except (TypeError, ValueError):
-            continue
-        if not adjacent_years or not _roe_equity_units_match(current, previous):
-            continue
-        mean_equity = average_equity(previous["total_equity"], current["total_equity"])
-        roe = calculate_roe(current["pat"], mean_equity)
-        if roe is None:
-            continue
-        audit = json.loads(current["raw_observation_json"] or "{}")
-        audit["derived_roe"] = {
-            "value": roe,
-            "definition": "annual PAT / average opening and closing total equity (%)",
-            "equity_periods": [previous["period_end"], current["period_end"]],
-            "period_basis": current["statement_basis"],
-        }
-        db.execute(
-            "UPDATE growth_financials SET roe=?,raw_observation_json=? "
-            "WHERE symbol=? AND financial_year=? AND statement_basis=?",
-            (roe, json.dumps(audit, sort_keys=True), symbol, current["financial_year"],
-             current["statement_basis"]),
-        )
-        changed += 1
+    changed += _derive_annual_roe(db)
     # Leverage is a point-in-time balance-sheet factor. Prefer the newest
     # available NSE filing (including an interim filing) for the latest
     # completed-year row, provided exact borrowings and equity lines exist.
@@ -684,6 +647,60 @@ def enrich_from_rendered_filings(db: sqlite3.Connection) -> int:
     return changed
 
 
+def _derive_annual_roe(db: sqlite3.Connection) -> int:
+    """Derive annual ROE from period-aligned earnings and average equity.
+
+    Runs before the latest interim balance sheet is applied for leverage
+    scoring, and is safe to re-run so BSE facts applied afterwards can
+    refresh a stale derived ROE.
+    """
+    changed = 0
+    for (symbol,) in db.execute("SELECT DISTINCT symbol FROM growth_financials").fetchall():
+        current = db.execute("SELECT * FROM growth_financials WHERE symbol=? "
+                             "ORDER BY period_end DESC LIMIT 1", (symbol,)).fetchone()
+        if (current is None or current["pat"] is None or current["total_equity"] is None
+                or not current["period_end"].endswith("-03-31")):
+            continue
+        audit = json.loads(current["raw_observation_json"] or "{}")
+        latest_balance = audit.get("latest_balance_sheet") or {}
+        if latest_balance.get("period_end") and latest_balance["period_end"] != current["period_end"]:
+            # total_equity on this row was replaced by an interim balance sheet;
+            # it no longer matches the annual earnings used for ROE.
+            continue
+        previous = db.execute(
+            "SELECT period_end,total_equity,source,raw_observation_json FROM growth_financials WHERE symbol=? "
+            "AND statement_basis=? AND period_end<? AND total_equity IS NOT NULL "
+            "ORDER BY period_end DESC LIMIT 1",
+            (symbol, current["statement_basis"], current["period_end"]),
+        ).fetchone()
+        if previous is None or not previous["period_end"].endswith("-03-31"):
+            continue
+        try:
+            adjacent_years = int(current["period_end"][:4]) - int(previous["period_end"][:4]) == 1
+        except (TypeError, ValueError):
+            continue
+        if not adjacent_years or not _roe_equity_units_match(current, previous):
+            continue
+        mean_equity = average_equity(previous["total_equity"], current["total_equity"])
+        roe = calculate_roe(current["pat"], mean_equity)
+        if roe is None:
+            continue
+        audit["derived_roe"] = {
+            "value": roe,
+            "definition": "annual PAT / average opening and closing total equity (%)",
+            "equity_periods": [previous["period_end"], current["period_end"]],
+            "period_basis": current["statement_basis"],
+        }
+        db.execute(
+            "UPDATE growth_financials SET roe=?,raw_observation_json=? "
+            "WHERE symbol=? AND financial_year=? AND statement_basis=?",
+            (roe, json.dumps(audit, sort_keys=True), symbol, current["financial_year"],
+             current["statement_basis"]),
+        )
+        changed += 1
+    return changed
+
+
 def enrich_from_bse_facts(db: sqlite3.Connection) -> int:
     """Apply verified, explicitly staged BSE annual facts after NSE filings."""
     has_facts = db.execute(
@@ -741,9 +758,10 @@ def enrich_from_bse_facts(db: sqlite3.Connection) -> int:
         fiscal_year = period_end[:4]
         existing = db.execute(
             "SELECT * FROM growth_financials WHERE symbol=? AND financial_year=? "
+            "AND (statement_basis=? OR ?='unspecified') "
             "ORDER BY CASE WHEN source LIKE '%Yahoo%' THEN 0 "
             "WHEN source LIKE '%NSE%' THEN 1 WHEN source LIKE '%BSE%' THEN 2 ELSE 3 END LIMIT 1",
-            (symbol, fiscal_year),
+            (symbol, fiscal_year, basis, basis),
         ).fetchone()
         if existing is None:
             company = db.execute(
@@ -840,6 +858,9 @@ def enrich_from_bse_facts(db: sqlite3.Connection) -> int:
                 tuple(values.get(column) for column in columns.split(",")),
             )
         changed += 1
+    # BSE facts can change PAT or equity used by the derived ROE, so refresh it
+    # once the enrichment above has been applied.
+    changed += _derive_annual_roe(db)
     return changed
 
 

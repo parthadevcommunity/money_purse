@@ -1,6 +1,7 @@
 import json
 import sqlite3
 import unittest
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 from market_analytics.value.input_inventory import rebuild_inventory
@@ -62,6 +63,47 @@ class YahooFundamentalsTests(unittest.TestCase):
         self.assertAlmostEqual(metrics["roce"], 150 / 550 * 100)
         self.assertAlmostEqual(metrics["fcf_yield"], 8)
 
+    def test_ttm_cash_flow_falls_back_to_latest_annual_statement(self):
+        payload = {
+            "info": {
+                "financialCurrency": "INR",
+                "sharesOutstanding": 100_000_000,
+                "currentPrice": 100,
+            },
+            "statements": {
+                "ttm_income": statement(
+                    ["2025-09-30"],
+                    {"Net Income": [1_000_000_000], "EBITDA": [2_000_000_000]},
+                ),
+                "annual_cashflow": statement(
+                    ["2025-03-31", "2024-03-31"],
+                    {
+                        "Operating Cash Flow": [1_200_000_000, 900_000_000],
+                        "Capital Expenditure": [-300_000_000, -100_000_000],
+                    },
+                ),
+                "quarterly_balance": statement(
+                    ["2025-09-30"],
+                    {
+                        "Stockholders Equity": [5_000_000_000],
+                        "Total Debt": [1_000_000_000],
+                        "Cash And Cash Equivalents": [500_000_000],
+                    },
+                ),
+            },
+        }
+
+        result = value_candidates(payload, market_price=None)
+        self.assertAlmostEqual(result["operating_cash_flow"], 120)
+        self.assertAlmostEqual(result["capex"], 30)
+        self.assertAlmostEqual(result["free_cash_flow"], 90)
+        self.assertEqual(result["cash_flow_period_end"], "2025-03-31")
+        self.assertIn("annual cash-flow", result["cash_flow_basis"])
+        self.assertAlmostEqual(result["metrics"]["fcf_yield"], 9)
+        self.assertAlmostEqual(
+            result["metrics"]["ocf_ev_yield"], 120 / result["enterprise_value"] * 100
+        )
+
     def test_growth_rows_require_inr_and_matching_fiscal_year_balance(self):
         payload = {
             "info": {"currency": "INR"},
@@ -102,7 +144,49 @@ class YahooFundamentalsTests(unittest.TestCase):
         self.assertIsNone(usd_rows[1]["revenue"])
         self.assertIsNone(usd_rows[1]["roe"])
 
-    def test_cache_prevents_duplicate_fetch_and_rate_limit_run_resumes(self):
+    def test_eps_is_derived_from_earnings_and_ordinary_shares_when_absent(self):
+        payload = {
+            "info": {"currency": "INR"},
+            "statements": {
+                "annual_income": statement(
+                    ["2025-03-31"],
+                    {"Total Revenue": [1_200_000_000], "Net Income": [120_000_000]},
+                ),
+                "annual_balance": statement(
+                    ["2025-03-31"],
+                    {"Stockholders Equity": [600_000_000],
+                     "Ordinary Shares Number": [10_000_000]},
+                ),
+            },
+        }
+
+        rows = growth_rows(payload, "ABC")
+
+        self.assertEqual(len(rows), 1)
+        self.assertAlmostEqual(rows[0]["eps"], 12)
+        audit = json.loads(rows[0]["raw_observation_json"])["yahoo"]
+        self.assertEqual(audit["eps_definition"],
+                         "Net income / ordinary shares for the period")
+
+    def test_null_alias_value_falls_back_to_next_label(self):
+        payload = {
+            "info": {"currency": "INR"},
+            "statements": {
+                "annual_income": statement(
+                    ["2024-03-31", "2025-03-31"],
+                    {
+                        "Net Income Common Stockholders": [None, None],
+                        "Net Income": [1_000_000_000, 1_200_000_000],
+                    },
+                ),
+            },
+        }
+
+        rows = growth_rows(payload, "ALIAS")
+
+        self.assertEqual([row["pat"] for row in rows], [100, 120])
+
+    def test_cache_prevents_duplicate_fetch(self):
         db = sqlite3.connect(":memory:")
         fake_payload = {"info": {"currency": "INR"}, "statements": {}}
         with patch(
@@ -117,19 +201,55 @@ class YahooFundamentalsTests(unittest.TestCase):
         cached = load_latest_payload(db, "ABC")
         self.assertEqual(cached["info"]["currency"], "INR")
 
+    def test_rate_limit_backs_off_and_retries_instead_of_aborting(self):
+        db = sqlite3.connect(":memory:")
+        fake_payload = {"info": {"currency": "INR"}, "statements": {}}
+        calls = []
+
+        def fake_fetch(symbol, **kwargs):
+            calls.append(symbol)
+            if symbol == "A" and calls.count("A") < 3:
+                return ("A.NS", "rate_limited", {}, {"info": "HTTP 429"})
+            return (f"{symbol}.NS", "available", fake_payload, {})
+
+        with patch("market_analytics.yahoo_fundamentals.fetch_symbol", side_effect=fake_fetch):
+            result = refresh_database(db, symbols={"A"}, delay_seconds=0,
+                                      rate_limit_backoff_seconds=0)
+
+        self.assertEqual(calls, ["A", "A", "A"])
+        self.assertFalse(result["stopped_early"])
+        self.assertEqual(result["available"], 1)
+
+    def test_exhausted_rate_limit_stops_and_next_run_skips_recent_failure(self):
+        db = sqlite3.connect(":memory:")
         with patch(
             "market_analytics.yahoo_fundamentals.fetch_symbol",
-            side_effect=[
-                ("A.NS", "rate_limited", {}, {"info": "HTTP 429"}),
-                ("B.NS", "available", fake_payload, {}),
-            ],
+            return_value=("A.NS", "rate_limited", {}, {"info": "HTTP 429"}),
         ) as fetch:
-            stopped = refresh_database(db, symbols={"A", "B"}, delay_seconds=0)
-            resumed = refresh_database(db, symbols={"A", "B"}, delay_seconds=0)
-        self.assertTrue(stopped["stopped_early"])
-        self.assertEqual(fetch.call_count, 2)
-        self.assertEqual(resumed["fetched"], 1)
-        self.assertEqual(resumed["cached"], 1)
+            first = refresh_database(db, symbols={"A"}, delay_seconds=0,
+                                     rate_limit_backoff_seconds=0)
+            second = refresh_database(db, symbols={"A"}, delay_seconds=0,
+                                      rate_limit_backoff_seconds=0)
+        self.assertTrue(first["stopped_early"])
+        self.assertEqual(fetch.call_count, 3)
+        self.assertEqual(second["cached"], 1)
+
+    def test_failed_symbol_is_retried_on_a_later_run(self):
+        db = sqlite3.connect(":memory:")
+        ensure_yahoo_schema(db)
+        stale = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+        db.execute("INSERT INTO yahoo_fundamentals_history VALUES(?,?,?,?,?,?)",
+                   ("A", "A.NS", stale, "failed", "{}", "{}"))
+        payload = {"info": {"currency": "INR"}, "statements": {}}
+        with patch(
+            "market_analytics.yahoo_fundamentals.fetch_symbol",
+            return_value=("A.NS", "available", payload, {}),
+        ) as fetch:
+            result = refresh_database(db, symbols={"A"}, delay_seconds=0)
+
+        self.assertEqual(result["fetched"], 1)
+        self.assertEqual(result["available"], 1)
+        self.assertEqual(fetch.call_count, 1)
 
     def test_empty_yahoo_response_is_not_reported_as_available(self):
         class EmptyTicker:
@@ -163,6 +283,32 @@ class YahooFundamentalsTests(unittest.TestCase):
         with patch("market_analytics.yahoo_fundamentals.yf.Ticker", return_value=EmptyTicker()):
             _, status, _, _ = fetch_symbol("ABC", delay_seconds=0)
         self.assertEqual(status, "failed")
+
+    def test_transient_dns_error_is_retried(self):
+        class DNSError(Exception):
+            pass
+
+        class FlakyTicker:
+            def __init__(self):
+                self.calls = 0
+
+            def get_info(self):
+                self.calls += 1
+                if self.calls < 3:
+                    raise DNSError("Could not resolve host: query2.finance.yahoo.com")
+                return {"currency": "INR"}
+
+            income_stmt = balance_sheet = cashflow = None
+            quarterly_balance_sheet = ttm_income_stmt = ttm_cashflow = None
+
+        ticker = FlakyTicker()
+        with patch("market_analytics.yahoo_fundamentals.yf.Ticker", return_value=ticker), \
+                patch("market_analytics.yahoo_fundamentals.time.sleep"):
+            _, status, payload, _ = fetch_symbol("ABC", delay_seconds=0)
+
+        self.assertEqual(ticker.calls, 3)
+        self.assertNotEqual(status, "failed")
+        self.assertEqual(payload["info"]["currency"], "INR")
 
     def test_value_inventory_uses_cached_yahoo_metric_and_records_its_source(self):
         db = sqlite3.connect(":memory:")

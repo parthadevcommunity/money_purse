@@ -17,7 +17,13 @@ from typing import Any
 from market_analytics.value.input_inventory import DATABASE, rebuild_inventory
 from market_analytics.value.provisional_ranking import build_preview
 from market_analytics.value.rendered_filing_ingest import import_all, reparse_staged_candidates
-from market_analytics.yahoo_fundamentals import refresh_file as refresh_yahoo_fundamentals
+
+from market_analytics.yahoo_fundamentals import (
+    DEFAULT_DELAY_SECONDS as YAHOO_DEFAULT_DELAY_SECONDS,
+    DEFAULT_TIME_BUDGET_SECONDS,
+    DEFAULT_WORKERS,
+    refresh_file as refresh_yahoo_fundamentals,
+)
 
 
 def _log(message: str) -> None:
@@ -29,7 +35,10 @@ def _log(message: str) -> None:
 def run_pipeline(*, database: Path = DATABASE, step: str = "all",
                  limit: int | None = None, history_limit: int = 10_000,
                  delay: float = 0.5, progress_every: int = 25,
-                 yahoo_delay_seconds: float = 1.0, yahoo_cache_days: int = 30,
+                 yahoo_delay_seconds: float = YAHOO_DEFAULT_DELAY_SECONDS,
+                 yahoo_cache_days: int = 30,
+                 yahoo_workers: int = DEFAULT_WORKERS,
+                 yahoo_time_budget_seconds: float = DEFAULT_TIME_BUDGET_SECONDS,
                  as_of: str | None = None) -> dict[str, Any]:
     """Run one stage or the complete staged-input pipeline in dependency order."""
     result: dict[str, Any] = {"step": step, "database": str(database)}
@@ -66,6 +75,8 @@ def run_pipeline(*, database: Path = DATABASE, step: str = "all",
             delay_seconds=yahoo_delay_seconds,
             limit=limit,
             progress_every=progress_every,
+            max_workers=yahoo_workers,
+            time_budget_seconds=yahoo_time_budget_seconds,
         )
         _log(f"Yahoo fundamentals refresh complete: {json.dumps(result['yahoo'], sort_keys=True)}")
     if "normalize" in steps:
@@ -93,10 +104,16 @@ def main() -> None:
                         help="Maximum missing FY/prior-YTD filings staged per population run")
     parser.add_argument("--delay", type=float, default=0.5,
                         help="Pause between NSE filing downloads")
-    parser.add_argument("--yahoo-delay-seconds", type=float, default=1.0,
-                        help="Serial pause between Yahoo fundamentals endpoints")
+    parser.add_argument("--yahoo-delay-seconds", type=float,
+                        default=YAHOO_DEFAULT_DELAY_SECONDS,
+                        help="Shared minimum gap between Yahoo requests across workers")
     parser.add_argument("--yahoo-cache-days", type=int, default=30,
                         help="Reuse successful Yahoo fundamentals snapshots younger than this")
+    parser.add_argument("--yahoo-workers", type=int, default=DEFAULT_WORKERS,
+                        help="Fetch this many Yahoo symbols concurrently")
+    parser.add_argument("--yahoo-time-budget-seconds", type=float,
+                        default=DEFAULT_TIME_BUDGET_SECONDS,
+                        help="Stop starting Yahoo fetches after this many seconds; the next run resumes")
     parser.add_argument("--progress-every", type=int, default=25)
     parser.add_argument("--as-of", help="Preview date; defaults to latest Momentum price date")
     args = parser.parse_args()
@@ -104,7 +121,10 @@ def main() -> None:
                           history_limit=args.history_limit, delay=args.delay,
                           progress_every=args.progress_every,
                           yahoo_delay_seconds=args.yahoo_delay_seconds,
-                          yahoo_cache_days=args.yahoo_cache_days, as_of=args.as_of)
+                          yahoo_cache_days=args.yahoo_cache_days,
+                          yahoo_workers=args.yahoo_workers,
+                          yahoo_time_budget_seconds=args.yahoo_time_budget_seconds,
+                          as_of=args.as_of)
     print(json.dumps(result, sort_keys=True))
 
 
