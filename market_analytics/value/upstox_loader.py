@@ -30,6 +30,8 @@ from zoneinfo import ZoneInfo
 import requests
 
 from market_analytics import PROJECT_ROOT
+from market_analytics.financial_metrics import calculate_debt_equity
+
 ROOT = PROJECT_ROOT
 DATABASE = ROOT / "nse_stock_prices.sqlite3"
 UPSTOX_BASE = "https://api.upstox.com/v2/fundamentals"
@@ -541,7 +543,7 @@ def fetch_company(client: requests.Session, item: dict[str, str],
         "total_debt": debt,
         "total_equity": equity,
         "cash_and_equivalents": extracted.get("cash"),
-        "debt_equity": (debt / equity if debt is not None and equity not in {None, 0} else None),
+        "debt_equity": calculate_debt_equity(debt, equity),
         "period_end": net_income[0][0] if net_income else None,
         "raw_payload_json": canonical,
         "payload_hash": hashlib.sha256(canonical.encode("utf-8")).hexdigest(),

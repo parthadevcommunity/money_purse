@@ -23,6 +23,13 @@ from zoneinfo import ZoneInfo
 import requests
 
 from market_analytics import PROJECT_ROOT
+from market_analytics.financial_metrics import (
+    calculate_debt_equity,
+    calculate_growth_rate,
+    calculate_roce,
+    calculate_roe,
+)
+
 ROOT = PROJECT_ROOT
 INDIA_TZ = ZoneInfo("Asia/Kolkata")
 DATABASE = ROOT / "nse_stock_prices.sqlite3"
@@ -675,14 +682,12 @@ def calculate_snapshot(db: sqlite3.Connection, as_of: str, *,
                 "EV_EBITDA": ratio(enterprise_value, number(values.get("ttm_ebitda")), positive_denominator=False),
                 "FCF_YIELD": ratio(fcf, market_cap, pct=True),
                 "OCF_EV_YIELD": ratio(operating_cash, enterprise_value, pct=True, positive_denominator=False),
-                "ROE": ratio(net_income, number(values.get("avg_equity")), pct=True, positive_denominator=False),
-                "ROCE": ratio(number(values.get("ttm_ebit")), number(values.get("capital_employed")), pct=True, positive_denominator=False),
-                "DEBT_EQUITY": ratio(debt, number(values.get("total_equity")), positive_denominator=False),
-                "EARNINGS_GROWTH": ratio(
-                    net_income - previous_income if net_income is not None and previous_income is not None else None,
-                    abs(previous_income) if previous_income is not None and previous_income != 0 else None,
-                    pct=True,
+                "ROE": calculate_roe(net_income, number(values.get("avg_equity"))),
+                "ROCE": calculate_roce(
+                    number(values.get("ttm_ebit")), number(values.get("capital_employed"))
                 ),
+                "DEBT_EQUITY": calculate_debt_equity(debt, number(values.get("total_equity"))),
+                "EARNINGS_GROWTH": calculate_growth_rate(net_income, previous_income),
             }
             validation_status = "ACCEPTED"
         record = {

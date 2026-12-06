@@ -7,6 +7,7 @@ from market_analytics.growth.growth_ranking import (
     _filing_statement_value,
     _growth_value,
     cagr,
+    enrich_from_bse_facts,
     enrich_from_rendered_filings,
     ensure_schema,
     extract_observations,
@@ -14,6 +15,7 @@ from market_analytics.growth.growth_ranking import (
     percentile,
     score,
 )
+from market_analytics.yahoo_fundamentals import ensure_schema as ensure_yahoo_schema
 
 
 class GrowthRankingTests(unittest.TestCase):
@@ -51,6 +53,46 @@ class GrowthRankingTests(unittest.TestCase):
         self.assertEqual(extract_observations(db), 1)
         row = db.execute("SELECT period_end,revenue,ebitda,pat,eps,operating_cash_flow FROM growth_financials").fetchone()
         self.assertEqual(row, ("2025-03-31", 12, None, 2, 1, None))
+
+    def test_verified_bse_facts_replace_upstox_but_preserve_yahoo(self):
+        db = sqlite3.connect(":memory:")
+        ensure_schema(db)
+        db.execute("""CREATE TABLE value_external_financial_facts(
+            symbol TEXT, period_end TEXT, metric TEXT, value REAL, currency TEXT,
+            source_scale TEXT, statement_basis TEXT, audit_status TEXT,
+            source_url TEXT, source_label TEXT, raw_values_json TEXT, status TEXT,
+            recorded_at TEXT
+        )""")
+        for symbol, revenue, source in (
+            ("UPS", 100, "Upstox fundamentals archived payload"),
+            ("YAH", 150, "Yahoo Finance annual statements"),
+        ):
+            db.execute("""INSERT INTO growth_financials(
+                symbol,financial_year,period_end,statement_basis,revenue,source,
+                source_snapshot_date,raw_observation_json)
+                VALUES(?,?,?,?,?,?,?,?)""",
+                (symbol, "2025", "2025-03-31", "consolidated", revenue,
+                 source, "2026-01-01", "{}"))
+        facts = [
+            ("UPS", "revenue", 120),
+            ("YAH", "revenue", 140),
+            ("YAH", "ebitda", 30),
+        ]
+        for symbol, metric, value in facts:
+            db.execute("""INSERT INTO value_external_financial_facts VALUES(
+                ?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (symbol, "2025-03-31", metric, value, "INR", "CRORE",
+                 "Consolidated", "VERIFIED", "https://www.bseindia.com/test",
+                 "BSE verified", "{}", "VERIFIED", "2026-01-02"))
+
+        self.assertEqual(enrich_from_bse_facts(db), 2)
+        rows = db.execute(
+            "SELECT symbol,revenue,ebitda,source FROM growth_financials ORDER BY symbol"
+        ).fetchall()
+        self.assertEqual(rows[0][1:3], (120, None))
+        self.assertIn("BSE verified staged facts", rows[0][3])
+        self.assertEqual(rows[1][1], 150)
+        self.assertEqual(rows[1][2], 30)
 
     def test_uses_populated_standalone_when_available_consolidated_is_empty(self):
         db = sqlite3.connect(":memory:")
@@ -95,6 +137,49 @@ class GrowthRankingTests(unittest.TestCase):
             ("standalone", "2026", 120, 6),
         ])
 
+    def test_yahoo_annual_rows_take_precedence_over_upstox_for_covered_year(self):
+        db = sqlite3.connect(":memory:")
+        ensure_schema(db)
+        ensure_yahoo_schema(db)
+        db.execute("CREATE TABLE upstox_fundamentals_history(symbol,company,sector,snapshot_date,raw_payload_json)")
+        db.execute("CREATE TABLE stock_classifications(symbol,sector)")
+        yahoo = {
+            "info": {"financialCurrency": "INR", "longName": "Yahoo Company"},
+            "statements": {
+                "annual_income": {
+                    "periods": ["2024-03-31", "2025-03-31"],
+                    "rows": {"Total Revenue": [1_000_000_000, 1_200_000_000],
+                             "Net Income": [100_000_000, 120_000_000]},
+                },
+                "annual_cashflow": {"periods": [], "rows": {}},
+                "annual_balance": {
+                    "periods": ["2023-03-31", "2024-03-31", "2025-03-31"],
+                    "rows": {"Stockholders Equity": [500_000_000, 600_000_000, 700_000_000]},
+                },
+            },
+        }
+        db.execute(
+            "INSERT INTO yahoo_fundamentals_history VALUES(?,?,?,?,?,?)",
+            ("ABC", "ABC.NS", "2026-01-01T00:00:00+00:00", "available",
+             json.dumps(yahoo), "{}"),
+        )
+        upstox = {"endpoint_status": {"income_statement": "available"}, "endpoints": {
+            "income_statement": {"type": "consolidated", "units_in": "crore", "full_statement": [
+                {"particular": "Revenue", "history": [{"period": "Mar 2025", "value": 90}]},
+                {"particular": "Profit After Tax", "history": [{"period": "Mar 2025", "value": 9}]},
+            ]}}}
+        db.execute(
+            "INSERT INTO upstox_fundamentals_history VALUES(?,?,?,?,?)",
+            ("ABC", "ABC Ltd", "Tech", "2026-01-01", json.dumps(upstox)),
+        )
+
+        self.assertEqual(extract_observations(db), 2)
+        row = db.execute(
+            "SELECT revenue,pat,source FROM growth_financials WHERE financial_year='2025'"
+        ).fetchone()
+        self.assertEqual(row[:2], (120, 12))
+        self.assertIn("Yahoo", row[2])
+
     def test_enriches_filing_only_company_and_calculates_ebitda_from_ebit_once(self):
         db = sqlite3.connect(":memory:")
         ensure_schema(db)
@@ -132,6 +217,13 @@ class GrowthRankingTests(unittest.TestCase):
             },
         }
         for year, multiplier in ((2025, 1), (2026, 1.2)):
+            year_candidates = {
+                **candidates,
+                "normalized_inputs_crore": {
+                    **candidates["normalized_inputs_crore"],
+                    "total_equity": str(100 * multiplier),
+                },
+            }
             annual_context = "current_ytd" if year == 2025 else "fy"
             rows = [
                 {"label": label, "section": "Financial Results — NBFC",
@@ -142,13 +234,19 @@ class GrowthRankingTests(unittest.TestCase):
             db.execute(
                 "INSERT INTO value_rendered_filing_imports VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                 ("NEWCO", "New Company", f"{year}-03-31", f"{year}-05-01",
-                 "Consolidated", "CRORE", json.dumps(rows), json.dumps(candidates),
+                 "Consolidated", "CRORE", json.dumps(rows), json.dumps(year_candidates),
                  f"https://example.test/{year}", "REVIEW_REQUIRED", "MEDIUM", "PARSED"),
             )
 
+        db.execute("""INSERT INTO growth_financials(
+            symbol,company_name,sector,financial_year,period_end,statement_basis,
+            revenue,ebitda,pat,eps,source,source_snapshot_date,raw_observation_json)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            ("NEWCO", "New Company", "Industrials", "2025", "2025-03-31", "consolidated",
+             90, 30, 9, 1, "Upstox fundamentals archived payload", "2026-01-01", "{}"))
         enrich_from_rendered_filings(db)
         rows = db.execute(
-            "SELECT financial_year,revenue,pat,eps,ebitda,operating_margin FROM growth_financials "
+            "SELECT financial_year,revenue,pat,eps,roe,ebitda,operating_margin FROM growth_financials "
             "WHERE symbol='NEWCO' ORDER BY financial_year"
         ).fetchall()
         self.assertEqual(len(rows), 2)
@@ -162,12 +260,53 @@ class GrowthRankingTests(unittest.TestCase):
             (rows[1]["revenue"], rows[1]["pat"], rows[1]["eps"]),
             (120, 24, 3),
         )
+        self.assertAlmostEqual(rows[1]["roe"], 24 / 110 * 100)
         self.assertAlmostEqual(rows[1]["ebitda"], 45.6)
         self.assertAlmostEqual(rows[1]["operating_margin"], 35)
         result = score(db, snapshot_date="2026-12-03", min_coverage=0, min_peer_count=1)
         self.assertEqual(
             result["records"][0][0]["audit"]["source_validation_status"],
             "REVIEW_REQUIRED",
+        )
+
+    def test_upstox_reported_roe_fills_growth_row_when_aligned_equity_is_unavailable(self):
+        db = sqlite3.connect(":memory:")
+        db.row_factory = sqlite3.Row
+        ensure_schema(db)
+        db.executescript("""
+        CREATE TABLE value_stock_universe(symbol TEXT PRIMARY KEY, active INTEGER);
+        CREATE TABLE stock_classifications(symbol TEXT PRIMARY KEY, sector TEXT);
+        CREATE TABLE value_rendered_filing_imports(
+            symbol TEXT, company_name TEXT, period_end TEXT, filing_date TEXT, consolidation TEXT,
+            source_scale TEXT, rows_json TEXT, candidates_json TEXT, source_url TEXT,
+            validation_status TEXT, extraction_confidence TEXT, status TEXT
+        );
+        CREATE TABLE upstox_fundamentals_history(
+            symbol TEXT, snapshot_date TEXT, raw_payload_json TEXT
+        );
+        INSERT INTO value_stock_universe VALUES('RATIOONLY',1);
+        """)
+        db.execute(
+            """INSERT INTO growth_financials(
+                symbol,financial_year,period_end,statement_basis,pat,source,
+                source_snapshot_date,raw_observation_json
+            ) VALUES('RATIOONLY','2026','2026-03-31','consolidated',10,'NSE','2026-12-04','{}')"""
+        )
+        db.execute(
+            "INSERT INTO upstox_fundamentals_history VALUES(?,?,?)",
+            ("RATIOONLY", "2026-12-04",
+             json.dumps({"key_ratios": [{"name": "ROE", "company_value": "9.5%"}]})),
+        )
+
+        enrich_from_rendered_filings(db)
+
+        row = db.execute(
+            "SELECT roe,raw_observation_json FROM growth_financials WHERE symbol='RATIOONLY'"
+        ).fetchone()
+        self.assertEqual(row["roe"], 9.5)
+        self.assertEqual(
+            json.loads(row["raw_observation_json"])["reported_roe_fallback"]["source"],
+            "Upstox Key Ratios",
         )
 
     def test_filing_value_rejects_nonannual_context(self):

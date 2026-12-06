@@ -18,6 +18,14 @@ from typing import Any
 from market_analytics.value.rendered_filing_ingest import _candidate_rows_from_extracted
 
 from market_analytics import PROJECT_ROOT
+from market_analytics.financial_metrics import (
+    average_equity,
+    calculate_debt_equity,
+    calculate_growth_rate,
+    calculate_roce,
+    calculate_roe,
+)
+
 ROOT = PROJECT_ROOT
 DATABASE = ROOT / "nse_stock_prices.sqlite3"
 
@@ -301,7 +309,7 @@ def _normalized_financials(filing: sqlite3.Row | None,
     debt_source, equity_source = result["field_sources"].get("total_debt", {}), result["field_sources"].get("total_equity", {})
     if (debt is not None and equity and debt_source.get("period_end") == equity_source.get("period_end")
             and debt_source.get("statement_basis") == equity_source.get("statement_basis")):
-        result["ratios_candidate"] = {"debt_equity": debt / equity}
+        result["ratios_candidate"] = {"debt_equity": calculate_debt_equity(debt, equity)}
     else:
         result["ratios_candidate"] = {"debt_equity": None}
         missing.append("debt_equity_same_period")
@@ -711,20 +719,24 @@ def _annual_net_income_history(db: sqlite3.Connection, symbol: str, basis: str |
     return annual, missing
 
 
-def _latest_nse_balance_facts(db: sqlite3.Connection, symbol: str,
-                              filing: sqlite3.Row | None) -> dict[str, float | None]:
-    if not filing:
+def _nse_balance_facts_for_period(db: sqlite3.Connection, symbol: str,
+                                  filing: sqlite3.Row | None,
+                                  period_end: str | None) -> dict[str, float | None]:
+    if not filing or not period_end:
         return {}
     record = db.execute("""SELECT source_currency,source_scale,candidates_json,rows_json
         FROM value_rendered_filing_imports WHERE symbol=? AND period_end=? AND consolidation=?
           AND status='PARSED' ORDER BY filing_date DESC LIMIT 1""",
-        (symbol, filing["period_end"], filing["consolidation"])).fetchone()
+        (symbol, period_end, filing["consolidation"])).fetchone()
     if not record:
         return {}
     candidates = json.loads(record["candidates_json"] or "{}")
     rows = json.loads(record["rows_json"] or "[]")
-    _candidate_rows_from_extracted(rows, filing["period_end"])
+    _candidate_rows_from_extracted(rows, period_end)
     scale = record["source_scale"] or candidates.get("filing_metadata", {}).get("scale")
+    currency = record["source_currency"] or candidates.get("filing_metadata", {}).get("currency")
+    if str(currency or "").strip().upper() not in {"INR", "RUPEES", "INDIAN RUPEE"}:
+        return {}
     return {
         "total_assets": _to_crore(_income_fact(rows, ("totalassets",), "current_balance"), scale)[0],
         "owner_equity": _to_crore(_income_fact(rows, ("totalequityattributabletoownersofparent",
@@ -883,13 +895,30 @@ def rebuild_inventory(db: sqlite3.Connection, only_symbols: set[str] | None = No
                                 - float(inputs["cash_and_equivalents"]))
         inputs["enterprise_value_crore_approx"] = enterprise_value
         inputs["enterprise_value"] = enterprise_value
-        balance_facts = _latest_nse_balance_facts(db, symbol, filing)
+        balance_facts = _nse_balance_facts_for_period(
+            db, symbol, filing, filing["period_end"] if filing else None
+        )
         income_amounts = ttm_income.get("amounts_crore", {})
         ttm_pat = income_amounts.get("net_income")
         ttm_pbt = income_amounts.get("pbt")
         ttm_finance = income_amounts.get("finance_cost")
         ttm_depreciation = income_amounts.get("depreciation")
         ratio_equity = balance_facts.get("owner_equity") or inputs.get("total_equity")
+        roe_opening_period_end = ttm_income.get("period_start")
+        if roe_opening_period_end:
+            try:
+                opening_date = date.fromisoformat(roe_opening_period_end)
+                if opening_date.month == 4 and opening_date.day == 1:
+                    opening_date = date(opening_date.year - 1, 3, 31)
+                roe_opening_period_end = opening_date.isoformat()
+            except ValueError:
+                roe_opening_period_end = None
+        opening_balance_facts = _nse_balance_facts_for_period(
+            db, symbol, filing, roe_opening_period_end
+        )
+        roe_average_equity = average_equity(
+            opening_balance_facts.get("owner_equity"), balance_facts.get("owner_equity")
+        )
         ebitda = (ttm_pbt + ttm_finance + ttm_depreciation
                   if all(value is not None for value in (ttm_pbt, ttm_finance, ttm_depreciation)) else None)
         ebit = (ttm_pbt + ttm_finance
@@ -904,17 +933,15 @@ def rebuild_inventory(db: sqlite3.Connection, only_symbols: set[str] | None = No
                                if enterprise_value is not None and ebitda not in {None, 0} else None)
         inputs["roa"] = (ttm_pat / balance_facts["total_assets"] * 100
                          if ttm_pat is not None and balance_facts.get("total_assets") else None)
-        inputs["roe"] = (ttm_pat / ratio_equity * 100
-                         if ttm_pat is not None and ratio_equity else None)
-        inputs["roce"] = (ebit / capital_employed * 100
-                          if ebit is not None and capital_employed else None)
+        inputs["roe"] = calculate_roe(ttm_pat, roe_average_equity)
+        inputs["roce"] = calculate_roce(ebit, capital_employed)
         inputs["latest_net_income"] = annual_net_income[0]["value_crore"] if annual_net_income else None
         inputs["previous_net_income"] = annual_net_income[1]["value_crore"] if len(annual_net_income) > 1 else None
         inputs["earnings_growth"] = (
-            (annual_net_income[0]["value_crore"] - annual_net_income[1]["value_crore"])
-            / abs(annual_net_income[1]["value_crore"]) * 100
-            if (len(annual_net_income) >= 2 and annual_net_income[0]["value_crore"] is not None
-                and annual_net_income[1]["value_crore"] not in {None, 0}) else None
+            calculate_growth_rate(
+                annual_net_income[0]["value_crore"], annual_net_income[1]["value_crore"]
+            )
+            if len(annual_net_income) >= 2 else None
         )
         normalized["nse_ratio_candidates"] = {
             "pe": {"value": inputs["pe"], "formula": "approximate market cap ÷ NSE TTM profit after tax",
@@ -925,7 +952,15 @@ def rebuild_inventory(db: sqlite3.Connection, only_symbols: set[str] | None = No
                           "formula": "NSE EV ÷ (TTM PBT + finance costs + depreciation and amortisation)",
                           "period_end": ttm_income.get("period_end")},
             "roa": {"value": inputs["roa"], "formula": "NSE TTM profit after tax ÷ latest NSE total assets × 100"},
-            "roe": {"value": inputs["roe"], "formula": "NSE TTM profit after tax ÷ latest NSE equity attributable to owners × 100"},
+            "roe": {
+                "value": inputs["roe"],
+                "formula": "NSE TTM profit after tax ÷ average opening and closing NSE equity attributable to owners × 100",
+                "period_start_equity": roe_opening_period_end,
+                "period_end_equity": ttm_income.get("period_end"),
+                "opening_equity_crore": opening_balance_facts.get("owner_equity"),
+                "closing_equity_crore": balance_facts.get("owner_equity"),
+                "average_equity_crore": roe_average_equity,
+            },
             "roce": {"value": inputs["roce"], "formula": "NSE TTM (PBT + finance costs) ÷ (owner equity + borrowings) × 100"},
             "earnings_growth": {"value": inputs["earnings_growth"],
                                 "formula": "change in latest annual NSE PAT vs prior annual NSE PAT ÷ absolute prior PAT × 100",
@@ -1006,10 +1041,83 @@ def rebuild_inventory(db: sqlite3.Connection, only_symbols: set[str] | None = No
                 "status": "CANDIDATE" if inputs["ocf_ev_yield_filing_period_pct"] is not None else "MISSING_INPUTS_OR_PERIOD_MISMATCH",
             },
         }
-        # Metric-level precedence: NSE-derived values above, then verified BSE
-        # metric facts explicitly staged in value_external_financial_facts,
-        # then the most recent archived Upstox metric. BSE rows are not
-        # auto-discovered yet; they must be staged with a BSE source URL.
+        from market_analytics.yahoo_fundamentals import load_latest_payload, value_candidates
+        yahoo_payload = load_latest_payload(db, symbol)
+        yahoo_candidate = (
+            value_candidates(yahoo_payload, inputs.get("market_price"))
+            if yahoo_payload else None
+        )
+        yahoo_metric_sources: dict[str, Any] = {}
+        if yahoo_candidate:
+            yahoo_values = {
+                "pe": yahoo_candidate["metrics"]["pe"],
+                "pb": yahoo_candidate["metrics"]["pb"],
+                "ev_ebitda": yahoo_candidate["metrics"]["ev_ebitda"],
+                "roa": yahoo_candidate["metrics"]["roa"],
+                "roe": yahoo_candidate["metrics"]["roe"],
+                "roce": yahoo_candidate["metrics"]["roce"],
+                "earnings_growth": yahoo_candidate["metrics"]["earnings_growth"],
+                "debt_equity": yahoo_candidate["metrics"]["debt_equity"],
+                "fcf_yield_ttm_pct": yahoo_candidate["metrics"]["fcf_yield"],
+                "ocf_ev_yield_ttm_pct": yahoo_candidate["metrics"]["ocf_ev_yield"],
+            }
+            yahoo_input_values = {
+                "market_cap": yahoo_candidate["market_cap"],
+                "shares_outstanding": yahoo_candidate["shares_outstanding"],
+                "total_debt": yahoo_candidate["total_debt"],
+                "total_equity": yahoo_candidate["total_equity"],
+                "cash_and_equivalents": yahoo_candidate["cash_and_equivalents"],
+                "enterprise_value": yahoo_candidate["enterprise_value"],
+                "enterprise_value_crore_approx": yahoo_candidate["enterprise_value"],
+                "enterprise_value_excluding_leases_crore_approx": yahoo_candidate["enterprise_value"],
+                "borrowings": yahoo_candidate["total_debt"],
+                "equity": yahoo_candidate["total_equity"],
+                "cash_equivalents": yahoo_candidate["cash_and_equivalents"],
+                "fcf_yield": yahoo_candidate["metrics"]["fcf_yield"],
+                "ocf_ev_yield": yahoo_candidate["metrics"]["ocf_ev_yield"],
+                "fcf_yield_ttm_pct": yahoo_candidate["metrics"]["fcf_yield"],
+                "ocf_ev_yield_ttm_pct": yahoo_candidate["metrics"]["ocf_ev_yield"],
+                "ttm_operating_cash_flow": yahoo_candidate["operating_cash_flow"],
+                "ttm_capex": yahoo_candidate["capex"],
+                "ttm_fcf_before_asset_sales": yahoo_candidate["free_cash_flow"],
+            }
+            for field, value in yahoo_input_values.items():
+                if value is not None:
+                    inputs[field] = value
+            if yahoo_candidate["shares_outstanding"] is not None:
+                shares_source = "Yahoo Finance reported shares outstanding"
+                normalized["share_count"] = {
+                    "value": yahoo_candidate["shares_outstanding"],
+                    "source": "Yahoo Finance via yfinance",
+                    "ticker": yahoo_candidate["source"].get("ticker"),
+                    "fetched_at": yahoo_candidate["source"].get("fetched_at"),
+                }
+            if yahoo_candidate["market_cap"] is not None:
+                market_cap_source = "Yahoo shares × Momentum close; ₹ crore"
+            for field, value in yahoo_values.items():
+                if value is not None:
+                    inputs[field] = value
+                    yahoo_metric_sources[field] = {
+                        "source": "Yahoo Finance via yfinance",
+                        "ticker": yahoo_candidate["source"].get("ticker"),
+                        "fetched_at": yahoo_candidate["source"].get("fetched_at"),
+                        "period_end": yahoo_candidate["period_end"],
+                        "balance_period_end": yahoo_candidate["balance_period_end"],
+                        "currency": yahoo_candidate["currency"],
+                        "statement_basis": "Yahoo response does not label statement basis",
+                        "formula": yahoo_candidate["metric_formulas"][field.removesuffix("_ttm_pct")]
+                        if field.removesuffix("_ttm_pct") in yahoo_candidate["metric_formulas"]
+                        else "Yahoo reported ratio or ratio derived from Yahoo statements",
+                    }
+            if yahoo_values["debt_equity"] is not None:
+                inputs["gross_debt_equity"] = yahoo_values["debt_equity"]
+            if (yahoo_candidate["enterprise_value"] is not None
+                    and inputs["lease_liabilities"] is not None):
+                inputs["enterprise_value_including_leases_crore_approx"] = (
+                    yahoo_candidate["enterprise_value"] + float(inputs["lease_liabilities"])
+                )
+            normalized["yahoo_fundamentals_candidates"] = yahoo_candidate
+        # Metric-level precedence is Yahoo, NSE-derived, verified BSE, then Upstox.
         metric_aliases = {
             "pe": ("pe", "PE"), "pb": ("pb", "PB"), "roa": ("roa", "ROA"),
             "ev_ebitda": ("ev_ebitda", "EV_EBITDA"),
@@ -1020,6 +1128,35 @@ def rebuild_inventory(db: sqlite3.Connection, only_symbols: set[str] | None = No
             "earnings_growth": ("earnings_growth", "EARNINGS_GROWTH"),
         }
         metric_sources: dict[str, Any] = {}
+        for field, (bse_metric, _) in metric_aliases.items():
+            if inputs.get(field) is not None:
+                metric_sources[field] = yahoo_metric_sources.get(field, {"source": "NSE-derived"})
+                continue
+            bse_fact = db.execute("""SELECT value,period_end,statement_basis,source_scale,
+                    audit_status,source_url,source_label,raw_values_json
+                FROM value_external_financial_facts
+                WHERE symbol=? AND lower(metric)=lower(?) AND status='VERIFIED'
+                  AND (lower(source_url) LIKE '%bseindia.com%'
+                       OR lower(source_label) LIKE '%bse%')
+                ORDER BY period_end DESC,recorded_at DESC LIMIT 1""",
+                (symbol, bse_metric)).fetchone()
+            if bse_fact and (not price or not bse_fact["period_end"]
+                             or bse_fact["period_end"] <= price["trade_date"]):
+                try:
+                    bse_value = float(bse_fact["value"])
+                except (TypeError, ValueError):
+                    bse_value = None
+                if bse_value is not None:
+                    inputs[field] = bse_value
+                    metric_sources[field] = {
+                        "source": "BSE verified staged fact",
+                        "period_end": bse_fact["period_end"],
+                        "statement_basis": bse_fact["statement_basis"],
+                        "source_url": bse_fact["source_url"],
+                        "source_label": bse_fact["source_label"],
+                        "audit_status": bse_fact["audit_status"],
+                        "raw_values": json.loads(bse_fact["raw_values_json"] or "{}"),
+                    }
         has_upstox = db.execute("""SELECT 1 FROM sqlite_master WHERE type='table'
             AND name='upstox_fundamentals_history'""").fetchone()
         upstox_row = (db.execute("""SELECT * FROM upstox_fundamentals_history
@@ -1134,33 +1271,13 @@ def rebuild_inventory(db: sqlite3.Connection, only_symbols: set[str] | None = No
             normalized["upstox_financial_candidates"] = upstox_financial_candidates
         for field, (bse_metric, upstox_field) in metric_aliases.items():
             if inputs.get(field) is not None:
-                metric_sources[field] = (upstox_metric_sources.get(field)
-                                         or {"source": "NSE-derived"})
+                metric_sources.setdefault(
+                    field,
+                    yahoo_metric_sources.get(field)
+                    or upstox_metric_sources.get(field)
+                    or {"source": "NSE-derived"},
+                )
                 continue
-            bse_fact = db.execute("""SELECT value,period_end,statement_basis,source_scale,
-                    audit_status,source_url,source_label,raw_values_json
-                FROM value_external_financial_facts
-                WHERE symbol=? AND lower(metric)=lower(?) AND status='VERIFIED'
-                  AND (lower(source_url) LIKE '%bseindia.com%'
-                       OR lower(source_label) LIKE '%bse%')
-                ORDER BY period_end DESC,recorded_at DESC LIMIT 1""",
-                (symbol, bse_metric)).fetchone()
-            if bse_fact and (not price or not bse_fact["period_end"]
-                             or bse_fact["period_end"] <= price["trade_date"]):
-                try:
-                    value = float(bse_fact["value"])
-                except (TypeError, ValueError):
-                    value = None
-                if value is not None:
-                    inputs[field] = value
-                    metric_sources[field] = {
-                        "source": "BSE verified staged fact", "period_end": bse_fact["period_end"],
-                        "statement_basis": bse_fact["statement_basis"],
-                        "source_url": bse_fact["source_url"], "source_label": bse_fact["source_label"],
-                        "audit_status": bse_fact["audit_status"],
-                        "raw_values": json.loads(bse_fact["raw_values_json"] or "{}"),
-                    }
-                    continue
             if upstox_row and upstox_row[upstox_field] is not None:
                 inputs[field] = float(upstox_row[upstox_field])
                 metric_sources[field] = {
@@ -1170,7 +1287,10 @@ def rebuild_inventory(db: sqlite3.Connection, only_symbols: set[str] | None = No
                     "statement_basis": "CONSOLIDATED",
                 }
             else:
-                metric_sources[field] = {"source": None, "missing": "NSE, BSE and Upstox unavailable"}
+                metric_sources[field] = {
+                    "source": None,
+                    "missing": "Yahoo, NSE, BSE and Upstox unavailable",
+                }
         normalized["ranking_metric_sources"] = metric_sources
         inputs["reporting_period"] = normalized.get("reporting_period")
         inputs["financial_basis"] = normalized.get("statement_basis")
@@ -1179,6 +1299,7 @@ def rebuild_inventory(db: sqlite3.Connection, only_symbols: set[str] | None = No
         inputs["verification_status"] = "STAGED"
         sources = {
             "ranking_metrics": metric_sources,
+            "yahoo": yahoo_candidate.get("source") if yahoo_candidate else None,
             "upstox": ({"snapshot_date": upstox_row["snapshot_date"],
                          "period_end": upstox_row["period_end"]} if upstox_row else None),
             "bse": "Verified BSE facts are used when staged in value_external_financial_facts",

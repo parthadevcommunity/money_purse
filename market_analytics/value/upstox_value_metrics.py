@@ -24,6 +24,7 @@ from typing import Any
 
 import requests
 
+from market_analytics.financial_metrics import calculate_debt_equity
 from market_analytics.value.upstox_loader import HEADERS, INDIA_TZ, load_local_env
 
 INSTRUMENT_MASTER_URL = "https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz"
@@ -446,8 +447,7 @@ def calculate_metrics(inputs: dict[str, Any], *, market_price: float | None,
                  if ocf is not None and capex is not None and market_cap and market_cap > 0 else None)
     ocf_ev_yield = (ocf / enterprise_value * 100
                     if ocf is not None and enterprise_value is not None and enterprise_value != 0 else None)
-    debt_equity = (total_debt / total_equity
-                   if total_debt is not None and total_equity is not None and total_equity != 0 else None)
+    debt_equity = calculate_debt_equity(total_debt, total_equity)
     return {"market_cap": market_cap, "enterprise_value": enterprise_value,
             "fcf_yield": fcf_yield, "ocf_ev_yield": ocf_ev_yield,
             "debt_equity": debt_equity}
