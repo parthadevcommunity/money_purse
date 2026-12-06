@@ -3,12 +3,13 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
-from market_analytics.publishing.publish_rank_history import SECTOR_INDEXES
+from market_analytics.publishing.publish_rank_history import SECTOR_INDEXES, select_snapshots
 
 
 from market_analytics import PROJECT_ROOT
@@ -18,7 +19,9 @@ PUBLIC_DIR = ROOT / "docs" / "value-ranks"
 MOMENTUM_DIR = ROOT / "docs" / "ranks"
 
 
-def export_value_ranks() -> int:
+def export_value_ranks(*, snapshot_dates: list[str] | None = None,
+                       symbols: list[str] | None = None) -> int:
+    """Publish Value ranks; optionally limit to dates and/or republish symbols."""
     PUBLIC_DIR.mkdir(parents=True, exist_ok=True)
     if not DATABASE.is_file():
         raise SystemExit(f"Database not found: {DATABASE}")
@@ -45,7 +48,9 @@ def export_value_ranks() -> int:
                 "WHERE value_rank IS NOT NULL AND score_status='PROVISIONAL_REVIEW' "
                 "ORDER BY snapshot_date DESC"
             )]
-        for snapshot_date in snapshots:
+        symbol_filter = {item.strip().upper() for item in symbols} if symbols else None
+        selected_snapshots = select_snapshots(snapshots, snapshot_dates)
+        for snapshot_date in selected_snapshots:
             momentum_file = MOMENTUM_DIR / f"{snapshot_date}.json"
             market_caps: dict[str, str] = {}
             company_names = {symbol: company for symbol, company in db.execute(
@@ -99,11 +104,10 @@ def export_value_ranks() -> int:
                             "from_date": None,
                             "to_date": None,
                         }
-            payload = {
-                "snapshot_date": snapshot_date,
-                "publication_status": publication_status,
-                "sector_momentum": sector_momentum,
-                "rows": [{
+            new_rows = []
+            for rank, symbol, sector, score, coverage, status, metrics_json in rows:
+                metrics = json.loads(metrics_json or "{}")
+                new_rows.append({
                     "rank": rank,
                     "symbol": symbol,
                     "company_name": company_names.get(symbol, ""),
@@ -112,21 +116,41 @@ def export_value_ranks() -> int:
                     "data_coverage": coverage,
                     "score_status": status,
                     "market_cap": market_caps.get(symbol, "Unclassified"),
-                } | {
-                    "pe": (json.loads(metrics_json or "{}").get("PE")
-                           if "PE" in json.loads(metrics_json or "{}") else None),
-                    "ev_ebitda": (json.loads(metrics_json or "{}").get("EV_EBITDA")
-                                  if "EV_EBITDA" in json.loads(metrics_json or "{}") else None),
-                } for rank, symbol, sector, score, coverage, status, metrics_json in rows],
-            }
+                    "pe": metrics.get("PE") if "PE" in metrics else None,
+                    "ev_ebitda": metrics.get("EV_EBITDA") if "EV_EBITDA" in metrics else None,
+                })
             target = PUBLIC_DIR / f"{snapshot_date}.json"
+            published_rows = new_rows
+            existing_payload: dict[str, object] = {}
+            if symbol_filter is not None:
+                if target.is_file():
+                    try:
+                        loaded = json.loads(target.read_text(encoding="utf-8"))
+                        existing_payload = loaded if isinstance(loaded, dict) else {}
+                    except (OSError, json.JSONDecodeError):
+                        existing_payload = {}
+                # Replace only the requested symbols; keep the rest of the file.
+                kept = [row for row in existing_payload.get("rows", [])  # type: ignore[union-attr]
+                        if str(row.get("symbol", "")).upper() not in symbol_filter]
+                published_rows = kept + [row for row in new_rows
+                                         if row["symbol"].upper() in symbol_filter]
+                published_rows.sort(key=lambda row: (
+                    row.get("rank") is None, row.get("rank") or 0, row.get("symbol") or "",
+                ))
+            payload = {
+                "snapshot_date": snapshot_date,
+                "publication_status": publication_status,
+                "sector_momentum": existing_payload.get("sector_momentum", sector_momentum),
+                "rows": published_rows,
+            }
             target.write_text(json.dumps(payload, separators=(",", ":")) + "\n", encoding="utf-8")
-            total_rows += len(rows)
+            total_rows += len(published_rows)
 
-    keep_files = {f"{snapshot_date}.json" for snapshot_date in snapshots}
-    for stale_file in PUBLIC_DIR.glob("*.json"):
-        if stale_file.name != "index.json" and stale_file.name not in keep_files:
-            stale_file.unlink()
+    if not snapshot_dates and symbol_filter is None:
+        keep_files = {f"{snapshot_date}.json" for snapshot_date in snapshots}
+        for stale_file in PUBLIC_DIR.glob("*.json"):
+            if stale_file.name != "index.json" and stale_file.name not in keep_files:
+                stale_file.unlink()
 
     index = {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -140,5 +164,15 @@ def export_value_ranks() -> int:
     return total_rows
 
 
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--date", action="append", dest="snapshot_dates",
+                        help="Publish only this snapshot date; repeatable")
+    parser.add_argument("--symbol", action="append", dest="symbols",
+                        help="Republish only this symbol, keeping the rest of the snapshot; repeatable")
+    args = parser.parse_args()
+    export_value_ranks(snapshot_dates=args.snapshot_dates, symbols=args.symbols)
+
+
 if __name__ == "__main__":
-    export_value_ranks()
+    main()

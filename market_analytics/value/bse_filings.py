@@ -29,7 +29,7 @@ from market_analytics import PROJECT_ROOT
 ROOT = PROJECT_ROOT
 DATABASE = ROOT / "nse_stock_prices.sqlite3"
 ATTACHMENT_ROOT = "https://www.bseindia.com/xml-data/corpfiling/AttachLive/"
-PARSER_VERSION = "bse-pdf-text-review-v1"
+PARSER_VERSION = "bse-pdf-text-review-v3"
 PERIOD_DATE_RE = re.compile(
     r"(?:\b(20\d{2})-(\d{1,2})-(\d{1,2})\b|"
     r"\b(\d{1,2})[/-](\d{1,2})[/-](20\d{2})\b|"
@@ -47,7 +47,7 @@ MONTH_YEAR_RE = re.compile(rf"\b({MONTH_NAMES})\s+(20\d{{2}})\b", re.I)
 NUMBER_RE = re.compile(r"(?<![A-Za-z])\(?-?\d[\d,]*(?:\.\d+)?\)?")
 FINANCIAL_ROW_RE = re.compile(
     r"profit|loss|revenue|income|cash flow|operating activities|investing activities|"
-    r"financing activities|borrowings|total assets|equity|capital employed|tax expense|"
+    r"financing activities|borrowings|total assets|total expenses|equity|capital employed|tax expense|"
     r"depreciation|finance cost|exceptional item|earnings per share", re.I)
 
 
@@ -85,10 +85,17 @@ def stage_reviewed_facts(database: Path, facts_path: Path) -> int:
 
     allowed_basis = {"STANDALONE", "CONSOLIDATED"}
     allowed_audit = {"AUDITED", "UNAUDITED", "LIMITED_REVIEW", "UNKNOWN"}
-    allowed_metrics = {"PE", "PB", "EV_EBITDA", "FCF_YIELD", "OCF_EV_YIELD",
-                       "FCF_YIELD_TTM_PCT", "OCF_EV_YIELD_TTM_PCT", "ROE", "ROCE",
-                       "DEBT_EQUITY", "EARNINGS_GROWTH", "SHARES_OUTSTANDING",
-                       "LEASE_LIABILITIES"}
+    allowed_metrics = {
+        # Ranking ratios consumed by Value.
+        "PE", "PB", "EV_EBITDA", "FCF_YIELD", "OCF_EV_YIELD",
+        "FCF_YIELD_TTM_PCT", "OCF_EV_YIELD_TTM_PCT", "ROE", "ROCE",
+        "DEBT_EQUITY", "EARNINGS_GROWTH", "SHARES_OUTSTANDING",
+        "LEASE_LIABILITIES",
+        # Statement facts consumed by Growth (growth.enrich_from_bse_facts).
+        "REVENUE", "TOTAL_REVENUE", "EBITDA", "PAT", "NET_INCOME", "EPS",
+        "OPERATING_CASH_FLOW", "OCF", "OPERATING_MARGIN", "TOTAL_DEBT",
+        "TOTAL_EQUITY",
+    }
     allowed_currencies = {"INR", "RUPEES", "NOT_APPLICABLE"}
     allowed_scales = {"INR", "RUPEES", "THOUSAND_INR", "THOUSAND_RUPEES",
                       "LAKH", "LAKHS", "LAKH_INR", "CRORE", "CRORES", "CRORE_INR",
@@ -330,16 +337,70 @@ def ensure_parse_schema(db: sqlite3.Connection) -> None:
 
 
 def _row_candidates(text: str) -> list[dict[str, Any]]:
+    """Collect labelled financial rows and their numeric column values.
+
+    BSE result statements are column layouts: the label is extracted on its own
+    line and the period values follow on separate numeric-only lines. Values are
+    attached to the label when they are on the same line, or when the following
+    lines contain numbers and nothing else. Extraction stays a review aid; no
+    value is treated as verified here.
+    """
+    lines = [" ".join(line.split()) for line in text.splitlines()]
     candidates = []
-    for line in text.splitlines():
-        cleaned = " ".join(line.split())
+    for index, cleaned in enumerate(lines):
         if not cleaned or not FINANCIAL_ROW_RE.search(cleaned):
             continue
         values = [token.replace(",", "") for token in NUMBER_RE.findall(cleaned)]
+        numbers_on = "same_line" if values else None
+        if not values:
+            for offset in range(1, 4):
+                if index + offset >= len(lines):
+                    break
+                following = lines[index + offset]
+                if not following:
+                    continue
+                tokens = [token.replace(",", "") for token in NUMBER_RE.findall(following)]
+                if not tokens or NUMBER_RE.sub("", following).strip():
+                    break
+                values.extend(tokens)
+                numbers_on = numbers_on or "following_lines"
         if values:
-            candidates.append({"label_and_raw_line": cleaned[:600], "numeric_tokens": values,
+            candidates.append({"label_and_raw_line": cleaned[:600], "numeric_tokens": values[:12],
+                               "numbers_source": numbers_on or "same_line",
                                "status": "REVIEW_REQUIRED"})
     return candidates
+
+
+def reparse_stored_extractions(db: sqlite3.Connection) -> int:
+    """Re-derive candidates from stored text after a parser improvement."""
+    ensure_parse_schema(db)
+    db.row_factory = sqlite3.Row
+    rows = db.execute(
+        "SELECT filing_id,extracted_text,candidates_json FROM value_bse_pdf_extractions "
+        "WHERE parser_version<>?", (PARSER_VERSION,)
+    ).fetchall()
+    for row in rows:
+        text = row["extracted_text"] or ""
+        candidates = _row_candidates(text)
+        if not text.strip():
+            status = "OCR_REQUIRED"
+        elif candidates:
+            status = "REVIEW_REQUIRED"
+        else:
+            status = "TEXT_EXTRACTED_NO_FINANCIAL_ROWS"
+        try:
+            payload = json.loads(row["candidates_json"] or "{}")
+        except json.JSONDecodeError:
+            payload = {}
+        payload["rows"] = candidates
+        db.execute(
+            "UPDATE value_bse_pdf_extractions SET parser_version=?,candidates_json=?,"
+            "parse_status=?,parsed_at=? WHERE filing_id=?",
+            (PARSER_VERSION, json.dumps(payload, ensure_ascii=False), status, utc_now(),
+             row["filing_id"]),
+        )
+    db.commit()
+    return len(rows)
 
 
 def parse_downloaded_pdf(db: sqlite3.Connection, filing_id: str) -> dict[str, Any]:
@@ -413,6 +474,8 @@ def run(database: Path = DATABASE, *, symbols: list[str] | None = None,
     db = sqlite3.connect(database, timeout=60)
     db.row_factory = sqlite3.Row
     ensure_schema(db)
+    # Parser improvements apply to text already extracted from earlier PDFs.
+    reparsed = reparse_stored_extractions(db)
     selected = _target_symbols(db, symbols)
     if limit is not None:
         selected = selected[:max(0, limit)]
@@ -463,7 +526,8 @@ def run(database: Path = DATABASE, *, symbols: list[str] | None = None,
         if executor:
             executor.shutdown(wait=True)
         db.close()
-    return {"discovery": discovery, "downloaded": downloaded,
+    return {"discovery": discovery, "reparsed_extractions": reparsed,
+            "downloaded": downloaded,
             "download_failures": failed, "pdfs_parsed_to_review": parsed,
             "pdf_parse_failures": parse_errors, "parse_workers": max(1, parse_workers) if parse else 0,
             "note": "PDF extraction is review-only; it does not write verified financial facts."}
@@ -482,6 +546,8 @@ def main() -> None:
     parser.add_argument("--delay", type=float, default=0.08)
     parser.add_argument("--parse-workers", type=int, default=2,
                         help="Concurrent PDF parsing workers; parsing starts as each download completes")
+    parser.add_argument("--reparse-extractions", action="store_true",
+                        help="Re-derive candidates from stored text with the current parser only")
     parser.add_argument("--discover-only", action="store_true", help="Save filing metadata without downloading PDFs")
     parser.add_argument("--retry-failed", action="store_true", help="Retry previously failed BSE attachments")
     args = parser.parse_args()
@@ -492,6 +558,9 @@ def main() -> None:
     elif args.stage_reviewed_facts:
         count = stage_reviewed_facts(args.database, args.stage_reviewed_facts)
         print(json.dumps({"verified_facts_staged": count}, indent=2))
+    elif args.reparse_extractions:
+        with sqlite3.connect(args.database, timeout=60) as db:
+            print(json.dumps({"reparsed_extractions": reparse_stored_extractions(db)}, indent=2))
     elif args.discover_only:
         with sqlite3.connect(args.database, timeout=60) as db:
             print(json.dumps(discover(db, symbols=args.symbol, years=args.years,

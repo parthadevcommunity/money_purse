@@ -1109,6 +1109,13 @@ def rebuild_inventory(db: sqlite3.Connection, only_symbols: set[str] | None = No
                         if field.removesuffix("_ttm_pct") in yahoo_candidate["metric_formulas"]
                         else "Yahoo reported ratio or ratio derived from Yahoo statements",
                     }
+                    if field.removesuffix("_ttm_pct") in {"fcf_yield", "ocf_ev_yield"}:
+                        yahoo_metric_sources[field]["cash_flow_basis"] = yahoo_candidate[
+                            "cash_flow_basis"
+                        ]
+                        yahoo_metric_sources[field]["period_end"] = yahoo_candidate[
+                            "cash_flow_period_end"
+                        ]
             if yahoo_values["debt_equity"] is not None:
                 inputs["gross_debt_equity"] = yahoo_values["debt_equity"]
             if (yahoo_candidate["enterprise_value"] is not None

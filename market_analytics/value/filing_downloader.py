@@ -90,6 +90,12 @@ def download_filing(db: sqlite3.Connection, filing_id: str, *, timeout: float = 
                            "Referer": "https://www.bseindia.com/" if "bseindia.com" in url else "https://www.nseindia.com/"})
     last_error: Exception | None = None
     attempts = max(1, retries)
+    # BSE moves older corporate filings from AttachLive to AttachHis; the same
+    # attachment name is served from the archive path once the live link rots.
+    url_candidates = [url]
+    if "bseindia.com" in url and "/AttachLive/" in url:
+        url_candidates.append(url.replace("/AttachLive/", "/AttachHis/"))
+    candidate_index = 0
 
     for attempt in range(attempts):
         db.execute("UPDATE value_filing_registry SET retry_count=retry_count+1,error_message=NULL WHERE filing_id=?",
@@ -98,7 +104,7 @@ def download_filing(db: sqlite3.Connection, filing_id: str, *, timeout: float = 
         offset = partial.stat().st_size if partial.exists() else 0
         headers = {"Range": f"bytes={offset}-"} if offset else {}
         try:
-            request_url = url
+            request_url = url_candidates[candidate_index]
             response = None
             for _redirect in range(6):
                 response = client.get(request_url, timeout=timeout, stream=True, headers=headers,
@@ -209,6 +215,12 @@ def download_filing(db: sqlite3.Connection, filing_id: str, *, timeout: float = 
             return {"status": "DOWNLOADED", "error": None, "sha256": checksum, "path": relative}
         except (requests.RequestException, OSError, ValueError) as error:
             last_error = error
+            status_code = getattr(getattr(error, "response", None), "status_code", None)
+            if status_code == 404 and candidate_index + 1 < len(url_candidates):
+                # Archive copy is a different document; restart the partial file.
+                candidate_index += 1
+                partial.unlink(missing_ok=True)
+                continue
             if attempt + 1 < attempts:
                 continue
 

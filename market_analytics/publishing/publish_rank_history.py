@@ -33,6 +33,19 @@ SECTOR_INDEXES = {
 }
 
 
+def select_snapshots(available: list[str], requested: list[str] | None) -> list[str]:
+    """Return the stored snapshots to export, validating explicit date filters."""
+    if not requested:
+        return list(available)
+    missing = [value for value in dict.fromkeys(requested) if value not in set(available)]
+    if missing:
+        raise SystemExit(
+            "Requested snapshot date(s) not available: " + ", ".join(missing)
+        )
+    wanted = set(requested)
+    return [value for value in available if value in wanted]
+
+
 def number(value) -> float | None:
     try:
         parsed = float(str(value).replace("%", "").replace(",", "").strip())
