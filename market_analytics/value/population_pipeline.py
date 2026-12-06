@@ -17,6 +17,7 @@ from typing import Any
 from market_analytics.value.input_inventory import DATABASE, rebuild_inventory
 from market_analytics.value.provisional_ranking import build_preview
 from market_analytics.value.rendered_filing_ingest import import_all, reparse_staged_candidates
+from market_analytics.yahoo_fundamentals import refresh_file as refresh_yahoo_fundamentals
 
 
 def _log(message: str) -> None:
@@ -28,24 +29,25 @@ def _log(message: str) -> None:
 def run_pipeline(*, database: Path = DATABASE, step: str = "all",
                  limit: int | None = None, history_limit: int = 10_000,
                  delay: float = 0.5, progress_every: int = 25,
+                 yahoo_delay_seconds: float = 1.0, yahoo_cache_days: int = 30,
                  as_of: str | None = None) -> dict[str, Any]:
     """Run one stage or the complete staged-input pipeline in dependency order."""
     result: dict[str, Any] = {"step": step, "database": str(database)}
-    steps = ("reparse", "populate", "bse", "normalize", "rank") if step == "all" else (step,)
+    steps = ("reparse", "populate", "bse", "yahoo", "normalize", "rank") if step == "all" else (step,)
     _log(f"Pipeline started: step={step}, database={database}")
     if "reparse" in steps:
-        _log("Stage 1/4: rebuilding candidate metrics from all staged NSE filing rows")
+        _log("Stage 1/6: rebuilding candidate metrics from all staged NSE filing rows")
         result["reparse"] = {"filings": reparse_staged_candidates(database)}
         _log(f"NSE candidate reparse complete: {result['reparse']['filings']} filings")
     if "populate" in steps:
-        _log("Stage 2/5: loading and parsing NSE filings")
+        _log("Stage 2/6: loading and parsing NSE filings")
         result["populate"] = import_all(
             database=database, limit=limit, delay=delay,
             progress_every=progress_every, history_limit=history_limit,
         )
         _log(f"Population complete: {json.dumps(result['populate'], sort_keys=True)}")
     if "bse" in steps:
-        _log("Stage 3/5: discovering and parsing BSE filings where no NSE filing parsed")
+        _log("Stage 3/6: discovering and parsing BSE filings where no NSE filing parsed")
         try:
             from market_analytics.value.bse_filings import run as run_bse_fallback
             result["bse"] = run_bse_fallback(
@@ -56,13 +58,23 @@ def run_pipeline(*, database: Path = DATABASE, step: str = "all",
             # and must not prevent the scheduled Momentum/Value publication.
             result["bse"] = {"status": "UNAVAILABLE", "error": f"{type(error).__name__}: {error}"}
         _log(f"BSE fallback complete: {json.dumps(result['bse'], sort_keys=True)}")
+    if "yahoo" in steps:
+        _log("Stage 4/6: refreshing the paced, cached Yahoo fundamentals")
+        result["yahoo"] = refresh_yahoo_fundamentals(
+            database,
+            max_age_days=yahoo_cache_days,
+            delay_seconds=yahoo_delay_seconds,
+            limit=limit,
+            progress_every=progress_every,
+        )
+        _log(f"Yahoo fundamentals refresh complete: {json.dumps(result['yahoo'], sort_keys=True)}")
     if "normalize" in steps:
-        _log("Stage 4/5: rebuilding inventory with NSE → BSE → Upstox metric precedence")
+        _log("Stage 5/6: rebuilding inventory with Yahoo → NSE → BSE → Upstox precedence")
         with sqlite3.connect(database, timeout=60) as db:
             result["normalize"] = {"symbols": rebuild_inventory(db)}
         _log(f"Normalization complete: {result['normalize']['symbols']} symbols")
     if "rank" in steps:
-        _log("Stage 5/5: building provisional ranking preview")
+        _log("Stage 6/6: building provisional ranking preview")
         with sqlite3.connect(database, timeout=60) as db:
             result["rank"] = build_preview(db, as_of)
         _log(f"Ranking preview complete: {json.dumps(result['rank'], sort_keys=True)}")
@@ -73,7 +85,7 @@ def run_pipeline(*, database: Path = DATABASE, step: str = "all",
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", type=Path, default=DATABASE)
-    parser.add_argument("--step", choices=("populate", "reparse", "bse", "normalize", "rank", "all"),
+    parser.add_argument("--step", choices=("populate", "reparse", "bse", "yahoo", "normalize", "rank", "all"),
                         default="all", help="Run one resumable step or the full pipeline")
     parser.add_argument("--limit", type=int,
                         help="Limit population to the first N official NSE symbols")
@@ -81,12 +93,18 @@ def main() -> None:
                         help="Maximum missing FY/prior-YTD filings staged per population run")
     parser.add_argument("--delay", type=float, default=0.5,
                         help="Pause between NSE filing downloads")
+    parser.add_argument("--yahoo-delay-seconds", type=float, default=1.0,
+                        help="Serial pause between Yahoo fundamentals endpoints")
+    parser.add_argument("--yahoo-cache-days", type=int, default=30,
+                        help="Reuse successful Yahoo fundamentals snapshots younger than this")
     parser.add_argument("--progress-every", type=int, default=25)
     parser.add_argument("--as-of", help="Preview date; defaults to latest Momentum price date")
     args = parser.parse_args()
     result = run_pipeline(database=args.database, step=args.step, limit=args.limit,
                           history_limit=args.history_limit, delay=args.delay,
-                          progress_every=args.progress_every, as_of=args.as_of)
+                          progress_every=args.progress_every,
+                          yahoo_delay_seconds=args.yahoo_delay_seconds,
+                          yahoo_cache_days=args.yahoo_cache_days, as_of=args.as_of)
     print(json.dumps(result, sort_keys=True))
 
 

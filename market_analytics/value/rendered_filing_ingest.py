@@ -29,6 +29,8 @@ from .filing_store import utc_now
 
 
 from market_analytics import PROJECT_ROOT
+from market_analytics.financial_metrics import calculate_debt_equity
+
 ROOT = PROJECT_ROOT
 DATABASE = ROOT / "nse_stock_prices.sqlite3"
 NSE_BASE = "https://www.nseindia.in"
@@ -694,7 +696,7 @@ def _candidate_metrics(parsed: dict[str, Any], price_row: tuple[Any, Any] | None
     ppe_disposals, ocf = values.get("ppe_disposal_proceeds"), values.get("operating_cash_flow")
     fcf = ocf - capex_raw if ocf is not None and capex_raw is not None else None
     fcf_after_disposals = fcf + ppe_disposals if fcf is not None and ppe_disposals is not None else None
-    debt_equity = debt / equity if debt is not None and equity is not None and equity != 0 else None
+    debt_equity = calculate_debt_equity(debt, equity)
     lease_current, lease_noncurrent = values.get("lease_liabilities_current"), values.get("lease_liabilities_noncurrent")
     if lease_current is not None and lease_noncurrent is not None:
         leases = lease_current + lease_noncurrent
