@@ -1010,7 +1010,7 @@ def analyse_stock(symbol, ticker_map, connection, as_of_date=None):
             "Sector_Index": sector_index or "",
             "Market_Cap_Index": market_cap_index or "",
             "Yahoo_Ticker": ticker,
-            "Date": df.index[-1].date(),
+            "Date": df.index[-1].date().isoformat(),
             "Close": round(latest, 2),
             "SMA_20": round(latest_sma20, 2),
             "SMA_50": round(latest_sma50, 2),
@@ -1053,8 +1053,14 @@ def _checkpoint_json_default(value):
     raise TypeError(f"Cannot checkpoint {type(value).__name__}")
 
 
-def run_scanner(*, _after_resuming_old_run=False):
+def run_scanner():
     results = []
+    today_date = datetime.now(INDIA_TZ).date()
+    if today_date.weekday() >= 5:
+        raise SystemExit(
+            f"Skipping Momentum scan: {today_date} is a weekend, not an NSE trading session."
+        )
+    today = today_date.isoformat()
     price_db = open_price_database()
     try:
         pending_run = price_db.execute("""
@@ -1062,6 +1068,23 @@ def run_scanner(*, _after_resuming_old_run=False):
             FROM momentum_scan_runs WHERE status IN ('IN_PROGRESS','SCANNED')
             ORDER BY scan_id LIMIT 1
         """).fetchone()
+        if pending_run and pending_run[1] != today:
+            # A checkpoint only describes the session it was started for. Resuming
+            # one from an earlier date ranks stale prices under a stale cutoff, so
+            # discard it instead of blocking today's scan forever.
+            stale_id, stale_date, _, _, stale_status = pending_run
+            price_db.execute(
+                "UPDATE momentum_scan_runs SET status='ABANDONED',updated_at=? WHERE scan_id=?",
+                (datetime.now(INDIA_TZ).isoformat(timespec="seconds"), stale_id),
+            )
+            price_db.execute("DELETE FROM momentum_scan_results WHERE scan_id=?", (stale_id,))
+            price_db.commit()
+            print(
+                f"Abandoning checkpointed Momentum scan {stale_id} for {stale_date} "
+                f"({stale_status}): it does not represent today's session {today}.",
+                flush=True,
+            )
+            pending_run = None
         resumed = pending_run is not None
         if pending_run:
             scan_id, scan_date, universe_json, ticker_map_json, run_status = pending_run
@@ -1071,7 +1094,7 @@ def run_scanner(*, _after_resuming_old_run=False):
         else:
             print("\nDownloading", INDEX_NAME, "constituents...", flush=True)
             stocks, ticker_map = get_stocks()
-            scan_date = datetime.now(INDIA_TZ).date().isoformat()
+            scan_date = today
             ticker_map = {str(key): str(value) for key, value in ticker_map.items()}
             cursor = price_db.execute("""
                 INSERT INTO momentum_scan_runs
@@ -1363,14 +1386,6 @@ def run_scanner(*, _after_resuming_old_run=False):
         price_db.commit()
     finally:
         price_db.close()
-
-    today = datetime.now(INDIA_TZ).date().isoformat()
-    if resumed and scan_date < today and not _after_resuming_old_run:
-        print(
-            f"Completed interrupted Momentum scan for {scan_date}; starting today's fresh scan for {today}.",
-            flush=True,
-        )
-        run_scanner(_after_resuming_old_run=True)
 
 
 if __name__ == "__main__":
