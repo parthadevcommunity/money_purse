@@ -12,10 +12,13 @@ This backfill only ever adds rows, never rewrites an AMFI category:
    ``yahoo_fundamentals_history``, optionally fetched live), using the AMFI
    cut-offs implied by that same reference: the 100th largest company is the
    Large Cap floor and the 250th is the Mid Cap floor.
-3. Symbols with neither an AMFI row nor a Yahoo market cap (recent IPOs and SME
+3. Rights entitlements (``-RE`` suffixes) inherit the band of the parent symbol
+   already stored, since they trade the same underlying company.
+4. Symbols with neither an AMFI row nor a Yahoo market cap (recent IPOs and SME
    listings) are recorded as Small Cap, which they sit far below the Mid Cap
    floor of roughly Rs 33,600 Cr. The ``source`` column marks every row as
-   AMFI, Yahoo, or this documented assumption so the estimate stays auditable.
+   AMFI, Yahoo, a parent band, or this documented assumption so the estimate
+   stays auditable.
 
 Blank sector classifications are filled in the same run from cached Yahoo
 sector data, so one pass closes both classification gaps.
@@ -268,6 +271,33 @@ def backfill_market_cap_categories(
                 live_filled.append(symbol)
                 unclassified.remove(symbol)
 
+        linked: list[str] = []
+        parents = {
+            row["symbol"]: (row["company"], row["category"], row["as_of"], row["source"])
+            for row in connection.execute(
+                "SELECT symbol, company, category, as_of, source FROM market_cap_categories"
+            )
+            if row["source"] != ASSUMED_SOURCE
+        }
+        for symbol, company, category, _cap, as_of, source in rows:
+            parents.setdefault(symbol, (company, category, as_of, source))
+        already_assumed = [
+            row[0]
+            for row in connection.execute(
+                "SELECT symbol FROM market_cap_categories WHERE source=?", (ASSUMED_SOURCE,)
+            )
+        ]
+        for symbol in dict.fromkeys([*unclassified, *already_assumed]):
+            base = re.sub(r"-RE\d*$", "", symbol)
+            if base == symbol or base not in parents:
+                continue
+            company, category, parent_as_of, parent_source = parents[base]
+            rows.append((symbol, company, category, None, parent_as_of,
+                         f"{parent_source} (parent symbol {base})"))
+            linked.append(symbol)
+            if symbol in unclassified:
+                unclassified.remove(symbol)
+
         assumed: list[str] = []
         if assume_small_cap:
             for symbol in unclassified:
@@ -286,6 +316,12 @@ def backfill_market_cap_categories(
                 """,
                 rows,
             )
+            connection.executemany(
+                "UPDATE market_cap_categories SET company=?, category=?, as_of=?, source=? "
+                "WHERE symbol=? AND source=?",
+                [(row[1], row[2], row[4], row[5], row[0], ASSUMED_SOURCE)
+                 for row in rows if row[0] in set(linked)],
+            )
             connection.commit()
 
         summary = {
@@ -293,6 +329,7 @@ def backfill_market_cap_categories(
             "matched_by_company_name": len(from_name),
             "matched_by_yahoo_market_cap": len(from_yahoo),
             "matched_by_yahoo_live_scan": len(live_filled),
+            "linked_to_parent_symbol": sorted(linked),
             "assumed_small_cap": sorted(assumed),
             "unresolved": sorted(unclassified),
             "large_floor_rs_cr": round(large_floor, 2),
