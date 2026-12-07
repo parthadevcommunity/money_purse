@@ -124,6 +124,56 @@ def _fetch_live_market_caps(symbols: list[str]) -> dict[str, float]:
     return caps
 
 
+def backfill_sector_classifications(*, dry_run: bool = False) -> dict:
+    """Fill blank ``stock_classifications`` rows from cached Yahoo sector data.
+
+    The scanner caches a classification the first time it sees a symbol, so a
+    failed lookup left the row permanently blank. Only blanks are touched.
+    """
+    from market_analytics.publishing.publish_rank_history import SECTOR_INDEXES
+
+    connection = sqlite3.connect(DATABASE_PATH)
+    try:
+        blanks = [
+            row[0]
+            for row in connection.execute(
+                "SELECT symbol FROM stock_classifications "
+                "WHERE sector IS NULL OR TRIM(COALESCE(sector, '')) = ''"
+            )
+        ]
+        yahoo = _yahoo_info(connection)
+        today = datetime.now(timezone.utc).date().isoformat()
+        updates: list[tuple[str, str, str, str]] = []
+        filled: list[str] = []
+        for symbol in blanks:
+            sector = str((yahoo.get(symbol) or {}).get("info", {}).get("sector") or "").strip()
+            index = SECTOR_INDEXES.get(sector)
+            if not index:
+                continue
+            updates.append((sector, index, today, symbol))
+            filled.append(symbol)
+        if updates and not dry_run:
+            connection.executemany(
+                "UPDATE stock_classifications "
+                "SET sector=?, sector_index=?, updated_at=? WHERE symbol=?",
+                updates,
+            )
+            connection.commit()
+        remaining = connection.execute(
+            "SELECT COUNT(*) FROM stock_classifications "
+            "WHERE sector IS NULL OR TRIM(COALESCE(sector, '')) = ''"
+        ).fetchone()[0]
+        return {
+            "blank_before": len(blanks),
+            "filled_from_yahoo": len(filled),
+            "filled_symbols": sorted(filled),
+            "blank_after": remaining,
+            "dry_run": dry_run,
+        }
+    finally:
+        connection.close()
+
+
 def classify(market_cap_inr: float, large_floor: float, mid_floor: float) -> str:
     """Band a rupee market cap using the AMFI Large/Mid floors (in Rs crore)."""
     crore = market_cap_inr / 1e7
@@ -234,7 +284,12 @@ def main() -> None:
                         help="Scan Yahoo for symbols with no cached market cap.")
     parser.add_argument("--dry-run", action="store_true",
                         help="Report what would be filled without writing.")
+    parser.add_argument("--sectors", action="store_true",
+                        help="Fill blank sector classifications instead of market caps.")
     args = parser.parse_args()
+    if args.sectors:
+        print(json.dumps(backfill_sector_classifications(dry_run=args.dry_run), indent=2))
+        return
     print(json.dumps(
         backfill_market_cap_categories(fetch_missing=args.fetch_missing, dry_run=args.dry_run),
         indent=2,

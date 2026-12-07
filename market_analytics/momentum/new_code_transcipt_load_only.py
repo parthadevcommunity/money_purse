@@ -633,7 +633,9 @@ def get_stock_classification(connection, symbol, ticker):
     cached = connection.execute(
         "SELECT sector,sector_index FROM stock_classifications WHERE symbol=?", (symbol,)
     ).fetchone()
-    if cached:
+    # A cached row with no sector came from a failed lookup; retry it instead of
+    # keeping the symbol unclassified forever.
+    if cached and str(cached[0] or "").strip():
         sector, cached_index = cached
         sector_index = SECTOR_INDEX_TICKERS.get(sector)
         if (
