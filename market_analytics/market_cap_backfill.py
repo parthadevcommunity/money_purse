@@ -1,0 +1,244 @@
+"""Fill symbols the AMFI market-cap snapshot leaves without a category.
+
+The bundled AMFI reference (``data/reference/amfi_market_cap_2026-06.csv``)
+lists 5,427 companies but only 2,290 with an NSE symbol; the rest carry ``-``.
+Any symbol outside that list is published as ``Unclassified`` on the Value,
+Growth and Momentum pages.
+
+This backfill only ever adds rows, never rewrites an AMFI category:
+
+1. AMFI rows stored under ``-`` are matched back to a symbol by company name.
+2. Remaining symbols are banded from Yahoo's ``marketCap`` (cached in
+   ``yahoo_fundamentals_history``, optionally fetched live), using the AMFI
+   cut-offs implied by that same reference: the 100th largest company is the
+   Large Cap floor and the 250th is the Mid Cap floor.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sqlite3
+from datetime import datetime, timezone
+
+import pandas as pd
+
+from market_analytics import PROJECT_ROOT
+
+DATABASE_PATH = PROJECT_ROOT / "nse_stock_prices.sqlite3"
+MARKET_CAP_CSV = PROJECT_ROOT / "data" / "reference" / "amfi_market_cap_2026-06.csv"
+AMFI_AS_OF = "2026-06-30"
+
+COMPANY_NOISE = re.compile(
+    r"\b(ltd|limited|the|co|company|corporation|corp|pvt|private|india|indian|"
+    r"industries|industry|enterprises|enterprise)\b"
+)
+
+
+def normalize_company(name: str) -> str:
+    text = re.sub(r"[^a-z0-9 ]", " ", str(name).lower())
+    return re.sub(r"\s+", " ", COMPANY_NOISE.sub(" ", text)).strip()
+
+
+def _amfi_reference() -> tuple[dict[str, dict], dict[str, dict], float, float]:
+    """Return rows keyed by symbol, rows keyed by normalized company name, and the
+    Large Cap / Mid Cap market-cap floors in Rs crore."""
+    frame = pd.read_csv(MARKET_CAP_CSV).fillna("")
+    frame["NSE Symbol"] = frame["NSE Symbol"].astype(str).str.strip().str.upper()
+    frame["Category"] = frame["Category"].astype(str).str.strip()
+    frame = frame[(frame["Category"] != "") & (frame["NSE Symbol"] != "-")]
+    ranked = pd.read_csv(MARKET_CAP_CSV).fillna("").sort_values(
+        "Average Market Cap (Rs Cr)", ascending=False
+    ).reset_index(drop=True)
+    large_floor = float(ranked.loc[99, "Average Market Cap (Rs Cr)"])
+    mid_floor = float(ranked.loc[249, "Average Market Cap (Rs Cr)"])
+
+    by_symbol = {
+        row["NSE Symbol"]: {
+            "company": str(row["Company"]).strip(),
+            "category": row["Category"],
+            "average_market_cap": float(row["Average Market Cap (Rs Cr)"]),
+        }
+        for _, row in frame.iterrows()
+    }
+
+    unsymbolled = pd.read_csv(MARKET_CAP_CSV).fillna("")
+    unsymbolled = unsymbolled[unsymbolled["NSE Symbol"].astype(str).str.strip() == "-"]
+    by_name: dict[str, dict] = {}
+    for _, row in unsymbolled.iterrows():
+        key = normalize_company(row["Company"])
+        if key:
+            by_name.setdefault(key, {
+                "company": str(row["Company"]).strip(),
+                "category": str(row["Category"]).strip(),
+                "average_market_cap": float(row["Average Market Cap (Rs Cr)"]),
+            })
+    return by_symbol, by_name, large_floor, mid_floor
+
+
+def _company_names(connection) -> dict[str, str]:
+    names = {
+        symbol: company
+        for symbol, company in connection.execute(
+            "SELECT symbol, company FROM value_stock_universe WHERE company IS NOT NULL"
+        )
+    }
+    for symbol, company in connection.execute(
+        "SELECT symbol, company FROM market_cap_categories WHERE company IS NOT NULL"
+    ):
+        names.setdefault(symbol, company)
+    return names
+
+
+def _yahoo_info(connection) -> dict[str, dict]:
+    latest = connection.execute(
+        """
+        SELECT symbol, raw_payload_json, fetched_at
+        FROM yahoo_fundamentals_history h
+        WHERE fetched_at = (SELECT MAX(fetched_at) FROM yahoo_fundamentals_history
+                            WHERE symbol = h.symbol)
+        """
+    )
+    info: dict[str, dict] = {}
+    for symbol, payload, fetched_at in latest:
+        try:
+            info[symbol] = {"info": json.loads(payload).get("info") or {}, "fetched_at": fetched_at}
+        except (TypeError, ValueError):
+            continue
+    return info
+
+
+def _fetch_live_market_caps(symbols: list[str]) -> dict[str, float]:
+    import yfinance as yf
+
+    caps: dict[str, float] = {}
+    for symbol in symbols:
+        try:
+            market_cap = yf.Ticker(f"{symbol}.NS").info.get("marketCap")
+        except Exception as error:  # noqa: BLE001 - keep the remaining symbols moving
+            print(f"  {symbol}: {type(error).__name__}: {error}")
+            continue
+        if isinstance(market_cap, (int, float)) and market_cap > 0:
+            caps[symbol] = float(market_cap)
+    return caps
+
+
+def classify(market_cap_inr: float, large_floor: float, mid_floor: float) -> str:
+    """Band a rupee market cap using the AMFI Large/Mid floors (in Rs crore)."""
+    crore = market_cap_inr / 1e7
+    if crore >= large_floor:
+        return "Large Cap"
+    if crore >= mid_floor:
+        return "Mid Cap"
+    return "Small Cap"
+
+
+def backfill_market_cap_categories(*, fetch_missing: bool = False, dry_run: bool = False) -> dict:
+    by_symbol, by_name, large_floor, mid_floor = _amfi_reference()
+    connection = sqlite3.connect(DATABASE_PATH)
+    connection.row_factory = sqlite3.Row
+    try:
+        known = {row[0] for row in connection.execute("SELECT symbol FROM market_cap_categories")}
+        universe = [
+            row[0]
+            for row in connection.execute(
+                "SELECT DISTINCT symbol FROM stock_classifications ORDER BY symbol"
+            )
+        ]
+        missing = [symbol for symbol in universe if symbol not in known]
+        names = _company_names(connection)
+        yahoo = _yahoo_info(connection)
+
+        rows: list[tuple] = []
+        from_name: list[str] = []
+        for symbol in missing:
+            match = by_name.get(normalize_company(names.get(symbol, "")))
+            if match is None:
+                long_name = yahoo.get(symbol, {}).get("info", {}).get("longName")
+                match = by_name.get(normalize_company(long_name or ""))
+            if match is None:
+                continue
+            rows.append((symbol, match["company"], match["category"],
+                         match["average_market_cap"], AMFI_AS_OF))
+            from_name.append(symbol)
+
+        still_missing = [symbol for symbol in missing if symbol not in set(from_name)]
+        from_yahoo: list[str] = []
+        unclassified: list[str] = []
+        for symbol in still_missing:
+            cached = yahoo.get(symbol) or {}
+            market_cap = cached.get("info", {}).get("marketCap")
+            if not isinstance(market_cap, (int, float)) or market_cap <= 0:
+                unclassified.append(symbol)
+                continue
+            as_of = str(cached.get("fetched_at", ""))[:10] or datetime.now(timezone.utc).date().isoformat()
+            rows.append((symbol, names.get(symbol) or cached.get("info", {}).get("longName") or symbol,
+                         classify(float(market_cap), large_floor, mid_floor),
+                         float(market_cap) / 1e7, as_of))
+            from_yahoo.append(symbol)
+
+        live_filled: list[str] = []
+        if fetch_missing and unclassified:
+            live = _fetch_live_market_caps(unclassified)
+            today = datetime.now(timezone.utc).date().isoformat()
+            for symbol in list(unclassified):
+                if symbol not in live:
+                    continue
+                rows.append((symbol, names.get(symbol) or symbol,
+                             classify(live[symbol], large_floor, mid_floor),
+                             live[symbol] / 1e7, today))
+                live_filled.append(symbol)
+                unclassified.remove(symbol)
+
+        if rows and not dry_run:
+            connection.executemany(
+                """
+                INSERT INTO market_cap_categories
+                    (symbol, company, category, average_market_cap, as_of)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(symbol) DO NOTHING
+                """,
+                rows,
+            )
+            connection.commit()
+
+        summary = {
+            "missing_before": len(missing),
+            "matched_by_company_name": len(from_name),
+            "matched_by_yahoo_market_cap": len(from_yahoo),
+            "matched_by_yahoo_live_scan": len(live_filled),
+            "unresolved": sorted(unclassified),
+            "large_floor_rs_cr": round(large_floor, 2),
+            "mid_floor_rs_cr": round(mid_floor, 2),
+            "dry_run": dry_run,
+        }
+        remaining = connection.execute(
+            """
+            SELECT COUNT(*) FROM value_provisional_rank_preview p
+            LEFT JOIN market_cap_categories m ON m.symbol = p.symbol
+            WHERE p.snapshot_date = (SELECT MAX(snapshot_date) FROM value_provisional_rank_preview)
+              AND m.category IS NULL
+            """
+        ).fetchone()[0]
+        summary["unclassified_in_latest_value_snapshot"] = remaining
+        return summary
+    finally:
+        connection.close()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--fetch-missing", action="store_true",
+                        help="Scan Yahoo for symbols with no cached market cap.")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="Report what would be filled without writing.")
+    args = parser.parse_args()
+    print(json.dumps(
+        backfill_market_cap_categories(fetch_missing=args.fetch_missing, dry_run=args.dry_run),
+        indent=2,
+    ))
+
+
+if __name__ == "__main__":
+    main()

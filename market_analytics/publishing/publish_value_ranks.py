@@ -16,7 +16,6 @@ from market_analytics import PROJECT_ROOT
 ROOT = PROJECT_ROOT
 DATABASE = ROOT / "nse_stock_prices.sqlite3"
 PUBLIC_DIR = ROOT / "docs" / "value-ranks"
-MOMENTUM_DIR = ROOT / "docs" / "ranks"
 
 
 def export_value_ranks(*, snapshot_dates: list[str] | None = None,
@@ -51,15 +50,16 @@ def export_value_ranks(*, snapshot_dates: list[str] | None = None,
         symbol_filter = {item.strip().upper() for item in symbols} if symbols else None
         selected_snapshots = select_snapshots(snapshots, snapshot_dates)
         for snapshot_date in selected_snapshots:
-            momentum_file = MOMENTUM_DIR / f"{snapshot_date}.json"
-            market_caps: dict[str, str] = {}
+            # Read the shared classification table rather than the Momentum
+            # snapshot: symbols without a Momentum rank (short history, illiquid)
+            # still have a market-cap band there.
+            market_caps = {symbol: category for symbol, category in db.execute(
+                "SELECT symbol,category FROM market_cap_categories "
+                "WHERE category IS NOT NULL"
+            )}
             company_names = {symbol: company for symbol, company in db.execute(
                 "SELECT symbol,company FROM value_stock_universe WHERE company IS NOT NULL"
             )}
-            if momentum_file.is_file():
-                momentum_rows = json.loads(momentum_file.read_text(encoding="utf-8")).get("rows", [])
-                market_caps = {str(row.get("Stock", "")): str(row.get("Market_Cap", "Unclassified"))
-                               for row in momentum_rows}
             if publication_status == "production":
                 rows = db.execute(
                     "SELECT value_rank,symbol,sector,value_score,data_coverage,score_status,metrics_json "
