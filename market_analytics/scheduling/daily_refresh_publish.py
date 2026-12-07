@@ -139,11 +139,15 @@ def main() -> int:
         from market_analytics.market_cap_backfill import backfill_market_cap_categories
 
         backfill = backfill_market_cap_categories()
+        sectors = backfill["sectors"]
         print(
             "Market-cap backfill: "
             f"{backfill['matched_by_company_name']} by company name, "
             f"{backfill['matched_by_yahoo_market_cap']} from Yahoo market cap, "
-            f"{len(backfill['unresolved'])} still unresolved.",
+            f"{len(backfill['assumed_small_cap'])} assumed Small Cap, "
+            f"{len(backfill['unresolved'])} unbanded; "
+            f"{sectors['filled_from_yahoo']} sectors filled, "
+            f"{sectors['blank_after']} symbols still without a sector.",
             flush=True,
         )
     except Exception as error:  # noqa: BLE001 - a classification gap must not stop the refresh

@@ -12,6 +12,13 @@ This backfill only ever adds rows, never rewrites an AMFI category:
    ``yahoo_fundamentals_history``, optionally fetched live), using the AMFI
    cut-offs implied by that same reference: the 100th largest company is the
    Large Cap floor and the 250th is the Mid Cap floor.
+3. Symbols with neither an AMFI row nor a Yahoo market cap (recent IPOs and SME
+   listings) are recorded as Small Cap, which they sit far below the Mid Cap
+   floor of roughly Rs 33,600 Cr. The ``source`` column marks every row as
+   AMFI, Yahoo, or this documented assumption so the estimate stays auditable.
+
+Blank sector classifications are filled in the same run from cached Yahoo
+sector data, so one pass closes both classification gaps.
 """
 
 from __future__ import annotations
@@ -29,6 +36,8 @@ from market_analytics import PROJECT_ROOT
 DATABASE_PATH = PROJECT_ROOT / "nse_stock_prices.sqlite3"
 MARKET_CAP_CSV = PROJECT_ROOT / "data" / "reference" / "amfi_market_cap_2026-06.csv"
 AMFI_AS_OF = "2026-06-30"
+AMFI_SOURCE = "AMFI 2026-06-30"
+ASSUMED_SOURCE = "Assumed Small Cap (no AMFI row or Yahoo market cap)"
 
 COMPANY_NOISE = re.compile(
     r"\b(ltd|limited|the|co|company|corporation|corp|pvt|private|india|indian|"
@@ -109,6 +118,21 @@ def _yahoo_info(connection) -> dict[str, dict]:
     return info
 
 
+def _ensure_source_column(connection) -> None:
+    """Add the provenance column the backfill writes, backfilling existing rows."""
+    columns = {row[1] for row in connection.execute("PRAGMA table_info(market_cap_categories)")}
+    if "source" in columns:
+        return
+    connection.execute("ALTER TABLE market_cap_categories ADD COLUMN source TEXT")
+    connection.execute(
+        "UPDATE market_cap_categories SET source = CASE "
+        "WHEN as_of = ? THEN ? ELSE 'Yahoo marketCap ' || as_of END "
+        "WHERE source IS NULL",
+        (AMFI_AS_OF, AMFI_SOURCE),
+    )
+    connection.commit()
+
+
 def _fetch_live_market_caps(symbols: list[str]) -> dict[str, float]:
     import yfinance as yf
 
@@ -184,11 +208,15 @@ def classify(market_cap_inr: float, large_floor: float, mid_floor: float) -> str
     return "Small Cap"
 
 
-def backfill_market_cap_categories(*, fetch_missing: bool = False, dry_run: bool = False) -> dict:
+def backfill_market_cap_categories(
+    *, fetch_missing: bool = False, dry_run: bool = False, assume_small_cap: bool = True
+) -> dict:
     by_symbol, by_name, large_floor, mid_floor = _amfi_reference()
+    today = datetime.now(timezone.utc).date().isoformat()
     connection = sqlite3.connect(DATABASE_PATH)
     connection.row_factory = sqlite3.Row
     try:
+        _ensure_source_column(connection)
         known = {row[0] for row in connection.execute("SELECT symbol FROM market_cap_categories")}
         universe = [
             row[0]
@@ -210,7 +238,7 @@ def backfill_market_cap_categories(*, fetch_missing: bool = False, dry_run: bool
             if match is None:
                 continue
             rows.append((symbol, match["company"], match["category"],
-                         match["average_market_cap"], AMFI_AS_OF))
+                         match["average_market_cap"], AMFI_AS_OF, AMFI_SOURCE))
             from_name.append(symbol)
 
         still_missing = [symbol for symbol in missing if symbol not in set(from_name)]
@@ -222,31 +250,38 @@ def backfill_market_cap_categories(*, fetch_missing: bool = False, dry_run: bool
             if not isinstance(market_cap, (int, float)) or market_cap <= 0:
                 unclassified.append(symbol)
                 continue
-            as_of = str(cached.get("fetched_at", ""))[:10] or datetime.now(timezone.utc).date().isoformat()
+            as_of = str(cached.get("fetched_at", ""))[:10] or today
             rows.append((symbol, names.get(symbol) or cached.get("info", {}).get("longName") or symbol,
                          classify(float(market_cap), large_floor, mid_floor),
-                         float(market_cap) / 1e7, as_of))
+                         float(market_cap) / 1e7, as_of, f"Yahoo marketCap {as_of}"))
             from_yahoo.append(symbol)
 
         live_filled: list[str] = []
         if fetch_missing and unclassified:
             live = _fetch_live_market_caps(unclassified)
-            today = datetime.now(timezone.utc).date().isoformat()
             for symbol in list(unclassified):
                 if symbol not in live:
                     continue
                 rows.append((symbol, names.get(symbol) or symbol,
                              classify(live[symbol], large_floor, mid_floor),
-                             live[symbol] / 1e7, today))
+                             live[symbol] / 1e7, today, f"Yahoo marketCap {today}"))
                 live_filled.append(symbol)
                 unclassified.remove(symbol)
+
+        assumed: list[str] = []
+        if assume_small_cap:
+            for symbol in unclassified:
+                rows.append((symbol, names.get(symbol) or symbol, "Small Cap", None, today,
+                             ASSUMED_SOURCE))
+                assumed.append(symbol)
+            unclassified = []
 
         if rows and not dry_run:
             connection.executemany(
                 """
                 INSERT INTO market_cap_categories
-                    (symbol, company, category, average_market_cap, as_of)
-                VALUES (?, ?, ?, ?, ?)
+                    (symbol, company, category, average_market_cap, as_of, source)
+                VALUES (?, ?, ?, ?, ?, ?)
                 ON CONFLICT(symbol) DO NOTHING
                 """,
                 rows,
@@ -258,6 +293,7 @@ def backfill_market_cap_categories(*, fetch_missing: bool = False, dry_run: bool
             "matched_by_company_name": len(from_name),
             "matched_by_yahoo_market_cap": len(from_yahoo),
             "matched_by_yahoo_live_scan": len(live_filled),
+            "assumed_small_cap": sorted(assumed),
             "unresolved": sorted(unclassified),
             "large_floor_rs_cr": round(large_floor, 2),
             "mid_floor_rs_cr": round(mid_floor, 2),
@@ -273,9 +309,10 @@ def backfill_market_cap_categories(*, fetch_missing: bool = False, dry_run: bool
             """
         ).fetchone()[0]
         summary["unclassified_in_latest_value_snapshot"] = remaining
-        return summary
     finally:
         connection.close()
+    summary["sectors"] = backfill_sector_classifications(dry_run=dry_run)
+    return summary
 
 
 def main() -> None:
@@ -285,13 +322,19 @@ def main() -> None:
     parser.add_argument("--dry-run", action="store_true",
                         help="Report what would be filled without writing.")
     parser.add_argument("--sectors", action="store_true",
-                        help="Fill blank sector classifications instead of market caps.")
+                        help="Run only the blank-sector fill.")
+    parser.add_argument("--no-assume-small", action="store_true",
+                        help="Leave symbols without an AMFI row or Yahoo market cap unbanded.")
     args = parser.parse_args()
     if args.sectors:
         print(json.dumps(backfill_sector_classifications(dry_run=args.dry_run), indent=2))
         return
     print(json.dumps(
-        backfill_market_cap_categories(fetch_missing=args.fetch_missing, dry_run=args.dry_run),
+        backfill_market_cap_categories(
+            fetch_missing=args.fetch_missing,
+            dry_run=args.dry_run,
+            assume_small_cap=not args.no_assume_small,
+        ),
         indent=2,
     ))
 
