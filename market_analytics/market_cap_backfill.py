@@ -218,6 +218,7 @@ def backfill_market_cap_categories(*, fetch_missing: bool = False, dry_run: bool
             SELECT COUNT(*) FROM value_provisional_rank_preview p
             LEFT JOIN market_cap_categories m ON m.symbol = p.symbol
             WHERE p.snapshot_date = (SELECT MAX(snapshot_date) FROM value_provisional_rank_preview)
+              AND p.value_rank IS NOT NULL
               AND m.category IS NULL
             """
         ).fetchone()[0]

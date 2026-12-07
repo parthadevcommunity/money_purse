@@ -131,6 +131,24 @@ def main() -> int:
     except (subprocess.CalledProcessError, OSError) as error:
         print(f"Momentum scanner failed ({error}); continuing with the Value refresh.", flush=True)
 
+    # The scanner seeds market-cap bands from the dated AMFI reference, which
+    # leaves newly listed and unsymbolled companies unclassified. Fill those in
+    # before the publishers read the table so the pages do not show
+    # "Unclassified" for symbols that do have a market cap.
+    try:
+        from market_analytics.market_cap_backfill import backfill_market_cap_categories
+
+        backfill = backfill_market_cap_categories()
+        print(
+            "Market-cap backfill: "
+            f"{backfill['matched_by_company_name']} by company name, "
+            f"{backfill['matched_by_yahoo_market_cap']} from Yahoo market cap, "
+            f"{len(backfill['unresolved'])} still unresolved.",
+            flush=True,
+        )
+    except Exception as error:  # noqa: BLE001 - a classification gap must not stop the refresh
+        print(f"Market-cap backfill skipped ({type(error).__name__}: {error}).", flush=True)
+
     with sqlite3.connect(ROOT / "nse_stock_prices.sqlite3") as connection:
         snapshot = connection.execute(
             "SELECT MAX(snapshot_date) FROM momentum_rank_history WHERE model='V2'"
