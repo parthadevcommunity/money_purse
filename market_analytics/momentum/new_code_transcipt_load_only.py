@@ -58,6 +58,14 @@ MANUAL_SECTOR_CLASSIFICATIONS = {
     "WILLAMAGOR": "Financial Services",
     "ZAGGLE": "Technology",
     "ZODIAC": "Utilities",
+    # Symbols whose Yahoo sector is permanently empty; classified from exchange
+    # filings / market data (see market_cap_backfill.backfill_sector_classifications).
+    "AARNAV": "Consumer Cyclical",
+    "DISAQ": "Industrials",
+    "ELCIDIN": "Financial Services",
+    "RAJCC": "Consumer Defensive",
+    "SINGERIND": "Consumer Cyclical",
+    "TCC": "Consumer Cyclical",
 }
 INDEX_TICKERS = sorted(set(CAP_INDEX_TICKERS.values()) | set(SECTOR_INDEX_TICKERS.values()))
 

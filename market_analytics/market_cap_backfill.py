@@ -177,9 +177,14 @@ def backfill_sector_classifications(*, dry_run: bool = False) -> dict:
                 "WHERE sector IS NOT NULL AND TRIM(COALESCE(sector, '')) <> ''"
             )
         }
+        try:
+            from market_analytics.momentum.new_code_transcipt_load_only import MANUAL_SECTOR_CLASSIFICATIONS
+        except Exception:  # noqa: BLE001 - keep the backfill running without the manual map
+            MANUAL_SECTOR_CLASSIFICATIONS = {}
         updates: list[tuple[str, str, str, str]] = []
         filled: list[str] = []
         linked: list[str] = []
+        manual: list[str] = []
         for symbol in blanks:
             sector = str((yahoo.get(symbol) or {}).get("info", {}).get("sector") or "").strip()
             index = SECTOR_INDEXES.get(sector)
@@ -187,6 +192,14 @@ def backfill_sector_classifications(*, dry_run: bool = False) -> dict:
                 updates.append((sector, index, today, symbol))
                 filled.append(symbol)
                 continue
+            manual_sector = MANUAL_SECTOR_CLASSIFICATIONS.get(symbol)
+            if manual_sector:
+                manual_index = SECTOR_INDEXES.get(manual_sector)
+                if manual_index:
+                    updates.append((manual_sector, manual_index, today, symbol))
+                    filled.append(symbol)
+                    manual.append(symbol)
+                    continue
             base = re.sub(r"-RE\d*$", "", symbol)
             if base != symbol and base in parents:
                 parent_sector, parent_index = parents[base]
@@ -207,7 +220,8 @@ def backfill_sector_classifications(*, dry_run: bool = False) -> dict:
         ).fetchone()[0]
         return {
             "blank_before": len(blanks),
-            "filled_from_yahoo": len(filled) - len(linked),
+            "filled_from_yahoo": len(filled) - len(linked) - len(manual),
+            "filled_from_manual": sorted(manual),
             "filled_from_parent": sorted(linked),
             "filled_symbols": sorted(filled),
             "blank_after": remaining,

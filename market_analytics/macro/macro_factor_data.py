@@ -58,6 +58,10 @@ GDP_RELEASES = {
         "publication_date": "2026-08-31",
         "source_url": "https://pib.gov.in/PressReleasePage.aspx?PRID=2304949&lang=1&reg=3",
     },
+    ("2026-27", "Q2"): {
+        "publication_date": "2026-11-30",
+        "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2343758&lang=1&reg=3",
+    },
 }
 DEFAULT_MAX_AGE_DAYS = {"gdp": 150, "pmi": 60, "inflation": 150, "bond_yield": 10}
 DEFAULT_THRESHOLDS = {
@@ -210,10 +214,20 @@ def parse_rbi_iesh_page(content: bytes, source_url: str = RBI_IESH_URL) -> dict:
     if not release:
         raise ValueError("Could not read the RBI release date.")
     publication_date = parse_rbi_publication_date(release.group(1)).isoformat()
-    tables = [table for table in soup.find_all("table")
+    candidates = [table for table in soup.find_all("table")
               if "table 3:" in table.get_text(" ", strip=True).lower()
               and "household inflation expectations" in table.get_text(" ", strip=True).lower()
               and "one year ahead" in table.get_text(" ", strip=True).lower()]
+    # The RBI release wraps the whole page in outer tables, so require the
+    # actual Table 3 to be the table whose text starts with its caption.
+    tables = [table for table in candidates
+              if table.get_text(" ", strip=True).lower().startswith("table 3:")]
+    if not tables:
+        # Fall back to the most specific (shortest) candidate if the caption
+        # is not the first text node in a particular fixture.
+        if candidates:
+            shortest = min(candidates, key=lambda table: len(table.get_text(" ", strip=True)))
+            tables = [shortest]
     if len(tables) != 1:
         if not tables:
             raise ValueError("Expected RBI Table 3 was not found.")
@@ -238,7 +252,8 @@ def parse_rbi_iesh_page(content: bytes, source_url: str = RBI_IESH_URL) -> dict:
     target_columns = []
     for column in range(header_width):
         labels = [str(grid[row][column] or "").strip().lower()
-                  for row in range(first_data_row) if column < len(grid[row])]
+                  for row in range(first_data_row) if column < len(grid[row])
+                  and len({str(cell or "").strip().lower() for cell in grid[row] if cell is not None}) > 1]
         combined = " ".join(labels)
         has_target_horizon = "one year ahead" in combined and "expectation" in combined
         has_median = any(label == "median" for label in labels)
@@ -302,8 +317,36 @@ def latest_fbil_archive_sessions(
 
 
 def fetch_fbil_archive_sessions() -> list[date]:
-    archive = get(FBIL_ARCHIVE_API, params={"authenticated": "false"}).json()
-    return latest_fbil_archive_sessions(archive)
+    # FBIL's archive endpoint only exposes the most recent couple of workbooks,
+    # but older published workbooks remain downloadable by date. Prefer the
+    # official archive when it is complete; otherwise build the required session
+    # list from recent business days whose workbooks are actually available.
+    try:
+        archive = get(FBIL_ARCHIVE_API, params={"authenticated": "false"}).json()
+        return latest_fbil_archive_sessions(archive)
+    except (ValueError, requests.RequestException, KeyError, TypeError):
+        pass
+    required_count = 2 * YIELD_WINDOW_SIZE
+    sessions: list[date] = []
+    cursor = date.today()
+    attempts = 0
+    while len(sessions) < required_count and attempts < 90:
+        if cursor.weekday() < 5:
+            try:
+                get(FBIL_WORKBOOK_API, params={"date": cursor.isoformat()})
+            except requests.RequestException:
+                pass
+            else:
+                sessions.append(cursor)
+        cursor -= timedelta(days=1)
+        attempts += 1
+    if len(sessions) < required_count:
+        raise ValueError(
+            f"FBIL archive lists only {len(sessions)} sessions in the lookback; "
+            f"{required_count} are required."
+        )
+    sessions.sort(reverse=True)
+    return sessions[:required_count]
 
 
 def fetch_fbil_yields(expected_sessions: list[date] | None = None) -> list[dict]:

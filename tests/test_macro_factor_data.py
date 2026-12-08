@@ -391,7 +391,7 @@ class MacroClassificationTests(unittest.TestCase):
     def test_gdp_missing_publication_mapping_fails_safely(self):
         payload = {"data": [{
             "indicator": "GDP Growth Rate", "frequency": "Quarterly", "unit": "%",
-            "constant_price": "6.5", "year": "2026-27", "quarter": "Q2",
+            "constant_price": "6.5", "year": "2026-27", "quarter": "Q3",
         }]}
         response = Mock()
         response.json.return_value = payload
@@ -406,13 +406,14 @@ class MacroClassificationTests(unittest.TestCase):
             ("2025-26", "Q3"): "2026-02-27",
             ("2025-26", "Q4"): "2026-06-05",
             ("2026-27", "Q1"): "2026-08-31",
+            ("2026-27", "Q2"): "2026-11-30",
         }
         for quarter, publication_date in expected.items():
             with self.subTest(quarter=quarter):
                 release = macro.GDP_RELEASES[quarter]
                 self.assertEqual(release["publication_date"], publication_date)
                 self.assertIn("pib.gov.in/PressReleasePage.aspx?PRID=", release["source_url"])
-        self.assertNotIn(("2026-27", "Q2"), macro.GDP_RELEASES)
+        self.assertIn(("2026-27", "Q2"), macro.GDP_RELEASES)
 
     def test_schema_migration_preserves_existing_macro_history(self):
         db = sqlite3.connect(":memory:")
