@@ -29,6 +29,7 @@
     <div class="rank-history-current" data-history-current></div>
   </section>
   <div class="toolbar">
+    <label for="date">Rank date</label><select id="date"></select>
     <input id="search" type="search" placeholder="Search company, stock, or sector…" aria-label="Search company, stock, or sector">
     <select id="sector"><option value="">All sectors</option></select>
     <select id="cap"><option value="">All market caps</option><option>Large Cap</option><option>Mid Cap</option><option>Small Cap</option><option>Unclassified</option></select>
@@ -46,28 +47,42 @@ let allRows=[],sortKey='Growth_Momentum_Rank',sortDir=1;
 const columns=['Growth_Momentum_Rank','Stock','Company','Sector','Market_Cap','Growth_Rank','Momentum_Rank'];
 function compare(a,b,key){const x=String(a[key]??''),y=String(b[key]??''),nx=Number(x),ny=Number(y);if(x!==''&&y!==''&&Number.isFinite(nx)&&Number.isFinite(ny))return nx-ny;return x.localeCompare(y,undefined,{numeric:true,sensitivity:'base'})}
 function render(){const q=$('#search').value.trim().toLowerCase(),sector=$('#sector').value,cap=$('#cap').value;const rows=allRows.filter(r=>(!q||[r.Stock,r.Company,r.Sector].some(v=>String(v||'').toLowerCase().includes(q)))&&(!sector||r.Sector===sector)&&(!cap||r.Market_Cap===cap));rows.sort((a,b)=>sortDir*compare(a,b,sortKey)||a.Stock.localeCompare(b.Stock));$('#count').textContent=`${rows.length.toLocaleString()} of ${allRows.length.toLocaleString()} stocks`;const head=`<thead><tr>${columns.map(c=>`<th><button data-key="${esc(c)}">${esc(c.replaceAll('_',' '))} ${sortKey===c?(sortDir===1?'↑':'↓'):''}</button></th>`).join('')}</tr></thead>`;const body=rows.map(r=>`<tr>${columns.map(c=>`<td>${esc(r[c]??'—')}</td>`).join('')}</tr>`).join('');$('#table').innerHTML=`<table>${head}<tbody>${body}</tbody></table>`;document.querySelectorAll('th button').forEach(b=>b.onclick=()=>{if(sortKey===b.dataset.key)sortDir*=-1;else{sortKey=b.dataset.key;sortDir=1}render()})}
-async function latest(indexPath,folder){const index=await fetch(indexPath,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(`Could not load ${folder} snapshot index`);return r.json()});const date=(index.snapshot_dates||[])[0];if(!date)throw Error(`No ${folder} snapshots are published`);const data=await fetch(`${folder}/${encodeURIComponent(date)}.json`,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(`Could not load ${folder} snapshot ${date}`);return r.json()});return{date,data,index}}
-async function init(){
-let growth,momentum;
+let growthIndex=null,momentumIndex=null;
+async function fetchJson(path){const r=await fetch(path,{cache:'no-store'});if(!r.ok)throw Error(`Could not load ${path}`);return r.json()}
+async function loadDate(){
+const date=$('#date').value;if(!date)return;
 try{
-[growth,momentum]=await Promise.all([latest('growth-ranks/index.json','growth-ranks'),latest('ranks-index.json','ranks')]);
+const [growth,momentum]=await Promise.all([fetchJson(`growth-ranks/${encodeURIComponent(date)}.json`),fetchJson(`ranks/${encodeURIComponent(date)}.json`)]);
 const bySymbol=[new Map(),new Map()];
-for(const [map,rows,key] of [[bySymbol[0],growth.data.rows||[],'rank'],[bySymbol[1],momentum.data.rows||[],'Rank']])for(const row of rows){const symbol=String(row.symbol??row.Stock??'').trim().toUpperCase();const rank=Number(row[key]);if(symbol&&Number.isFinite(rank))map.set(symbol,row)}
+for(const [map,rows,key] of [[bySymbol[0],growth.rows||[],'rank'],[bySymbol[1],momentum.rows||[],'Rank']])for(const row of rows){const symbol=String(row.symbol??row.Stock??'').trim().toUpperCase();const rank=Number(row[key]);if(symbol&&Number.isFinite(rank))map.set(symbol,row)}
 const symbols=[...bySymbol[0].keys()].filter(s=>bySymbol[1].has(s));
 allRows=symbols.map(symbol=>{const g=bySymbol[0].get(symbol),m=bySymbol[1].get(symbol);const gr=Number(g.rank),mr=Number(m.Rank);return{Stock:symbol,Company:g.company_name||m.Company_Name||symbol,Sector:g.sector||m.Sector||'Unclassified',Market_Cap:g.market_cap||m.Market_Cap||'Unclassified',Growth_Rank:gr,Momentum_Rank:mr,Growth_Momentum_Score:.75*gr+.25*mr}});
 allRows.sort((a,b)=>a.Growth_Momentum_Score-b.Growth_Momentum_Score||a.Stock.localeCompare(b.Stock));
 allRows.forEach((r,i)=>r.Growth_Momentum_Rank=i+1);
 const sectors=[...new Set(allRows.map(r=>r.Sector).filter(Boolean))].sort();
 $('#sector').innerHTML='<option value="">All sectors</option>'+sectors.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
-$('#dates').textContent=`Growth: ${growth.date} · Momentum: ${momentum.date}`;
-$('#info').textContent=`${allRows.length.toLocaleString()} stocks ranked across the latest Growth and Momentum snapshots`;
+$('#dates').textContent=`Growth: ${date} · Momentum: ${date}`;
+$('#info').textContent=`${allRows.length.toLocaleString()} stocks ranked on ${date}`;
 render();
+}catch(e){$('#info').textContent='Growth + Momentum ranks unavailable';$('#table').innerHTML=`<div class="error">${esc(e.message)}</div>`}
+}
+async function init(){
+try{
+const [g,m]=await Promise.all([fetchJson('growth-ranks/index.json'),fetchJson('ranks-index.json')]);
+growthIndex=g;momentumIndex=m;
+const mSet=new Set(m.snapshot_dates||[]);
+const common=(g.snapshot_dates||[]).filter(d=>mSet.has(d)).sort().reverse();
+if(!common.length)throw Error('No dates where both Growth and Momentum snapshots exist');
+$('#date').innerHTML=common.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');
+$('#date').value=common[0];
+await loadDate();
 }catch(e){$('#info').textContent='Growth + Momentum ranks unavailable';$('#table').innerHTML=`<div class="error">${esc(e.message)}</div>`;return}
 try{
-const history=await window.RankHistoryGraph.loadCompositeRankHistory([{folder:'growth-ranks',index:growth.index,rankField:'rank'},{folder:'ranks',index:momentum.index,rankField:'Rank'}],[.75,.25]);
+const history=await window.RankHistoryGraph.loadCompositeRankHistory([{folder:'growth-ranks',index:growthIndex,rankField:'rank'},{folder:'ranks',index:momentumIndex,rankField:'Rank'}],[.75,.25]);
 window.RankHistoryGraph.mount($('#growth-momentum-history'),history,{kind:'rank'});
 }catch(historyError){$('#growth-momentum-history [data-history-chart]').innerHTML=`<div class="error">${esc(historyError.message)}</div>`}
 }
+$('#date').addEventListener('change',loadDate);
 $('#search').addEventListener('input',render);$('#sector').addEventListener('change',render);$('#cap').addEventListener('change',render);$('#reset').addEventListener('click',()=>{$('#search').value='';$('#sector').value='';$('#cap').value='';render()});init();
 </script>
 </body></html>
