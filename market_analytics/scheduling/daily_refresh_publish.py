@@ -146,7 +146,7 @@ def main() -> int:
             f"{backfill['matched_by_yahoo_market_cap']} from Yahoo market cap, "
             f"{len(backfill['assumed_small_cap'])} assumed Small Cap, "
             f"{len(backfill['unresolved'])} unbanded; "
-            f"{sectors['filled_from_yahoo']} sectors filled, "
+            f"{len(sectors['filled_symbols'])} sectors filled, "
             f"{sectors['blank_after']} symbols still without a sector.",
             flush=True,
         )

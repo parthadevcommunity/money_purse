@@ -170,15 +170,30 @@ def backfill_sector_classifications(*, dry_run: bool = False) -> dict:
         ]
         yahoo = _yahoo_info(connection)
         today = datetime.now(timezone.utc).date().isoformat()
+        parents = {
+            row[0]: (row[1], row[2])
+            for row in connection.execute(
+                "SELECT symbol, sector, sector_index FROM stock_classifications "
+                "WHERE sector IS NOT NULL AND TRIM(COALESCE(sector, '')) <> ''"
+            )
+        }
         updates: list[tuple[str, str, str, str]] = []
         filled: list[str] = []
+        linked: list[str] = []
         for symbol in blanks:
             sector = str((yahoo.get(symbol) or {}).get("info", {}).get("sector") or "").strip()
             index = SECTOR_INDEXES.get(sector)
-            if not index:
+            if index:
+                updates.append((sector, index, today, symbol))
+                filled.append(symbol)
                 continue
-            updates.append((sector, index, today, symbol))
-            filled.append(symbol)
+            base = re.sub(r"-RE\d*$", "", symbol)
+            if base != symbol and base in parents:
+                parent_sector, parent_index = parents[base]
+                if parent_index:
+                    updates.append((parent_sector, parent_index, today, symbol))
+                    filled.append(symbol)
+                    linked.append(symbol)
         if updates and not dry_run:
             connection.executemany(
                 "UPDATE stock_classifications "
@@ -192,7 +207,8 @@ def backfill_sector_classifications(*, dry_run: bool = False) -> dict:
         ).fetchone()[0]
         return {
             "blank_before": len(blanks),
-            "filled_from_yahoo": len(filled),
+            "filled_from_yahoo": len(filled) - len(linked),
+            "filled_from_parent": sorted(linked),
             "filled_symbols": sorted(filled),
             "blank_after": remaining,
             "dry_run": dry_run,
