@@ -38,7 +38,7 @@
   </div>
   <div class="foot" id="dates"></div>
   <section class="panel"><div class="table-wrap" id="table"><div class="error">Loading ranks…</div></div></section>
-  <div class="foot">Only stocks present in both latest published snapshots receive a rank. Growth and Momentum source ranks each use their own ranked universe.</div>
+  <div class="foot">Stocks missing from a source receive that source's worst rank + 1, so every stock in either snapshot gets a combined rank. Value and Momentum source ranks each use their own ranked universe.</div>
 </main>
 <script src="rank-history-graph.js"></script>
 <script>
@@ -55,8 +55,9 @@ try{
 const [growth,momentum]=await Promise.all([fetchJson(`value-ranks/${encodeURIComponent(date)}.json`),fetchJson(`ranks/${encodeURIComponent(date)}.json`)]);
 const bySymbol=[new Map(),new Map()];
 for(const [map,rows,key] of [[bySymbol[0],growth.rows||[],'rank'],[bySymbol[1],momentum.rows||[],'Rank']])for(const row of rows){const symbol=String(row.symbol??row.Stock??'').trim().toUpperCase();const rank=Number(row[key]);if(symbol&&Number.isFinite(rank))map.set(symbol,row)}
-const symbols=[...bySymbol[0].keys()].filter(s=>bySymbol[1].has(s));
-allRows=symbols.map(symbol=>{const v=bySymbol[0].get(symbol),m=bySymbol[1].get(symbol);const vr=Number(v.rank),mr=Number(m.Rank);return{Stock:symbol,Company:v.company_name||m.Company_Name||symbol,Sector:v.sector||m.Sector||'Unclassified',Market_Cap:v.market_cap||m.Market_Cap||'Unclassified',Value_Rank:vr,Momentum_Rank:mr,Value_Momentum_Score:.5*vr+.5*mr}});
+const valueMaxRank=bySymbol[0].size||1,momentumMaxRank=bySymbol[1].size||1;
+const symbols=[...new Set([...bySymbol[0].keys(),...bySymbol[1].keys()])];
+allRows=symbols.map(symbol=>{const v=bySymbol[0].get(symbol),m=bySymbol[1].get(symbol);const vr=v?Number(v.rank):valueMaxRank+1,mr=m?Number(m.Rank):momentumMaxRank+1;return{Stock:symbol,Company:(v&&v.company_name)||(m&&m.Company_Name)||symbol,Sector:(v&&v.sector)||(m&&m.Sector)||'Unclassified',Market_Cap:(v&&v.market_cap)||(m&&m.Market_Cap)||'Unclassified',Value_Rank:vr,Momentum_Rank:mr,Value_Momentum_Score:.5*vr+.5*mr}});
 allRows.sort((a,b)=>a.Value_Momentum_Score-b.Value_Momentum_Score||a.Stock.localeCompare(b.Stock));
 allRows.forEach((r,i)=>r.Value_Momentum_Rank=i+1);
 const sectors=[...new Set(allRows.map(r=>r.Sector).filter(Boolean))].sort();

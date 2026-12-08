@@ -37,7 +37,7 @@
   </div>
   <div class="foot" id="dates"></div>
   <section class="panel"><div class="table-wrap" id="table"><div class="error">Loading ranks…</div></div></section>
-  <div class="foot">Only stocks present in all three latest published snapshots receive a combined rank. Source ranks use each source’s own ranked universe.</div>
+  <div class="foot">Stocks missing from a source receive that source's worst rank + 1, so every stock in any snapshot gets a combined rank. Source ranks use each source’s own ranked universe.</div>
 </main>
 <script src="rank-history-graph.js"></script>
 <script>
@@ -53,8 +53,9 @@ try{
 [growth,value,momentum]=await Promise.all([latest('growth-ranks/index.json','growth-ranks'),latest('value-ranks/index.json','value-ranks'),latest('ranks-index.json','ranks')]);
 const bySymbol=[new Map(),new Map(),new Map()];
 for(const [map,rows,key] of [[bySymbol[0],growth.data.rows||[],'rank'],[bySymbol[1],value.data.rows||[],'rank'],[bySymbol[2],momentum.data.rows||[],'Rank']])for(const row of rows){const symbol=String(row.symbol??row.Stock??'').trim().toUpperCase();const rank=Number(row[key]);if(symbol&&Number.isFinite(rank))map.set(symbol,row)}
-const symbols=[...bySymbol[0].keys()].filter(s=>bySymbol[1].has(s)&&bySymbol[2].has(s));
-allRows=symbols.map(symbol=>{const g=bySymbol[0].get(symbol),v=bySymbol[1].get(symbol),m=bySymbol[2].get(symbol);const gr=Number(g.rank),vr=Number(v.rank),mr=Number(m.Rank);return{Stock:symbol,Company:g.company_name||v.company_name||m.Company_Name||symbol,Sector:g.sector||v.sector||m.Sector||'Unclassified',Market_Cap:m.Market_Cap||g.market_cap||v.market_cap||'Unclassified',Growth_Rank:gr,Value_Rank:vr,Momentum_Rank:mr,Combined_Rank:.35*gr+.35*vr+.30*mr}});
+const growthMaxRank=bySymbol[0].size||1,valueMaxRank=bySymbol[1].size||1,momentumMaxRank=bySymbol[2].size||1;
+const symbols=[...new Set([...bySymbol[0].keys(),...bySymbol[1].keys(),...bySymbol[2].keys()])];
+allRows=symbols.map(symbol=>{const g=bySymbol[0].get(symbol),v=bySymbol[1].get(symbol),m=bySymbol[2].get(symbol);const gr=g?Number(g.rank):growthMaxRank+1,vr=v?Number(v.rank):valueMaxRank+1,mr=m?Number(m.Rank):momentumMaxRank+1;return{Stock:symbol,Company:(g&&g.company_name)||(v&&v.company_name)||(m&&m.Company_Name)||symbol,Sector:(g&&g.sector)||(v&&v.sector)||(m&&m.Sector)||'Unclassified',Market_Cap:(m&&m.Market_Cap)||(g&&g.market_cap)||(v&&v.market_cap)||'Unclassified',Growth_Rank:gr,Value_Rank:vr,Momentum_Rank:mr,Combined_Rank:.35*gr+.35*vr+.30*mr}});
 allRows.sort((a,b)=>a.Combined_Rank-b.Combined_Rank||a.Stock.localeCompare(b.Stock));
 allRows.forEach((r,i)=>r.Combined_Rank=i+1);
 const sectors=[...new Set(allRows.map(r=>r.Sector).filter(Boolean))].sort();
