@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Growth + Momentum Stock Ranks</title>
+  <link rel="stylesheet" href="rank-history-graph.css">
+  <style>
+    :root{color-scheme:dark;--bg:#0b1020;--panel:#111a2e;--line:#26334d;--muted:#9aabc7;--text:#edf3ff;--accent:#7dd3fc}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172746,var(--bg) 55%);color:var(--text);font:14px/1.45 system-ui,-apple-system,sans-serif}main{max-width:1500px;margin:auto;padding:30px 22px 48px}h1{margin:0;font-size:clamp(25px,4vw,36px)}.sub{color:var(--muted);margin-top:7px}.links{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px}.links a{color:var(--accent)}.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0 14px}input,select,button{min-height:42px;border:1px solid var(--line);border-radius:10px;background:#101a2d;color:var(--text);padding:0 13px;font:inherit}input{flex:1 1 260px;max-width:450px}select{min-width:170px}.panel{overflow:hidden;border:1px solid var(--line);border-radius:14px;background:#0e1729ef}.table-wrap{overflow:auto;max-height:76vh}table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-variant-numeric:tabular-nums}th,td{padding:10px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid #202d43}th{position:sticky;top:0;background:#17243a;color:#d9e7fb;font-size:12px}th button{all:unset;cursor:pointer;font:inherit}th button:hover{color:var(--accent)}tbody tr:hover{background:#15233a}td:first-child,th:first-child{position:sticky;left:0;background:#111d31}th:first-child{z-index:2;background:#17243a}.foot{color:var(--muted);font-size:12px;margin:12px 2px}.error{padding:22px;color:#fecaca}
+  </style>
+</head>
+<body><main>
+  <h1>Growth + Momentum Stock Ranks</h1>
+  <nav class="links"><a href="index.html">Momentum ranks</a><a href="growth.html">Growth ranks</a><a href="value.html">Value ranks</a><a href="growth-value.html">Growth + Value ranks (50/50)</a><a href="combined.html">Combined ranks</a><a href="macro.html">Nifty factor macro</a></nav>
+  <div class="sub" id="info">Loading the latest Growth and Momentum snapshots…</div>
+  <div class="sub">Growth + Momentum rank weights: Growth 75%, Momentum 25%. Lower ranks are better; stocks are ordered by the weighted average of their Growth and Momentum source ranks.</div>
+  <section class="rank-history-panel" id="growth-momentum-history">
+    <h2>Sector Growth + Momentum rank score history</h2>
+    <p class="rank-history-note">Average weighted rank score on a 0-100 scale (higher is better). The measure selector also shows the share of stocks scoring 75 or higher. Each source rank is converted to a linear 0-100 score against that snapshot's ranked universe before applying its configured weight. Each point uses the latest Growth and Momentum snapshots available on or before its Growth snapshot date; only symbols ranked by both sources are included.</p>
+    <div class="rank-history-toolbar">
+      <label for="growth-momentum-history-view">View</label><select id="growth-momentum-history-view" data-history-view><option value="sectors">Sectors overall</option><option value="market-cap">Sector by market cap</option></select>
+      <label for="growth-momentum-history-sector" data-history-sector-label hidden>Sector</label><select id="growth-momentum-history-sector" data-history-sector hidden></select>
+      <label for="growth-momentum-history-measure">Measure</label><select id="growth-momentum-history-measure" data-history-measure></select>
+      <label for="growth-momentum-history-range">Timeframe</label><select id="growth-momentum-history-range" data-history-range><option value="30">1 month</option><option value="90" selected>3 months</option><option value="180">6 months</option><option value="all">All history</option></select>
+    </div>
+    <div class="rank-history-chart" data-history-chart><div class="error">Loading Growth + Momentum history…</div></div>
+    <div class="rank-history-legend" data-history-legend></div>
+    <div class="rank-history-current" data-history-current></div>
+  </section>
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="Search company, stock, or sector…" aria-label="Search company, stock, or sector">
+    <select id="sector"><option value="">All sectors</option></select>
+    <select id="cap"><option value="">All market caps</option><option>Large Cap</option><option>Mid Cap</option><option>Small Cap</option><option>Unclassified</option></select>
+    <button id="reset" type="button">Reset filters</button>
+    <span id="count"></span>
+  </div>
+  <div class="foot" id="dates"></div>
+  <section class="panel"><div class="table-wrap" id="table"><div class="error">Loading ranks…</div></div></section>
+  <div class="foot">Only stocks present in both latest published snapshots receive a rank. Growth and Momentum source ranks each use their own ranked universe.</div>
+</main>
+<script src="rank-history-graph.js"></script>
+<script>
+const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));
+let allRows=[],sortKey='Growth_Momentum_Rank',sortDir=1;
+const columns=['Growth_Momentum_Rank','Stock','Company','Sector','Market_Cap','Growth_Rank','Momentum_Rank'];
+function compare(a,b,key){const x=String(a[key]??''),y=String(b[key]??''),nx=Number(x),ny=Number(y);if(x!==''&&y!==''&&Number.isFinite(nx)&&Number.isFinite(ny))return nx-ny;return x.localeCompare(y,undefined,{numeric:true,sensitivity:'base'})}
+function render(){const q=$('#search').value.trim().toLowerCase(),sector=$('#sector').value,cap=$('#cap').value;const rows=allRows.filter(r=>(!q||[r.Stock,r.Company,r.Sector].some(v=>String(v||'').toLowerCase().includes(q)))&&(!sector||r.Sector===sector)&&(!cap||r.Market_Cap===cap));rows.sort((a,b)=>sortDir*compare(a,b,sortKey)||a.Stock.localeCompare(b.Stock));$('#count').textContent=`${rows.length.toLocaleString()} of ${allRows.length.toLocaleString()} stocks`;const head=`<thead><tr>${columns.map(c=>`<th><button data-key="${esc(c)}">${esc(c.replaceAll('_',' '))} ${sortKey===c?(sortDir===1?'↑':'↓'):''}</button></th>`).join('')}</tr></thead>`;const body=rows.map(r=>`<tr>${columns.map(c=>`<td>${esc(r[c]??'—')}</td>`).join('')}</tr>`).join('');$('#table').innerHTML=`<table>${head}<tbody>${body}</tbody></table>`;document.querySelectorAll('th button').forEach(b=>b.onclick=()=>{if(sortKey===b.dataset.key)sortDir*=-1;else{sortKey=b.dataset.key;sortDir=1}render()})}}
+async function latest(indexPath,folder){const index=await fetch(indexPath,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(`Could not load ${folder} snapshot index`);return r.json()});const date=(index.snapshot_dates||[])[0];if(!date)throw Error(`No ${folder} snapshots are published`);const data=await fetch(`${folder}/${encodeURIComponent(date)}.json`,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(`Could not load ${folder} snapshot ${date}`);return r.json()});return{date,data,index}}
+async function init(){
+let growth,momentum;
+try{
+[growth,momentum]=await Promise.all([latest('growth-ranks/index.json','growth-ranks'),latest('ranks-index.json','ranks')]);
+const bySymbol=[new Map(),new Map()];
+for(const [map,rows,key] of [[bySymbol[0],growth.data.rows||[],'rank'],[bySymbol[1],momentum.data.rows||[],'Rank']])for(const row of rows){const symbol=String(row.symbol??row.Stock??'').trim().toUpperCase();const rank=Number(row[key]);if(symbol&&Number.isFinite(rank))map.set(symbol,row)}
+const symbols=[...bySymbol[0].keys()].filter(s=>bySymbol[1].has(s));
+allRows=symbols.map(symbol=>{const g=bySymbol[0].get(symbol),m=bySymbol[1].get(symbol);const gr=Number(g.rank),mr=Number(m.Rank);return{Stock:symbol,Company:g.company_name||m.Company_Name||symbol,Sector:g.sector||m.Sector||'Unclassified',Market_Cap:g.market_cap||m.Market_Cap||'Unclassified',Growth_Rank:gr,Momentum_Rank:mr,Growth_Momentum_Score:.75*gr+.25*mr}});
+allRows.sort((a,b)=>a.Growth_Momentum_Score-b.Growth_Momentum_Score||a.Stock.localeCompare(b.Stock));
+allRows.forEach((r,i)=>r.Growth_Momentum_Rank=i+1);
+const sectors=[...new Set(allRows.map(r=>r.Sector).filter(Boolean))].sort();
+$('#sector').innerHTML='<option value="">All sectors</option>'+sectors.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
+$('#dates').textContent=`Growth: ${growth.date} · Momentum: ${momentum.date}`;
+$('#info').textContent=`${allRows.length.toLocaleString()} stocks ranked across the latest Growth and Momentum snapshots`;
+render();
+}catch(e){$('#info').textContent='Growth + Momentum ranks unavailable';$('#table').innerHTML=`<div class="error">${esc(e.message)}</div>`;return}
+try{
+const history=await window.RankHistoryGraph.loadCompositeRankHistory([{folder:'growth-ranks',index:growth.index,rankField:'rank'},{folder:'ranks',index:momentum.index,rankField:'Rank'}],[.75,.25]);
+window.RankHistoryGraph.mount($('#growth-momentum-history'),history,{kind:'rank'});
+}catch(historyError){$('#growth-momentum-history [data-history-chart]').innerHTML=`<div class="error">${esc(historyError.message)}</div>`}
+}
+$('#search').addEventListener('input',render);$('#sector').addEventListener('change',render);$('#cap').addEventListener('change',render);$('#reset').addEventListener('click',()=>{$('#search').value='';$('#sector').value='';$('#cap').value='';render()});init();
+</script>
+</body></html>
