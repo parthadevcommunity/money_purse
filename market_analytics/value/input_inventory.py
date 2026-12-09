@@ -767,7 +767,7 @@ def _select_cash_flow_yields(inputs: dict[str, Any], metric_sources: dict[str, A
             inputs[field] = ttm_value
             basis = "TTM"
             source = metric_sources.setdefault(ttm_field, {})
-            source["cash_flow_basis"] = "TTM"
+            source["selected_cash_flow_basis"] = "TTM"
             source["selected_value"] = ttm_value
         elif filing_value is not None:
             inputs[field] = filing_value
@@ -776,6 +776,7 @@ def _select_cash_flow_yields(inputs: dict[str, Any], metric_sources: dict[str, A
             metric_sources[ttm_field] = {
                 "source": "NSE filing-period fallback (TTM unavailable)",
                 "cash_flow_basis": "FILING_PERIOD",
+                "selected_cash_flow_basis": "FILING_PERIOD",
                 "period_end": candidate.get("period_end"),
                 "statement_basis": candidate.get("statement_basis"),
                 "formula": candidate.get("formula"),
@@ -795,16 +796,20 @@ def _select_cash_flow_yields(inputs: dict[str, Any], metric_sources: dict[str, A
     return selected
 
 
-def rebuild_inventory(db: sqlite3.Connection, only_symbols: set[str] | None = None) -> int:
+def rebuild_inventory(db: sqlite3.Connection, only_symbols: set[str] | None = None,
+                      price_date: str | None = None) -> int:
     db.row_factory = sqlite3.Row
     ensure_schema(db)
     now = datetime.now(timezone.utc).isoformat()
     nse, basis_selection = _latest_nse(db, only_symbols)
-    prices = {r["symbol"]: r for r in db.execute("""
+    price_filter = "AND trade_date <= ?" if price_date else ""
+    price_params = (price_date,) if price_date else ()
+    prices = {r["symbol"]: r for r in db.execute(f"""
         SELECT p.symbol,p.trade_date,p.close FROM daily_prices p
-        JOIN (SELECT symbol,MAX(trade_date) d FROM daily_prices WHERE close IS NOT NULL GROUP BY symbol) x
+        JOIN (SELECT symbol,MAX(trade_date) d FROM daily_prices
+              WHERE close IS NOT NULL {price_filter} GROUP BY symbol) x
           ON x.symbol=p.symbol AND x.d=p.trade_date WHERE p.close IS NOT NULL
-    """)}
+    """, price_params)}
     symbols = {r[0] for r in db.execute("SELECT symbol FROM value_stock_universe WHERE active=1")}
     symbols.update(nse); symbols.update(prices)
     if only_symbols:
@@ -1439,9 +1444,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", type=Path, default=DATABASE)
     parser.add_argument("--symbols", nargs="+", help="Rebuild selected symbols only, preserving other inventory rows")
+    parser.add_argument("--price-date", help="Use the latest close on or before this date; defaults to the latest available")
     args = parser.parse_args()
+    if args.price_date:
+        date.fromisoformat(args.price_date)
     with sqlite3.connect(args.database, timeout=60) as db:
-        count = rebuild_inventory(db, set(args.symbols) if args.symbols else None)
+        count = rebuild_inventory(db, set(args.symbols) if args.symbols else None,
+                                  price_date=args.price_date)
         print(f"Input-only inventory refreshed: {count} symbols; no scores or ranks written.")
 
 

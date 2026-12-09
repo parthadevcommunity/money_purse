@@ -25,6 +25,7 @@ class CashFlowYieldSelectionTests(unittest.TestCase):
         self.assertEqual(selected["fcf_yield"]["basis"], "TTM")
         self.assertEqual(selected["ocf_ev_yield"]["basis"], "TTM")
         self.assertEqual(sources["fcf_yield_ttm_pct"]["selected_value"], 8.0)
+        self.assertEqual(sources["fcf_yield_ttm_pct"]["selected_cash_flow_basis"], "TTM")
 
     def test_filing_period_value_fills_missing_ttm_and_records_basis(self):
         inputs = {
@@ -57,6 +58,7 @@ class CashFlowYieldSelectionTests(unittest.TestCase):
         self.assertEqual(selected["fcf_yield"]["basis"], "FILING_PERIOD")
         self.assertEqual(selected["ocf_ev_yield"]["basis"], "FILING_PERIOD")
         self.assertEqual(sources["fcf_yield_ttm_pct"]["cash_flow_basis"], "FILING_PERIOD")
+        self.assertEqual(sources["fcf_yield_ttm_pct"]["selected_cash_flow_basis"], "FILING_PERIOD")
         self.assertEqual(sources["fcf_yield_ttm_pct"]["period_end"], "2026-09-30")
         self.assertEqual(sources["fcf_yield_ttm_pct"]["selected_value"], 11.5)
 
