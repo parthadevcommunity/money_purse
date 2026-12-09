@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from bisect import bisect_left
 from statistics import mean, median
 from pathlib import Path
 
@@ -288,6 +289,15 @@ def export_rank_history() -> int:
             ):
                 index_prices.setdefault(ticker, []).append((trade_date, close))
 
+        daily_closes: dict[str, tuple[list[int], list[float]]] = {}
+        for symbol, trade_date, close in connection.execute(
+            "SELECT symbol,trade_date,close FROM daily_prices "
+            "WHERE close IS NOT NULL ORDER BY symbol,trade_date"
+        ):
+            dates, closes = daily_closes.setdefault(symbol, ([], []))
+            dates.append(int(trade_date.replace("-", "")))
+            closes.append(float(close))
+
         breadth_history = []
         for (snapshot_date,) in snapshots:
             valuation = {}
@@ -326,9 +336,16 @@ def export_rank_history() -> int:
                 "ORDER BY rank,symbol",
                 (snapshot_date,),
             ).fetchall()
+            snapshot_key = int(snapshot_date.replace("-", ""))
             rows = []
             for symbol, rank, score, status, close, metrics_json in records:
                 metrics = json.loads(metrics_json) if metrics_json else {}
+                day_change = None
+                history = daily_closes.get(symbol)
+                if history and close:
+                    index = bisect_left(history[0], snapshot_key) - 1
+                    if index >= 0 and history[1][index]:
+                        day_change = round((close / history[1][index] - 1) * 100, 2)
                 sector, sector_index = sectors.get(symbol, (None, None))
                 sector = SECTOR_OVERRIDES.get(symbol, sector)
                 if sector in {"Financial Services", "Industrials"}:
@@ -348,6 +365,7 @@ def export_rank_history() -> int:
                     "Momentum_V2_Score_%": score,
                     "Momentum_Status": status or metrics.get("Momentum_Status", ""),
                     "Close": close,
+                    "Day_Change_%": day_change,
                     "Return_1M_%": metrics.get("Return_1M_%", ""),
                     "Return_3M_%": metrics.get("Return_3M_%", ""),
                     "Return_6M_%": metrics.get("Return_6M_%", ""),
