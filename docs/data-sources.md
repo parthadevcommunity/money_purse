@@ -60,7 +60,7 @@ Source: `market_analytics/value/provisional_ranking.py` (preview) or
 | P/E | Market cap ÷ TTM PAT | Yahoo TTM net income | NSE TTM PAT; Upstox; BSE `PE` fact |
 | P/B | Market cap ÷ latest owner equity | Yahoo equity | NSE equity; BSE `PB` |
 | EV/EBITDA | (Market cap + debt − cash) ÷ TTM EBITDA | Yahoo statements | NSE EV ÷ TTM (PBT+finance cost+depreciation); BSE `EV_EBITDA` |
-| FCF yield / OCF-EV | TTM FCF (or OCF) ÷ market cap (or EV) × 100 | Yahoo TTM cashflow | NSE TTM rows; BSE `FCF_YIELD`/`OCF_EV_YIELD` |
+| FCF yield / OCF-EV | TTM FCF (or OCF) ÷ market cap (or EV) × 100; aligned filing-period value when TTM periods are incomplete | Yahoo TTM cashflow | NSE TTM rows; NSE filing-period fallback; BSE `FCF_YIELD`/`OCF_EV_YIELD` |
 | ROE | TTM PAT ÷ average opening/closing owner equity × 100 | NSE `_ttm_income_statement` + two balance dates | Yahoo average quarterly equity; Upstox ratio; BSE `ROE` |
 | ROCE | TTM EBIT ÷ (owner equity + borrowings) × 100 | NSE TTM | Yahoo invested capital; Upstox; BSE `ROCE` |
 | D/E | Latest total debt ÷ total equity | Yahoo balance sheet | NSE; Upstox; BSE `DEBT_EQUITY` |

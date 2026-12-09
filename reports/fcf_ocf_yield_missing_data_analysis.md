@@ -47,7 +47,15 @@ Non-financial coverage distribution (weight points out of 100):
 
 - **Yahoo** (`value_candidates`): statement frames are empty for these symbols; `info.operatingCashflow` is present for ~48 of them and `info.freeCashflow` for ~48, but `sharesOutstanding`/`marketCap` are `None` for the same 29 no-shares symbols, so neither OCF yield nor FCF yield can be computed; where shares do exist, capex is still missing so FCF yield stays null.
 - **Upstox**: cash-flow statement has no CapEx line (only "Cash flow from Operations" and "Cash flow from Investing"); the module explicitly documents that CapEx/debt/shares are unavailable. Only annual periods are exposed, not quarterly, so TTM cannot be derived.
-- **Filing-period yields**: already computed (`fcf_yield_filing_period_pct`, `ocf_ev_yield_filing_period_pct`) with period-alignment guards, but `inputs["fcf_yield"]` is hard-wired to the TTM value, so they are never used in ranking.
+- **Filing-period yields**: computed (`fcf_yield_filing_period_pct`, `ocf_ev_yield_filing_period_pct`) with period-alignment guards. As of 2026-12-09 the ranking uses them only when the corresponding TTM value is unavailable, and records the selected basis in `sources_json`.
+
+## Implementation status (2026-12-09)
+
+Option 2 is implemented in `market_analytics/value/input_inventory.py` and used by the provisional Value preview:
+
+- TTM remains preferred; the aligned filing-period yield fills only a missing TTM value.
+- `sources_json` now carries `selected_cash_flow_yield_basis` with the selected value, TTM value, filing-period value, basis (`TTM` or `FILING_PERIOD`), period end, statement basis, and formula.
+- After rebuilding the inventory and the 2026-12-08 preview, the non-financial both-missing count fell from 55 to 29, and 25 additional symbols received a rank (2,317 → 2,342). Five symbols with filing-period yields still fail on other missing metrics or universe coverage.
 
 ## Options to improve
 
@@ -63,7 +71,7 @@ Non-financial coverage distribution (weight points out of 100):
 ## Recommendations
 
 1. **Do not lower the threshold unilaterally** (Option 1) without a product decision; the 80% bar exists to keep cash-flow quality in the score. If the goal is "include more growth names", prefer Option 2 or 3.
-2. **Implement Option 2 first** (filing-period fallback): it rescues 26 symbols while preserving a cash-flow signal, and the aligned-period guards already exist. Record the basis (`TTM` vs `FILING_PERIOD`) in the metric source metadata so the mix is auditable.
+2. **Option 2 is implemented** (filing-period fallback): it preserves a cash-flow signal while keeping TTM preferred, and the selected basis is recorded in the source metadata.
 3. **Run Option 3 in parallel** for the 39 TTM-incomplete symbols: target the missing prior-year quarter filings (especially September-quarter symbols, which need the prior September filing).
 4. **For the 31 no-filing symbols**, attempt NSE filing discovery first. Yahoo annual OCF is present for ~24 of them but cannot produce a yield without shares/market cap, so keep FCF/OCF yield missing rather than imputing.
 5. Keep Option 5/6 out of the ranking pipeline; they violate the verified-filing provenance policy.

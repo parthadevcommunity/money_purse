@@ -23,7 +23,7 @@ MINIMUM_COVERAGE = 80.0
 
 INPUT_FIELDS = {
     "PE": "pe", "PB": "pb", "EV_EBITDA": "ev_ebitda",
-    "FCF_YIELD": "fcf_yield_ttm_pct", "OCF_EV_YIELD": "ocf_ev_yield_ttm_pct",
+    "FCF_YIELD": "fcf_yield", "OCF_EV_YIELD": "ocf_ev_yield",
     "ROE": "roe", "ROCE": "roce", "DEBT_EQUITY": "debt_equity",
     "EARNINGS_GROWTH": "earnings_growth",
 }

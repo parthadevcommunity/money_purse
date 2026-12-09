@@ -745,6 +745,56 @@ def _nse_balance_facts_for_period(db: sqlite3.Connection, symbol: str,
     }
 
 
+CASH_FLOW_YIELD_FIELDS = (
+    ("fcf_yield", "fcf_yield_ttm_pct", "fcf_yield_filing_period_pct"),
+    ("ocf_ev_yield", "ocf_ev_yield_ttm_pct", "ocf_ev_yield_filing_period_pct"),
+)
+
+
+def _select_cash_flow_yields(inputs: dict[str, Any], metric_sources: dict[str, Any],
+                             yield_candidates: dict[str, Any]) -> dict[str, Any]:
+    """Select TTM yields, falling back to aligned filing-period yields.
+
+    TTM remains the preferred basis. The filing-period fallback is used only
+    when the corresponding TTM value is unavailable, and the selected basis is
+    recorded in both the inputs and the ranking source metadata for audit.
+    """
+    selected: dict[str, Any] = {}
+    for field, ttm_field, filing_field in CASH_FLOW_YIELD_FIELDS:
+        ttm_value = inputs.get(ttm_field)
+        filing_value = inputs.get(filing_field)
+        if ttm_value is not None:
+            inputs[field] = ttm_value
+            basis = "TTM"
+            source = metric_sources.setdefault(ttm_field, {})
+            source["cash_flow_basis"] = "TTM"
+            source["selected_value"] = ttm_value
+        elif filing_value is not None:
+            inputs[field] = filing_value
+            basis = "FILING_PERIOD"
+            candidate = yield_candidates.get(filing_field, {})
+            metric_sources[ttm_field] = {
+                "source": "NSE filing-period fallback (TTM unavailable)",
+                "cash_flow_basis": "FILING_PERIOD",
+                "period_end": candidate.get("period_end"),
+                "statement_basis": candidate.get("statement_basis"),
+                "formula": candidate.get("formula"),
+                "selected_value": filing_value,
+                "filing_period_value": filing_value,
+                "ttm_value": None,
+            }
+        else:
+            inputs[field] = None
+            basis = None
+        selected[field] = {
+            "basis": basis,
+            "selected_value": inputs.get(field),
+            "ttm_value": ttm_value,
+            "filing_period_value": filing_value,
+        }
+    return selected
+
+
 def rebuild_inventory(db: sqlite3.Connection, only_symbols: set[str] | None = None) -> int:
     db.row_factory = sqlite3.Row
     ensure_schema(db)
@@ -1010,8 +1060,6 @@ def rebuild_inventory(db: sqlite3.Connection, only_symbols: set[str] | None = No
             if (filing_ocf is not None and enterprise_value and enterprise_value > 0
                 and aligned_sources("operating_cash_flow", "total_debt", "cash")) else None
         )
-        inputs["fcf_yield"] = inputs["fcf_yield_ttm_pct"]
-        inputs["ocf_ev_yield"] = inputs["ocf_ev_yield_ttm_pct"]
         inputs["ppe_sale_proceeds"] = inputs["ppe_disposal_proceeds"]
         normalized["yield_candidates"] = {
             "fcf_yield_ttm_pct": {
@@ -1299,6 +1347,9 @@ def rebuild_inventory(db: sqlite3.Connection, only_symbols: set[str] | None = No
                     "missing": "Yahoo, NSE, BSE and Upstox unavailable",
                 }
         normalized["ranking_metric_sources"] = metric_sources
+        normalized["selected_cash_flow_yield_basis"] = _select_cash_flow_yields(
+            inputs, metric_sources, normalized["yield_candidates"]
+        )
         inputs["reporting_period"] = normalized.get("reporting_period")
         inputs["financial_basis"] = normalized.get("statement_basis")
         inputs["currency_unit"] = "INR_CRORE"
@@ -1306,6 +1357,7 @@ def rebuild_inventory(db: sqlite3.Connection, only_symbols: set[str] | None = No
         inputs["verification_status"] = "STAGED"
         sources = {
             "ranking_metrics": metric_sources,
+            "selected_cash_flow_yield_basis": normalized["selected_cash_flow_yield_basis"],
             "yahoo": yahoo_candidate.get("source") if yahoo_candidate else None,
             "upstox": ({"snapshot_date": upstox_row["snapshot_date"],
                          "period_end": upstox_row["period_end"]} if upstox_row else None),
