@@ -95,10 +95,10 @@ def export_growth_ranks(*, snapshot_dates: list[str] | None = None,
                 "average_data_coverage", "missing_by_metric")}
             total_rows += len(published_rows)
     index = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-             "snapshot_dates": snapshots, "snapshots": summaries}
+             "snapshot_dates": selected_snapshots, "snapshots": summaries}
     (PUBLIC_DIR / "index.json").write_text(
         json.dumps(index, separators=(",", ":"), allow_nan=False) + "\n", encoding="utf-8")
-    print(f"Published {total_rows} Growth rank row(s) across {len(snapshots)} snapshot(s).")
+    print(f"Published {total_rows} Growth rank row(s) across {len(selected_snapshots)} snapshot(s).")
     return total_rows
 
 

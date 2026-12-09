@@ -155,12 +155,12 @@ def export_value_ranks(*, snapshot_dates: list[str] | None = None,
     index = {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "publication_status": publication_status,
-        "snapshot_dates": snapshots,
+        "snapshot_dates": selected_snapshots,
     }
     (PUBLIC_DIR / "index.json").write_text(
         json.dumps(index, separators=(",", ":")) + "\n", encoding="utf-8"
     )
-    print(f"Published {total_rows} Value rank row(s) across {len(snapshots)} snapshot(s).")
+    print(f"Published {total_rows} Value rank row(s) across {len(selected_snapshots)} snapshot(s).")
     return total_rows
 
 

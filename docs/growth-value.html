@@ -53,7 +53,8 @@ try{
 [growth,value]=await Promise.all([latest('growth-ranks/index.json','growth-ranks'),latest('value-ranks/index.json','value-ranks')]);
 const bySymbol=[new Map(),new Map()];
 for(const [map,rows] of [[bySymbol[0],growth.data.rows||[]],[bySymbol[1],value.data.rows||[]]])for(const row of rows){const symbol=String(row.symbol??'').trim().toUpperCase(),rank=Number(row.rank);if(symbol&&Number.isFinite(rank))map.set(symbol,row)}
-const growthMaxRank=bySymbol[0].size||1,valueMaxRank=bySymbol[1].size||1;
+const maxRank=map=>[...map.values()].reduce((m,r)=>Math.max(m,Number(r.rank??r.Rank)||0),0);
+const growthMaxRank=maxRank(bySymbol[0]),valueMaxRank=maxRank(bySymbol[1]);
 const symbols=[...new Set([...bySymbol[0].keys(),...bySymbol[1].keys()])];
 allRows=symbols.map(symbol=>{const g=bySymbol[0].get(symbol),v=bySymbol[1].get(symbol),gr=g?Number(g.rank):growthMaxRank+1,vr=v?Number(v.rank):valueMaxRank+1;return{Stock:symbol,Company:(g&&g.company_name)||(v&&v.company_name)||symbol,Sector:(g&&g.sector)||(v&&v.sector)||'Unclassified',Market_Cap:(g&&g.market_cap)||(v&&v.market_cap)||'Unclassified',Growth_Rank:gr,Value_Rank:vr,Growth_Value_Score:.5*gr+.5*vr}});
 allRows.sort((a,b)=>a.Growth_Value_Score-b.Growth_Value_Score||a.Stock.localeCompare(b.Stock));
