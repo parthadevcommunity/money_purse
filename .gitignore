@@ -16,5 +16,19 @@ Nifty_Momentum_Scanner.xlsx
 youtube_cookies.txt
 logs/
 outputs/
+
+# Generated diagnostic scans; the 2026-12-08 run is kept as the latest reference
+reports/growth_nse_gap_scan_*.csv
+reports/growth_nse_gap_scan_*.log
+!reports/growth_nse_gap_scan_20261208_150310.csv
+!reports/growth_nse_gap_scan_20261208_150310.log
+
+# Raw refresh logs and superseded one-off intermediates
+reports/yahoo_*.log
+reports/value_manual_fill_template_*.csv
+reports/value_incomplete_stock_names_*.txt
+
+# Temporary local shim that blocks publish_ranks.sh
+_run_daily_no_publish.py
 .DS_Store
 .env

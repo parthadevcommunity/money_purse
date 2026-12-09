@@ -1,0 +1,20 @@
+2026-12-08 15:03:10,160 INFO Live NSE scan requested for 173 companies with Growth gaps or no rank; history cap=2500 filings.
+Population: fetching active NSE equity symbols...
+Population: 171 active symbols; fetching filing metadata...
+Population: received 31581 filing records; 220 latest filings to process.
+2026-12-08 15:04:15,103 INFO NSE live import summary: {"failed": 0, "filings_available": 220, "history_failed": 7, "history_staged": 0, "no_filing": 30, "parsed": 0, "skipped": 220, "universe": 171}
+2026-12-08 15:05:05,080 INFO Growth refreshed after NSE import: companies=2630, eligible=2619, full coverage=2481
+2026-12-08 15:05:06,274 INFO Growth snapshot: 2026-12-08
+2026-12-08 15:05:06,274 INFO Companies scanned: 2630; companies with gaps: 149; gap rows: 362
+2026-12-08 15:05:06,274 INFO Missing revenue_growth: 36
+2026-12-08 15:05:06,274 INFO Missing ebitda_growth: 82
+2026-12-08 15:05:06,275 INFO Missing pat_growth: 10
+2026-12-08 15:05:06,275 INFO Missing eps_growth: 26
+2026-12-08 15:05:06,275 INFO Missing ocf_growth: 20
+2026-12-08 15:05:06,275 INFO Missing roe: 3
+2026-12-08 15:05:06,275 INFO Missing roce: 48
+2026-12-08 15:05:06,275 INFO Missing margin_improvement: 104
+2026-12-08 15:05:06,275 INFO Missing debt_equity: 33
+2026-12-08 15:05:06,275 INFO CSV: /Users/parthagundarpi/Documents/money_purse/reports/growth_nse_gap_scan_20261208_150310.csv
+2026-12-08 15:05:06,275 INFO Log: /Users/parthagundarpi/Documents/money_purse/reports/growth_nse_gap_scan_20261208_150310.log
+2026-12-08 15:05:06,275 INFO Live NSE retrieval completed; final report includes newly staged files and existing parsed filings.

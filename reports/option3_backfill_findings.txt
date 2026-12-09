@@ -1,0 +1,43 @@
+Option 3 backfill: missing prior-year quarter filings for TTM-incomplete symbols
+Date: 2026-12-08
+Scope: non-financial Value universe symbols missing FCF/OCF yield due to incomplete TTM (40 symbols)
+
+Action taken
+- Targeted the 40 non-financial symbols whose inventory carried
+  'nse_income_ttm_periods_incomplete' (a subset of the 77 non-financial
+  symbols missing at least one cash-flow yield).
+- Ran NSE rendered-filing import (import_all) with --history-limit 10000 for all
+  40 symbols (both consolidated and standalone bases).
+- Ran import_symbol_periods for representative symbols with explicit prior-year
+  period ends (e.g. AGL 2025-09-30, 2026-03-31).
+- Rebuilt the Value input inventory (full rebuild, 2,656 symbols) and rescaned.
+
+Key finding
+- 0 new filings were staged. The NSE integrated-filing feed only exposes a
+  rolling window of recent filings (roughly the last two quarters); the required
+  prior-year quarter filings (e.g. 2025-09-30, 2024-12-31) are not retrievable
+  for these symbols. import_symbol_periods reported them as 'not_found'.
+- None of the 40 symbols has the required prior-year YTD (quarter) filing in the
+  database: 0/40 have the prior_ytd period, 15/40 have the FY (March) period,
+  0/40 have both. TTM requires FY + current YTD + matching prior-year YTD with
+  the same basis/scale/audit status, so TTM cannot be computed for any of them.
+- TTM cash-flow status remained MISSING for all 40; income-TTM status remained
+  'nse_income_ttm_periods_incomplete' for all 40.
+- Non-financial symbols missing at least one cash-flow yield stayed at 77;
+  no symbol gained FCF or OCF yield from this backfill.
+
+Conclusion
+- Option 3 (backfill missing prior-year quarter filings) cannot be completed via
+  the automated NSE feed for these symbols. The prior-year quarter filings are
+  not available from NSE's integrated filing results endpoint. Completing TTM
+  for these symbols would require alternative sources (BSE financial-result
+  PDFs, company IR portals) with manual period/basis/unit verification, or
+  accepting filing-period (single-period) yields as a fallback (Option 2).
+
+Affected symbols (40)
+AARNAV, AGL, AUGMONT, BHARATCOAL, BLEL, BRIGHTOUTD, CMPDI, CMRGREEN, CPL,
+DHARAN, ENNATURE, GSPLTRANS, HEGRAPHITE, HORIZONIND, HTEL, IGLSPIRITS,
+IMPEXFERRO, INDTONER, JAYKAY, JKSHAH, KARAMTARA, KHAZANCHI, KWIL, MANIKA,
+MPIMANIPAL, PARSVNATH, PERNIASPOP, PRANAV, RAMBHAJO, RENTOMOJO, SINGERIND,
+SKIL, STEAMHOUSE, TCC, TEMPSENS, TRIVENIPT, UDAYJEW, VAML, VEEGALAND, VISL
+"
