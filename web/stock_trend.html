@@ -25,7 +25,9 @@
     .card { border:1px solid var(--line); border-radius:12px; background:#0e1729ef; padding:12px }
     .card .label { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em }
     .card .value { font-size:20px; font-weight:700; margin-top:4px }
-    .chart-panel { border:1px solid var(--line); border-radius:14px; background:#0e1729ef; padding:10px; margin:12px 0 }
+    .chart-panel { border:1px solid var(--line); border-radius:14px; background:#0e1729ef; padding:10px; margin:12px 0; position:relative }
+    .fp-overlay { display:none; position:absolute; top:10px; left:14px; z-index:5; font-size:26px; font-weight:800; text-shadow:0 2px 8px #000; pointer-events:none }
+    body.fullpage .fp-overlay { display:block }
     .chart-title { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; margin:6px 8px 4px }
     .chart { width:100%; height:320px }
     .chart.small { height:180px }
@@ -48,6 +50,7 @@
     <datalist id="symbols"></datalist>
     <button id="load" type="button">Load</button>
     <span id="trend-badge" class="badge sideways">—</span>
+    <span id="day-change" class="badge sideways">Day: —</span>
   </div>
 
   <div class="toolbar" id="timeframes">
@@ -70,6 +73,7 @@
 
   <section class="chart-panel">
     <div class="chart-title">Price · Bollinger Bands · Moving Averages</div>
+    <div id="fp-overlay" class="fp-overlay">—</div>
     <div id="chart-price" class="chart"></div>
   </section>
   <section class="chart-panel">
@@ -167,6 +171,11 @@ function renderCards(d){
     {label:'Trend score', value: d.trend.score},
   ];
   document.querySelector('#cards').innerHTML = cards.map(c=>`<div class="card"><div class="label">${esc(c.label)}</div><div class="value">${esc(c.value)}</div></div>`).join('');
+  const dc = document.querySelector('#day-change');
+  if(dc){
+    if(dailyPct==null){ dc.textContent='Day: —'; dc.className='badge sideways'; }
+    else { const v=dailyPct.toFixed(2)+'%'; dc.textContent='Day: '+v; dc.className='badge '+(dailyPct>=0?'uptrend':'downtrend'); }
+  }
 }
 
 function renderReasons(rs){
@@ -212,8 +221,14 @@ function renderCharts(){
   const pc = document.querySelector('#chart-price');
   pc.innerHTML='';
   const chart1 = makeChart(pc);
+  const fullpage = document.body.classList.contains('fullpage');
   let priceSeries = null;
-  if(chartMode === 'candles'){
+  const up = rows.length && rows[rows.length-1].close >= rows[0].close;
+  if(fullpage){
+    const area = chart1.addSeries(LightweightCharts.AreaSeries, { lineColor: up?'#22c55e':'#ef4444', topColor: up?'rgba(34,197,94,0.35)':'rgba(239,68,68,0.35)', bottomColor: 'rgba(0,0,0,0)', lineWidth: 2 });
+    area.setData(rows.map(r=>({time:r.date, value:r.close})));
+    priceSeries = area;
+  } else if(chartMode === 'candles'){
     const candle = chart1.addSeries(LightweightCharts.CandlestickSeries, { upColor:'#22c55e', downColor:'#ef4444', borderUpColor:'#22c55e', borderDownColor:'#ef4444', wickUpColor:'#22c55e', wickDownColor:'#ef4444' });
     candle.setData(rows.map(r=>({time:r.date, open:r.open, high:r.high, low:r.low, close:r.close})));
     priceSeries = candle;
@@ -222,10 +237,20 @@ function renderCharts(){
     closeLine.setData(rows.map(r=>({time:r.date, value:r.close})));
     priceSeries = closeLine;
   }
-  const mkLine = (arr, color, width=2) => { const s = chart1.addSeries(LightweightCharts.LineSeries, {color, lineWidth:width}); s.setData(rows.map((r,i)=>({time:r.date, value: arr[i]})).filter(p=>p.value!=null)); return s; };
-    mkLine(ind.bb_upper, '#fbbf24', 1); mkLine(ind.bb_middle, '#94a3b8', 1); mkLine(ind.bb_lower, '#fbbf24', 1);
-  mkLine(ind.sma20, '#7dd3fc', 1.5); mkLine(ind.sma50, '#a78bfa', 1.5);
-  addFibRetracement(priceSeries, (fullData && fullData.rows) || rows);
+  if(!fullpage){
+    const mkLine = (arr, color, width=2) => { const s = chart1.addSeries(LightweightCharts.LineSeries, {color, lineWidth:width}); s.setData(rows.map((r,i)=>({time:r.date, value: arr[i]})).filter(p=>p.value!=null)); return s; };
+      mkLine(ind.bb_upper, '#fbbf24', 1); mkLine(ind.bb_middle, '#94a3b8', 1); mkLine(ind.bb_lower, '#fbbf24', 1);
+    mkLine(ind.sma20, '#7dd3fc', 1.5); mkLine(ind.sma50, '#a78bfa', 1.5);
+    addFibRetracement(priceSeries, (fullData && fullData.rows) || rows);
+  }
+  const ov = document.querySelector('#fp-overlay');
+  if(ov && fullData && fullData.rows && fullData.rows.length){
+    const last = fullData.rows[fullData.rows.length-1];
+    const prev = fullData.rows.length>1 ? fullData.rows[fullData.rows.length-2] : null;
+    const pct = prev && prev.close ? ((last.close-prev.close)/prev.close*100) : null;
+    ov.textContent = last.close.toFixed(2) + (pct==null?'':'  ' + (pct>=0?'+':'') + pct.toFixed(2)+'%');
+    ov.style.color = pct==null?'#edf3ff' : (pct>=0?'#22c55e':'#ef4444');
+  }
   charts.price = chart1;
 
   // macd
@@ -285,6 +310,7 @@ document.querySelector('#viewmodes').addEventListener('click', e=>{
   if(e.target.closest('#fullpage')){
     document.body.classList.toggle('fullpage');
     e.target.classList.toggle('active');
+    if(fullData) renderCharts();
   }
 });
 
