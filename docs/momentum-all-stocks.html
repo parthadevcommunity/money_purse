@@ -40,6 +40,13 @@
       <option value="50">≥50</option>
       <option value="75">≥75</option>
     </select>
+    <label for="topn">Top N (scatter)</label>
+    <select id="topn">
+      <option value="0" selected>All</option>
+      <option value="50">Top 50</option>
+      <option value="100">Top 100</option>
+      <option value="200">Top 200</option>
+    </select>
     <label for="scatterdate" id="scatterdate-label" hidden>Snapshot</label>
     <select id="scatterdate" hidden></select>
   </div>
@@ -110,7 +117,9 @@ function drawScatter(){
   const padL=48,padR=16,padT=16,padB=40;const innerW=W-padL-padR,innerH=H-padT-padB;
   const colorBy=$('#colorby').value;const minScore=Number($('#minscore').value);
   const selDate=$('#scatterdate').value||sortedDates.at(-1);
-  const dayPoints=points.filter(p=>p.date===selDate && p.score>=minScore);
+  const topN=Number($('#topn').value);
+  let dayPoints=points.filter(p=>p.date===selDate && p.score>=minScore);
+  if(topN>0)dayPoints=dayPoints.filter(p=>Number.isFinite(p.rank)&&p.rank<=topN);
   const maxRank=Math.max(...dayPoints.map(p=>p.rank),1);
   // axes: x=rank, y=score
   ctx.strokeStyle='#26334d';ctx.lineWidth=1;
@@ -150,6 +159,7 @@ canvas.addEventListener('mousemove',e=>{
 canvas.addEventListener('mouseleave',()=>{$('#tooltip').style.display='none'});
 $('#colorby').addEventListener('change',draw);
 $('#minscore').addEventListener('change',draw);
+$('#topn').addEventListener('change',draw);
 window.addEventListener('resize',resize);
 function updateScatterDateVisibility(){const isScatter=$('#view').value==='scatter';$('#scatterdate-label').hidden=!isScatter;$('#scatterdate').hidden=!isScatter;}
 async function init(){try{await load();const sel=$('#scatterdate');sel.innerHTML=sortedDates.slice().reverse().map(d=>`<option value="${d}">${d}</option>`).join('');sel.value=sortedDates.at(-1);updateScatterDateVisibility();resize();draw()}catch(e){$('#info').textContent=e.message;$('#info').className='error'}}
