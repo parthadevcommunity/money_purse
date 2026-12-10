@@ -14,18 +14,20 @@
     .grid line{stroke:#1f2a3f;stroke-width:1}.axis{fill:#9aabc7;font-size:11px}.line{fill:none;stroke-width:2.5}.point{stroke:#0b1020;stroke-width:1}
     .legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;color:var(--muted);font-size:12px}.swatch{display:inline-block;width:12px;height:3px;margin-right:6px;vertical-align:middle}
     .info{color:var(--muted);font-size:12px;margin-top:10px}.error{padding:22px;color:#fecaca}.empty{padding:22px;color:var(--muted)}
+    label.chk{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
   </style>
 </head>
 <body><main>
   <a class="home" href="index.html">← Home (Momentum Ranks)</a>
   <h1>Stock Combined History</h1>
-  <div class="sub">Overlay value and momentum scores for a stock, plus a simple combined average (50/50).</div>
+  <div class="sub">Combined rank score per stock over time: Growth 35% + Value 35% + Momentum 30%. Each source rank is converted to a 0-100 score against that snapshot's ranked universe; missing sources receive worst rank + 1.</div>
   <div class="toolbar">
     <label for="stock">Stock</label>
     <input id="stock" type="search" list="stock-options" placeholder="Type a stock symbol">
     <datalist id="stock-options"></datalist>
     <label for="range">Timeframe</label>
     <select id="range"><option value="30">1 month</option><option value="90" selected>3 months</option><option value="180">6 months</option><option value="all">All history</option></select>
+    <label class="chk"><input id="showcomp" type="checkbox"> Show components</label>
   </div>
   <section class="chart">
     <div id="chart"><div class="empty">Loading…</div></div>
@@ -35,28 +37,82 @@
 </main>
 <script>
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let valueData=null, momData=null;
+let G=null,V=null,M=null;
 function number(v){if(v===null||v===undefined||v==='')return null;const p=Number(v);return Number.isFinite(p)?p:null}
-async function load(){if(valueData&&momData)return;const [vr,mr]=await Promise.all([fetch('stock-value-history.json',{cache:'no-store'}),fetch('stock-momentum-history.json',{cache:'no-store'})]);if(!vr.ok||!mr.ok)throw new Error('History not published');valueData=await vr.json();momData=await mr.json();const opts=[...new Set([...Object.keys(valueData.stocks||{}),...Object.keys(momData.stocks||{})])].sort();$('#stock-options').innerHTML=opts.map(s=>`<option value="${esc(s)}"></option>`).join('');}
+async function load(){
+  if(G&&V&&M)return;
+  const [gr,vr,mr]=await Promise.all([fetch('stock-growth-history.json',{cache:'no-store'}),fetch('stock-value-history.json',{cache:'no-store'}),fetch('stock-momentum-history.json',{cache:'no-store'})]);
+  if(!gr.ok||!vr.ok||!mr.ok)throw new Error('History not published');
+  G=await gr.json();V=await vr.json();M=await mr.json();
+  const opts=[...new Set([...Object.keys(G.stocks||{}),...Object.keys(V.stocks||{}),...Object.keys(M.stocks||{})])].sort();
+  $('#stock-options').innerHTML=opts.map(s=>`<option value="${esc(s)}"></option>`).join('');
+}
+// build per-source: symbol -> {date: rank}, and date -> N (ranked count)
+function sourceMaps(data){
+  const bySym={};
+  const byDateN={};
+  for(const [sym,entry] of Object.entries(data.stocks||{})){
+    const m={};
+    for(const p of (entry.points||[])){if(p.rank!=null){m[p.date]=Number(p.rank);}}
+    bySym[sym]=m;
+  }
+  // N per date = number of stocks with a rank on that date
+  const dateCounts={};
+  for(const entry of Object.values(data.stocks||{})){
+    for(const p of (entry.points||[])){if(p.rank!=null){dateCounts[p.date]=(dateCounts[p.date]||0)+1;}}
+  }
+  return {bySym, dateCounts};
+}
+function latestDateLE(dates, target){ // dates sorted asc
+  let res=null;
+  for(const d of dates){if(d<=target)res=d;else break;}
+  return res;
+}
+function rankToScore(rank,N){ // higher better, 0-100
+  if(N<=1)return 100;
+  return 100*(N-rank)/(N-1);
+}
+function combinedSeries(symbol){
+  const gMaps=sourceMaps(G), vMaps=sourceMaps(V), mMaps=sourceMaps(M);
+  const growthDates=[...(G.snapshot_dates||[])].sort();
+  const valueDates=[...(V.snapshot_dates||[])].sort();
+  const momDates=[...(M.snapshot_dates||[])].sort();
+  const gBySym=gMaps.bySym[symbol]||{};
+  const vBySym=vMaps.bySym[symbol]||{};
+  const mBySym=mMaps.bySym[symbol]||{};
+  const rows=[];
+  for(const gd of growthDates){
+    const vd=latestDateLE(valueDates,gd);
+    const md=latestDateLE(momDates,gd);
+    if(!vd||!md)continue;
+    const gN=gMaps.dateCounts[gd]||1;
+    const vN=vMaps.dateCounts[vd]||1;
+    const mN=mMaps.dateCounts[md]||1;
+    const gRank=gBySym[gd]!=null?gBySym[gd]:(gN+1);
+    const vRank=vBySym[vd]!=null?vBySym[vd]:(vN+1);
+    const mRank=mBySym[md]!=null?mBySym[md]:(mN+1);
+    const gScore=rankToScore(gRank,gN);
+    const vScore=rankToScore(vRank,vN);
+    const mScore=rankToScore(mRank,mN);
+    const combined=0.35*gScore+0.35*vScore+0.30*mScore;
+    rows.push({date:gd,combined,gScore,vScore,mScore,gRank,vRank,mRank});
+  }
+  return rows;
+}
 function render(){
   const symbol=$('#stock').value.trim().toUpperCase();
   const range=$('#range').value;
+  const showComp=$('#showcomp').checked;
   const chart=$('#chart'), info=$('#info'), legend=$('#legend');
-  if(!valueData||!momData){chart.innerHTML='<div class="empty">Loading…</div>';return}
-  const vEntry=valueData.stocks&&valueData.stocks[symbol];
-  const mEntry=momData.stocks&&momData.stocks[symbol];
-  if(!vEntry&&!mEntry){chart.innerHTML=`<div class="empty">No history for ${esc(symbol||'this stock')}.</div>`;legend.innerHTML='';info.textContent='';return}
-  // map date -> value score / momentum score
-  const vMap=new Map((vEntry?.points||[]).map(p=>[p.date,number(p.value_score)]));
-  const mMap=new Map((mEntry?.points||[]).map(p=>[p.date,number(p.score)]));
-  const dateSet=new Set([...vMap.keys(),...mMap.keys()]);
-  let dates=[...dateSet].sort();
+  if(!G||!V||!M){chart.innerHTML='<div class="empty">Loading…</div>';return}
+  const rows=combinedSeries(symbol);
+  if(!rows.length){chart.innerHTML=`<div class="empty">No combined history for ${esc(symbol||'this stock')}.</div>`;legend.innerHTML='';info.textContent='';return}
+  let dates=rows.map(r=>r.date);
   if(range!=='all'&&dates.length){const latest=new Date(`${dates.at(-1)}T00:00:00Z`);latest.setUTCDate(latest.getUTCDate()-Number(range));const start=latest.toISOString().slice(0,10);dates=dates.filter(d=>d>=start)}
-  const rows=dates.map(d=>({date:d,value:vMap.get(d)??null,mom:mMap.get(d)??null}));
-  const series=rows.filter(r=>r.value!==null||r.mom!==null);
+  const series=rows.filter(r=>dates.includes(r.date));
   if(!series.length){chart.innerHTML='<div class="empty">No values in range.</div>';legend.innerHTML='';info.textContent='';return}
   const W=900,H=340,L=58,R=20,T=18,B=42,innerW=W-L-R,innerH=H-T-B;
-  const vals=series.flatMap(r=>[r.value,r.mom].filter(Number.isFinite));
+  const vals=series.map(r=>r.combined);
   const minV=Math.min(...vals),maxV=Math.max(...vals);
   const pad=Math.max(1,(maxV-minV)*0.12||1);
   const yMin=Math.max(0,Math.floor(minV-pad)),yMax=Math.min(100,Math.ceil(maxV+pad));
@@ -65,21 +121,24 @@ function render(){
   const grid=Array.from({length:5},(_,i)=>yMin+(yMax-yMin)*i/4).map(v=>`<g><line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L-8}" y="${y(v)+4}" text-anchor="end">${v.toFixed(1)}</text></g>`).join('');
   const ticks=[...new Set([0,Math.floor((series.length-1)/2),series.length-1])];
   const labels=ticks.map(i=>`<text class="axis" x="${x(i)}" y="${H-12}" text-anchor="${i===0?'start':i===series.length-1?'end':'middle'}">${esc(series[i].date)}</text>`).join('');
-  function pathFor(key,color){const pts=series.map((r,i)=>({i,v:r[key]})).filter(p=>Number.isFinite(p.v));if(!pts.length)return '';const d=pts.map((p,pi)=>`${pi?'L':'M'}${x(p.i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');const c=pts.map(p=>`<circle cx="${x(p.i)}" cy="${y(p.v)}" r="3" fill="${color}"><title>${series[p.i].date}: ${series[p.i][key === 'value'?'value':'mom']}</title></circle>`).join('');return `<path class="line" stroke="${color}" d="${d}"/>${c}`;}
-  const valuePath=pathFor('value','#7dd3fc');
-  const momPath=pathFor('mom','#fbbf24');
-  // combined average line
-  const combined=series.map((r,i)=>({i,v:(Number.isFinite(r.value)&&Number.isFinite(r.mom))?(r.value+r.mom)/2:null})).filter(p=>p.v!==null);
-  const combPath=combined.length?`<path class="line" stroke="#34d399" d="${combined.map((p,pi)=>`${pi?'L':'M'}${x(p.i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ')}"/>`+combined.map(p=>`<circle cx="${x(p.i)}" cy="${y(p.v)}" r="3" fill="#34d399"><title>${series[p.i].date}: ${p.v.toFixed(2)}</title></circle>`).join(''):'';
-  chart.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Combined history for ${esc(symbol)}">${grid}${labels}${valuePath}${momPath}${combPath}</svg>`;
-  legend.innerHTML=`<div><span class="swatch" style="background:#7dd3fc"></span>Value score</div><div><span class="swatch" style="background:#fbbf24"></span>Momentum score</div><div><span class="swatch" style="background:#34d399"></span>Combined (50/50 avg)</div>`;
+  const combPath=`<path class="line" stroke="#7dd3fc" d="${series.map((r,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(r.combined).toFixed(1)}`).join(' ')}"/>`+series.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r.combined)}" r="3.5" fill="#7dd3fc"><title>${r.date}: ${r.combined.toFixed(2)}</title></circle>`).join('');
+  let compPaths='';
+  if(showComp){
+    const mk=(key,color)=>`<path class="line" stroke="${color}" stroke-dasharray="4 3" d="${series.map((r,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(r[key]).toFixed(1)}`).join(' ')}"/>`+series.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r[key])}" r="2.5" fill="${color}"><title>${r.date}: ${r[key].toFixed(2)}</title></circle>`).join('');
+    compPaths=mk('gScore','#f87171')+mk('vScore','#fbbf24')+mk('mScore','#34d399');
+  }
+  chart.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Combined history for ${esc(symbol)}">${grid}${labels}${compPaths}${combPath}</svg>`;
+  legend.innerHTML=showComp
+    ?`<div><span class="swatch" style="background:#7dd3fc"></span>Combined</div><div><span class="swatch" style="background:#f87171"></span>Growth score</div><div><span class="swatch" style="background:#fbbf24"></span>Value score</div><div><span class="swatch" style="background:#34d399"></span>Momentum score</div>`
+    :`<div><span class="swatch" style="background:#7dd3fc"></span>Combined (Growth 35% + Value 35% + Momentum 30%)</div>`;
   const last=series.at(-1);
-  info.textContent=`Latest (${last.date}): value ${last.value??'n/a'}, momentum ${last.mom??'n/a'}. ${series.length} snapshots in range.`;
+  info.textContent=`Latest (${last.date}): combined ${last.combined.toFixed(2)} (growth ${last.gScore.toFixed(1)}, value ${last.vScore.toFixed(1)}, momentum ${last.mScore.toFixed(1)}). ${series.length} snapshots in range.`;
 }
 async function init(){try{await load();const params=new URLSearchParams(location.search);const q=params.get('stock');if(q)$('#stock').value=q.toUpperCase();render()}catch(e){$('#chart').innerHTML=`<div class="error">${esc(e.message)}</div>`}}
-$('#stock').addEventListener('input',()=>{if(valueData&&momData)render()});
-$('#stock').addEventListener('change',()=>{if(valueData&&momData)render()});
-$('#range').addEventListener('change',()=>{if(valueData&&momData)render()});
+$('#stock').addEventListener('input',()=>{if(G&&V&&M)render()});
+$('#stock').addEventListener('change',()=>{if(G&&V&&M)render()});
+$('#range').addEventListener('change',()=>{if(G&&V&&M)render()});
+$('#showcomp').addEventListener('change',()=>{if(G&&V&&M)render()});
 init();
 </script>
 </body></html>
