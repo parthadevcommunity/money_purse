@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stock Trend Analysis</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0b1020; --panel:#111a2e; --line:#26334d; --muted:#9aabc7; --text:#edf3ff; --accent:#7dd3fc; --up:#22c55e; --down:#ef4444; --warn:#fbbf24; }
+    * { box-sizing:border-box }
+    body { margin:0; background:radial-gradient(ellipse at top,#172746,var(--bg) 55%); color:var(--text); font:14px/1.45 ui-sans-serif,system-ui,-apple-system,sans-serif }
+    main { max-width:1400px; margin:auto; padding:24px }
+    h1 { margin:0 0 4px; font-size:clamp(22px,4vw,34px); letter-spacing:-.04em }
+    .sub { color:var(--muted); margin-bottom:18px }
+    .toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:14px 0 }
+    input,select,button { min-height:40px; border:1px solid var(--line); border-radius:10px; background:#101a2d; color:var(--text); padding:0 13px; font:inherit }
+    input { flex:1 1 260px; max-width:360px }
+    button { cursor:pointer }
+    button:hover { border-color:var(--accent) }
+    button.active { border-color:var(--accent); color:var(--accent) }
+    .badge { display:inline-block; border-radius:999px; padding:6px 14px; font-size:15px; font-weight:700 }
+    .badge.uptrend { color:#bbf7d0; background:#14532d66; border:1px solid #22c55e55 }
+    .badge.downtrend { color:#fecaca; background:#7f1d1d66; border:1px solid #ef444455 }
+    .badge.sideways { color:#fde68a; background:#713f1266; border:1px solid #fbbf2455 }
+    .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:14px 0 }
+    .card { border:1px solid var(--line); border-radius:12px; background:#0e1729ef; padding:12px }
+    .card .label { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em }
+    .card .value { font-size:20px; font-weight:700; margin-top:4px }
+    .chart-panel { border:1px solid var(--line); border-radius:14px; background:#0e1729ef; padding:10px; margin:12px 0 }
+    .chart-title { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; margin:6px 8px 4px }
+    .chart { width:100%; height:320px }
+    .chart.small { height:180px }
+    .reasons { color:var(--muted); font-size:13px; margin:8px 0 }
+    .reasons li { margin:2px 0 }
+    .error { padding:18px; color:#fecaca }
+    .row { display:flex; flex-wrap:wrap; gap:12px; align-items:center }
+    @media(max-width:700px){ .chart{height:260px} }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Stock Trend Analysis</h1>
+  <div class="sub" id="source">Enter a stock symbol to load cached price history.</div>
+
+  <div class="toolbar">
+    <input id="symbol" list="symbols" placeholder="Symbol (e.g. RELIANCE)" aria-label="Stock symbol">
+    <datalist id="symbols"></datalist>
+    <button id="load" type="button">Load</button>
+    <span id="trend-badge" class="badge sideways">—</span>
+  </div>
+
+  <div class="toolbar" id="timeframes">
+    <button data-days="30" type="button">1M</button>
+    <button data-days="90" type="button">3M</button>
+    <button data-days="180" type="button" class="active">6M</button>
+    <button data-days="365" type="button">1Y</button>
+    <button data-days="0" type="button">All</button>
+  </div>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="reasons"><ul id="reasons"></ul></div>
+
+  <section class="chart-panel">
+    <div class="chart-title">Price · Bollinger Bands · Moving Averages</div>
+    <div id="chart-price" class="chart"></div>
+  </section>
+  <section class="chart-panel">
+    <div class="chart-title">MACD (12,26,9)</div>
+    <div id="chart-macd" class="chart small"></div>
+  </section>
+  <section class="chart-panel">
+    <div class="chart-title">RSI (14)</div>
+    <div id="chart-rsi" class="chart small"></div>
+  </section>
+</main>
+
+<script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+const $ = sel => document.querySelector(sel);
+let fullData = null;
+let currentDays = 180;
+const charts = {};
+
+function esc(v){ return String(v ?? ''); }
+
+async function loadSymbols(q=''){
+  try {
+    const r = await fetch(`/api/symbols?q=${encodeURIComponent(q)}&limit=200`);
+    const d = await r.json();
+    const dl = document.querySelector('#symbols');
+    dl.innerHTML = (d.symbols||[]).map(s=>`<option value="${esc(s)}">`).join('');
+  } catch(e){}
+}
+
+async function loadStock(symbol){
+  if(!symbol) return;
+  document.querySelector('#source').textContent = `Loading ${symbol}…`;
+  try {
+    const r = await fetch(`/api/prices?symbol=${encodeURIComponent(symbol)}`);
+    const d = await r.json();
+    if(d.error) throw new Error(d.error);
+    fullData = d;
+    document.querySelector('#source').textContent = `${d.symbol} · ${d.rows.length} sessions · trend: ${d.trend.label}`;
+    const badge = document.querySelector('#trend-badge');
+    badge.textContent = d.trend.label;
+    badge.className = 'badge ' + d.trend.label.toLowerCase();
+    renderCards(d);
+    renderReasons(d.trend.reasons);
+    renderCharts();
+  } catch(e){
+    document.querySelector('#source').textContent = `Could not load: ${esc(e.message)}`;
+  }
+}
+
+function filterRows(){
+  if(!fullData) return {rows:[], ind:{}};
+  const rows = fullData.rows;
+  if(currentDays===0) return {rows, ind:fullData.indicators};
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - currentDays);
+  // use last date in data as reference for cutoff
+  const last = new Date(rows[rows.length-1].date);
+  const ref = new Date(last);
+  ref.setDate(ref.getDate() - currentDays);
+  const cutoffStr = ref.toISOString().slice(0,10);
+  const idx = rows.findIndex(r=>r.date>=cutoffStr);
+  const start = idx<0?0:idx;
+  const slicedRows = rows.slice(start);
+  // slice indicators too
+  const ind = {};
+  for(const k of Object.keys(fullData.indicators)){
+    ind[k] = fullData.indicators[k].slice(start);
+  }
+  return {rows:slicedRows, ind};
+}
+
+function toTime(r){ return r.date; }
+
+function renderCards(d){
+  const last = d.rows[d.rows.length-1];
+  const ind = d.indicators;
+  const i = d.rows.length-1;
+  const cards = [
+    {label:'Close', value: last.close?.toFixed(2)},
+    {label:'RSI 14', value: ind.rsi14[i]?.toFixed(2)},
+    {label:'MACD', value: ind.macd[i]?.toFixed(2)},
+    {label:'Signal', value: ind.macd_signal[i]?.toFixed(2)},
+    {label:'BB Upper', value: ind.bb_upper[i]?.toFixed(2)},
+    {label:'BB Lower', value: ind.bb_lower[i]?.toFixed(2)},
+    {label:'SMA 20', value: ind.sma20[i]?.toFixed(2)},
+    {label:'SMA 50', value: ind.sma50[i]?.toFixed(2)},
+    {label:'Trend score', value: d.trend.score},
+  ];
+  document.querySelector('#cards').innerHTML = cards.map(c=>`<div class="card"><div class="label">${esc(c.label)}</div><div class="value">${esc(c.value)}</div></div>`).join('');
+}
+
+function renderReasons(rs){
+  document.querySelector('#reasons').innerHTML = (rs||[]).map(r=>`<li>${esc(r)}</li>`).join('');
+}
+
+function makeChart(container){
+  return LightweightCharts.createChart(container, {
+    layout: { background: { type: (window.LightweightCharts && LightweightCharts.ColorType) ? LightweightCharts.ColorType.Solid : 'solid', color: '#0e1729' }, textColor: '#edf3ff' },
+    grid: { vertLines: { color: '#1f2a44' }, horzLines: { color: '#1f2a44' } },
+    timeScale: { borderColor: '#26334d', timeVisible: false },
+    rightPriceScale: { borderColor: '#26334d' },
+    crosshair: { mode: (LightweightCharts.CrosshairMode && LightweightCharts.CrosshairMode.Normal) || 0 },
+  });
+}
+
+function renderCharts(){
+  if(!fullData) return;
+  const {rows, ind} = filterRows();
+  // price chart
+  const pc = document.querySelector('#chart-price');
+  pc.innerHTML='';
+  const chart1 = makeChart(pc);
+  const candle = chart1.addSeries(LightweightCharts.CandlestickSeries, { upColor:'#22c55e', downColor:'#ef4444', borderUpColor:'#22c55e', borderDownColor:'#ef4444', wickUpColor:'#22c55e', wickDownColor:'#ef4444' });
+  candle.setData(rows.map(r=>({time:r.date, open:r.open, high:r.high, low:r.low, close:r.close})));
+    const mkLine = (arr, color, width=2) => { const s = chart1.addSeries(LightweightCharts.LineSeries, {color, lineWidth:width}); s.setData(rows.map((r,i)=>({time:r.date, value: arr[i]})).filter(p=>p.value!=null)); return s; };
+  mkLine(ind.bb_upper, '#fbbf24', 1);
+  mkLine(ind.bb_middle, '#94a3b8', 1);
+  mkLine(ind.bb_lower, '#fbbf24', 1);
+  mkLine(ind.sma20, '#7dd3fc', 1.5);
+  mkLine(ind.sma50, '#a78bfa', 1.5);
+  charts.price = chart1;
+
+  // macd
+  const mc = document.querySelector('#chart-macd');
+  mc.innerHTML='';
+  const chart2 = makeChart(mc);
+  const hist = chart2.addSeries(LightweightCharts.HistogramSeries, { color:'#22c55e' });
+  hist.setData(rows.map((r,i)=>({time:r.date, value: ind.macd_hist[i], color: (ind.macd_hist[i]||0)>=0?'#22c55e':'#ef4444'})).filter(p=>p.value!=null));
+    const mLine = chart2.addSeries(LightweightCharts.LineSeries, {color:'#7dd3fc', lineWidth:2}); mLine.setData(rows.map((r,i)=>({time:r.date, value:ind.macd[i]})).filter(p=>p.value!=null));
+    const sLine = chart2.addSeries(LightweightCharts.LineSeries, {color:'#fbbf24', lineWidth:2}); sLine.setData(rows.map((r,i)=>({time:r.date, value:ind.macd_signal[i]})).filter(p=>p.value!=null));
+  charts.macd = chart2;
+
+  // rsi
+  const rc = document.querySelector('#chart-rsi');
+  rc.innerHTML='';
+  const chart3 = makeChart(rc);
+    const rsiLine = chart3.addSeries(LightweightCharts.LineSeries, {color:'#a78bfa', lineWidth:2}); rsiLine.setData(rows.map((r,i)=>({time:r.date, value:ind.rsi14[i]})).filter(p=>p.value!=null));
+  // overbought/oversold lines
+    const ob = chart3.addSeries(LightweightCharts.LineSeries, {color:'#ef4444', lineWidth:1, lineStyle:LightweightCharts.LineStyle.Dashed}); ob.setData(rows.map(r=>({time:r.date, value:70})));
+    const os = chart3.addSeries(LightweightCharts.LineSeries, {color:'#22c55e', lineWidth:1, lineStyle:LightweightCharts.LineStyle.Dashed}); os.setData(rows.map(r=>({time:r.date, value:30})));
+  charts.rsi = chart3;
+
+  // sync time scales
+  const sync = (source, targets) => {
+    source.timeScale().subscribeVisibleLogicalRangeChange(range=>{
+      if(!range) return;
+      targets.forEach(t=>t.timeScale().setVisibleLogicalRange(range));
+    });
+  };
+  sync(chart1, [chart2, chart3]);
+  sync(chart2, [chart1, chart3]);
+  sync(chart3, [chart1, chart2]);
+}
+
+document.querySelector('#load').addEventListener('click', ()=>loadStock(document.querySelector('#symbol').value.trim()));
+document.querySelector('#symbol').addEventListener('keydown', e=>{ if(e.key==='Enter') loadStock(e.target.value.trim()); });
+document.querySelector('#symbol').addEventListener('input', e=>{ if(e.target.value.length>=2) loadSymbols(e.target.value.trim()); });
+
+document.querySelector('#timeframes').addEventListener('click', e=>{
+  const btn = e.target.closest('button[data-days]');
+  if(!btn) return;
+  document.querySelectorAll('#timeframes button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  currentDays = parseInt(btn.dataset.days,10);
+  renderCharts();
+});
+
+// initial symbols
+loadSymbols('');
+</script>
+</body>
+</html>

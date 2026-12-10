@@ -153,11 +153,11 @@ function renderReasons(rs){ document.querySelector('#reasons').innerHTML = (rs||
 
 function makeChart(container){
   return LightweightCharts.createChart(container, {
-    layout: { background: { color: '#0e1729' }, textColor: '#edf3ff' },
+    layout: { background: { type: (window.LightweightCharts && LightweightCharts.ColorType) ? LightweightCharts.ColorType.Solid : 'solid', color: '#0e1729' }, textColor: '#edf3ff' },
     grid: { vertLines: { color: '#1f2a44' }, horzLines: { color: '#1f2a44' } },
     timeScale: { borderColor: '#26334d', timeVisible: false },
     rightPriceScale: { borderColor: '#26334d' },
-    crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+    crosshair: { mode: (LightweightCharts.CrosshairMode && LightweightCharts.CrosshairMode.Normal) || 0 },
   });
 }
 
@@ -166,24 +166,24 @@ function renderCharts(){
   const {rows, ind} = filterRows();
   const pc = document.querySelector('#chart-price'); pc.innerHTML='';
   const chart1 = makeChart(pc);
-  const candle = chart1.addCandlestickSeries({ upColor:'#22c55e', downColor:'#ef4444', borderUpColor:'#22c55e', borderDownColor:'#ef4444', wickUpColor:'#22c55e', wickDownColor:'#ef4444' });
+  const candle = chart1.addSeries(LightweightCharts.CandlestickSeries, { upColor:'#22c55e', downColor:'#ef4444', borderUpColor:'#22c55e', borderDownColor:'#ef4444', wickUpColor:'#22c55e', wickDownColor:'#ef4444' });
   candle.setData(rows.map(r=>({time:r.date, open:r.open, high:r.high, low:r.low, close:r.close})));
-  const mkLine = (arr, color, width=2) => { const s = chart1.addLineSeries({color, lineWidth:width}); s.setData(rows.map((r,i)=>({time:r.date, value: arr[i]})).filter(p=>p.value!=null)); return s; };
+  const mkLine = (arr, color, width=2) => { const s = chart1.addSeries(LightweightCharts.LineSeries, {color, lineWidth:width}); s.setData(rows.map((r,i)=>({time:r.date, value: arr[i]})).filter(p=>p.value!=null)); return s; };
   mkLine(ind.bb_upper, '#fbbf24', 1); mkLine(ind.bb_middle, '#94a3b8', 1); mkLine(ind.bb_lower, '#fbbf24', 1);
   mkLine(ind.sma20, '#7dd3fc', 1.5); mkLine(ind.sma50, '#a78bfa', 1.5);
 
   const mc = document.querySelector('#chart-macd'); mc.innerHTML='';
   const chart2 = makeChart(mc);
-  const hist = chart2.addHistogramSeries({ color:'#22c55e' });
+  const hist = chart2.addSeries(LightweightCharts.HistogramSeries, { color:'#22c55e' });
   hist.setData(rows.map((r,i)=>({time:r.date, value: ind.macd_hist[i], color: (ind.macd_hist[i]||0)>=0?'#22c55e':'#ef4444'})).filter(p=>p.value!=null));
-  const mLine = chart2.addLineSeries({color:'#7dd3fc', lineWidth:2}); mLine.setData(rows.map((r,i)=>({time:r.date, value:ind.macd[i]})).filter(p=>p.value!=null));
-  const sLine = chart2.addLineSeries({color:'#fbbf24', lineWidth:2}); sLine.setData(rows.map((r,i)=>({time:r.date, value:ind.macd_signal[i]})).filter(p=>p.value!=null));
+  const mLine = chart2.addSeries(LightweightCharts.LineSeries, {color:'#7dd3fc', lineWidth:2}); mLine.setData(rows.map((r,i)=>({time:r.date, value:ind.macd[i]})).filter(p=>p.value!=null));
+  const sLine = chart2.addSeries(LightweightCharts.LineSeries, {color:'#fbbf24', lineWidth:2}); sLine.setData(rows.map((r,i)=>({time:r.date, value:ind.macd_signal[i]})).filter(p=>p.value!=null));
 
   const rc = document.querySelector('#chart-rsi'); rc.innerHTML='';
   const chart3 = makeChart(rc);
-  const rsiLine = chart3.addLineSeries({color:'#a78bfa', lineWidth:2}); rsiLine.setData(rows.map((r,i)=>({time:r.date, value:ind.rsi14[i]})).filter(p=>p.value!=null));
-  const ob = chart3.addLineSeries({color:'#ef4444', lineWidth:1, lineStyle:LightweightCharts.LineStyle.Dashed}); ob.setData(rows.map(r=>({time:r.date, value:70})));
-  const os = chart3.addLineSeries({color:'#22c55e', lineWidth:1, lineStyle:LightweightCharts.LineStyle.Dashed}); os.setData(rows.map(r=>({time:r.date, value:30})));
+  const rsiLine = chart3.addSeries(LightweightCharts.LineSeries, {color:'#a78bfa', lineWidth:2}); rsiLine.setData(rows.map((r,i)=>({time:r.date, value:ind.rsi14[i]})).filter(p=>p.value!=null));
+  const ob = chart3.addSeries(LightweightCharts.LineSeries, {color:'#ef4444', lineWidth:1, lineStyle:LightweightCharts.LineStyle.Dashed}); ob.setData(rows.map(r=>({time:r.date, value:70})));
+  const os = chart3.addSeries(LightweightCharts.LineSeries, {color:'#22c55e', lineWidth:1, lineStyle:LightweightCharts.LineStyle.Dashed}); os.setData(rows.map(r=>({time:r.date, value:30})));
 
   const sync = (source, targets) => { source.timeScale().subscribeVisibleLogicalRangeChange(range=>{ if(!range) return; targets.forEach(t=>t.timeScale().setVisibleLogicalRange(range)); }); };
   sync(chart1, [chart2, chart3]); sync(chart2, [chart1, chart3]); sync(chart3, [chart1, chart2]);
