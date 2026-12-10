@@ -75,7 +75,7 @@ function render(){
   else if(measure==='rank'){yMin=Math.max(1,Math.floor(minV-pad));yMax=Math.ceil(maxV+pad)}
   else {yMin=Math.max(0,Math.floor(minV-pad));yMax=Math.ceil(maxV+pad)}
   const x=i=>L+(series.length<2?innerW/2:i/(series.length-1)*innerW);
-  const y=v=>T+(yMax-v)/(yMax-yMin||1)*innerH;
+  const y=v=>measure==='rank'?T+(v-yMin)/(yMax-yMin||1)*innerH:T+(yMax-v)/(yMax-yMin||1)*innerH;
   const grid=Array.from({length:5},(_,i)=>yMin+(yMax-yMin)*i/4).map(v=>`<g><line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L-8}" y="${y(v)+4}" text-anchor="end">${measure==='score'||measure==='day_change'?v.toFixed(1):Math.round(v)}</text></g>`).join('');
   const ticks=[...new Set([0,Math.floor((series.length-1)/2),series.length-1])];
   const labels=ticks.map(i=>`<text class="axis" x="${x(i)}" y="${H-12}" text-anchor="${i===0?'start':i===series.length-1?'end':'middle'}">${esc(series[i].date)}</text>`).join('');
