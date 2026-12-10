@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import sqlite3
+from bisect import bisect_left
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -49,6 +50,13 @@ def load_rows(path: Path) -> dict:
             """,
             (latest,),
         ).fetchall()
+        daily_closes = {}
+        for symbol, trade_date, close in connection.execute(
+            "SELECT symbol,trade_date,close FROM daily_prices WHERE close IS NOT NULL ORDER BY symbol,trade_date"
+        ):
+            dates, closes = daily_closes.setdefault(symbol, ([], []))
+            dates.append(int(trade_date.replace("-", "")))
+            closes.append(float(close))
         categories = {
             row["symbol"]: row["category"]
             for row in connection.execute(
@@ -66,6 +74,7 @@ def load_rows(path: Path) -> dict:
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='stock_classifications'"
         ).fetchone() else {}
 
+    snapshot_key = int(latest.replace("-", ""))
     rows = []
     for record in snapshots:
         metrics = json.loads(record["metrics_json"]) if record["metrics_json"] else {
@@ -75,6 +84,15 @@ def load_rows(path: Path) -> dict:
             "Momentum_Status": record["momentum_status"] or "",
             "Close": str(record["close"]),
         }
+        close = record["close"]
+        price_difference = None
+        history = daily_closes.get(record["symbol"])
+        if history and close:
+            index = bisect_left(history[0], snapshot_key) - 1
+            if index >= 0 and history[1][index]:
+                price_difference = round(float(close) - history[1][index], 2)
+        metrics["Price_Difference"] = price_difference
+        metrics["Day_Change"] = price_difference
         metrics["Market_Cap"] = categories.get(record["symbol"], "Unclassified")
         sector, sector_index = sectors.get(record["symbol"], (None, None))
         metrics.setdefault("Sector", sector or "Unclassified")

@@ -48,15 +48,16 @@ def average_equity(opening_equity: Number, closing_equity: Number) -> float | No
 
 
 def calculate_roe(net_income: Number, average_equity_value: Number) -> float | None:
-    return calculate_ratio(net_income, average_equity_value, multiplier=100)
-
+    # Negative equity is not a meaningful ROE denominator; treat it as missing.
+    return calculate_ratio(net_income, average_equity_value, multiplier=100, positive_denominator=True)
 
 def calculate_roce(ebit: Number, capital_employed: Number) -> float | None:
-    return calculate_ratio(ebit, capital_employed, multiplier=100)
-
+    # Negative capital employed is not a meaningful ROCE denominator.
+    return calculate_ratio(ebit, capital_employed, multiplier=100, positive_denominator=True)
 
 def calculate_debt_equity(total_debt: Number, total_equity: Number) -> float | None:
-    return calculate_ratio(total_debt, total_equity)
+    # Negative equity makes the ratio meaningless (and would rank as "best").
+    return calculate_ratio(total_debt, total_equity, positive_denominator=True)
 
 
 def calculate_growth_rate(current: Number, previous: Number) -> float | None:

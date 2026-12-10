@@ -189,6 +189,7 @@ def build_payload(database: Path, symbol: str) -> dict:
         "bb_upper": _series(frame, "bb_upper"),
         "bb_middle": _series(frame, "bb_middle"),
         "bb_lower": _series(frame, "bb_lower"),
+        "volume_sma20": _series(frame, "volume_sma20"),
     }
 
     return {

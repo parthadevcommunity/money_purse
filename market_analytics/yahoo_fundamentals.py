@@ -931,8 +931,11 @@ def growth_rows(payload: dict[str, Any], symbol: str) -> list[dict[str, Any]]:
             "operating_cash_flow": operating_cash,
             "roe": calculate_roe(pat, average_equity_value) if pat is not None else None,
             "roce": calculate_roce(ebit, average_capital) if ebit is not None else None,
-            "operating_margin": calculate_ratio(ebit, revenue, multiplier=100)
-            if ebit is not None and revenue else None,
+            "operating_margin": (
+                max(-200.0, min(200.0, calculate_ratio(ebit, revenue, multiplier=100)))
+                if ebit is not None and revenue and calculate_ratio(ebit, revenue, multiplier=100) is not None
+                else None
+            ),
             "total_debt": _to_crore(total_debt, currency),
             "total_equity": _to_crore(total_equity, currency),
             "source": "Yahoo Finance annual statements",

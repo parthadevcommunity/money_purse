@@ -342,11 +342,14 @@ def export_rank_history() -> int:
             for symbol, rank, score, status, close, metrics_json in records:
                 metrics = json.loads(metrics_json) if metrics_json else {}
                 day_change = None
+                price_difference = None
                 history = daily_closes.get(symbol)
                 if history and close:
                     index = bisect_left(history[0], snapshot_key) - 1
                     if index >= 0 and history[1][index]:
-                        day_change = round((close / history[1][index] - 1) * 100, 2)
+                        previous_close = history[1][index]
+                        day_change = round((close / previous_close - 1) * 100, 2)
+                        price_difference = round(float(close) - float(previous_close), 2)
                 sector, sector_index = sectors.get(symbol, (None, None))
                 sector = SECTOR_OVERRIDES.get(symbol, sector)
                 if sector in {"Financial Services", "Industrials"}:
@@ -367,6 +370,8 @@ def export_rank_history() -> int:
                     "Momentum_Status": status or metrics.get("Momentum_Status", ""),
                     "Close": close,
                     "Day_Change_%": day_change,
+                    "Day_Change": price_difference,
+                    "Price_Difference": price_difference,
                     "Return_1M_%": metrics.get("Return_1M_%", ""),
                     "Return_3M_%": metrics.get("Return_3M_%", ""),
                     "Return_6M_%": metrics.get("Return_6M_%", ""),
@@ -392,6 +397,8 @@ def export_rank_history() -> int:
                     "score": row["Momentum_V2_Score_%"],
                     "close": row["Close"],
                     "day_change": row["Day_Change_%"],
+                    "day_change_amount": row["Price_Difference"],
+                    "price_difference": row["Price_Difference"],
                     "status": row["Momentum_Status"],
                 })
             sector_momentum = _sector_momentum_for_snapshot(rows, index_prices, snapshot_date)

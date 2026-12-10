@@ -34,7 +34,7 @@
     .reasons { color:var(--muted); font-size:13px; margin:8px 0 }
     .reasons li { margin:2px 0 }
     .error { padding:18px; color:#fecaca }
-    body.fullpage .cards, body.fullpage .reasons, body.fullpage #chart-macd, body.fullpage #chart-rsi { display:none }
+    body.fullpage .cards, body.fullpage .reasons, body.fullpage #chart-volume, body.fullpage #chart-macd, body.fullpage #chart-rsi { display:none }
     body.fullpage .chart { height: 70vh }
     .row { display:flex; flex-wrap:wrap; gap:12px; align-items:center }
     @media(max-width:700px){ .chart{height:260px} }
@@ -75,6 +75,10 @@
     <div class="chart-title">Price · Bollinger Bands · Moving Averages</div>
     <div id="fp-overlay" class="fp-overlay">—</div>
     <div id="chart-price" class="chart"></div>
+  </section>
+  <section class="chart-panel">
+    <div class="chart-title">Volume</div>
+    <div id="chart-volume" class="chart small"></div>
   </section>
   <section class="chart-panel">
     <div class="chart-title">MACD (12,26,9)</div>
@@ -253,6 +257,16 @@ function renderCharts(){
   }
   charts.price = chart1;
 
+  // volume
+  const vc = document.querySelector('#chart-volume');
+  vc.innerHTML='';
+  const chartV = makeChart(vc);
+  const volHist = chartV.addSeries(LightweightCharts.HistogramSeries, { color:'#7dd3fc' });
+  volHist.setData(rows.map((r,i)=>({time:r.date, value:r.volume, color: (i>0 && r.close>=rows[i-1].close)?'#22c55e':'#ef4444'})).filter(p=>p.value!=null));
+  const volSma = chartV.addSeries(LightweightCharts.LineSeries, {color:'#fbbf24', lineWidth:1.5});
+  volSma.setData(rows.map((r,i)=>({time:r.date, value:ind.volume_sma20?ind.volume_sma20[i]:null})).filter(p=>p.value!=null));
+  charts.volume = chartV;
+
   // macd
   const mc = document.querySelector('#chart-macd');
   mc.innerHTML='';
@@ -280,9 +294,10 @@ function renderCharts(){
       targets.forEach(t=>t.timeScale().setVisibleLogicalRange(range));
     });
   };
-  sync(chart1, [chart2, chart3]);
-  sync(chart2, [chart1, chart3]);
-  sync(chart3, [chart1, chart2]);
+  sync(chart1, [chartV, chart2, chart3]);
+  sync(chartV, [chart1, chart2, chart3]);
+  sync(chart2, [chart1, chartV, chart3]);
+  sync(chart3, [chart1, chartV, chart2]);
 }
 
 document.querySelector('#load').addEventListener('click', ()=>loadStock(document.querySelector('#symbol').value.trim()));

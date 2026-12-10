@@ -319,8 +319,9 @@ def extract_observations(db: sqlite3.Connection) -> int:
             values = {"revenue": inc.get(period), "ebitda": ebitda.get(period), "pat": pat.get(period),
                       "eps": eps.get(period), "operating_cash_flow": cfo.get(period)}
             # Same raw unit applies to all monetary statement lines; source field kept.
-            margin = (operating_profit.get(period) / inc[period] * 100
+            _margin = (operating_profit.get(period) / inc[period] * 100
                       if period in operating_profit and inc.get(period) not in {None, 0} else None)
+            margin = max(-200.0, min(200.0, _margin)) if _margin is not None else None
             # Balance sheet metrics are point-in-time; use values only on matching period.
             source_json = json.dumps({
                 "income_units": income_data.get("units_in"),
@@ -459,7 +460,8 @@ def enrich_from_rendered_filings(db: sqlite3.Connection) -> int:
         ebit = (revenue - expenses + finance
                 if None not in (revenue, expenses, finance) else None)
         ebitda = ebit + depreciation if ebit is not None and depreciation is not None else None
-        margin = ebit / revenue * 100 if ebit is not None and revenue not in (None, 0) else None
+        _margin = ebit / revenue * 100 if ebit is not None and revenue not in (None, 0) else None
+        margin = (max(-200.0, min(200.0, _margin)) if _margin is not None else None)
         fv = candidates.get("fact_validation", {})
         normalized = candidates.get("normalized_inputs_crore", {})
         def candidate(field: str) -> float | None:
@@ -792,6 +794,8 @@ def enrich_from_bse_facts(db: sqlite3.Connection) -> int:
         for field, (value, fact) in metrics.items():
             if field in {"total_debt", "total_equity"}:
                 continue
+            if field == "operating_margin" and value is not None:
+                value = max(-200.0, min(200.0, value))
             if existing_values.get(field) is None or (replace_upstox and field not in nse_fields):
                 updates[field] = value
         if {"total_debt", "total_equity"} <= metrics.keys():
@@ -929,11 +933,24 @@ def score(db: sqlite3.Connection, snapshot_date: str | None = None, *, min_cover
                 data["pat_growth"] *= .5
             elif rev_growth < 0 < data["pat_growth"]:
                 data["pat_growth"] = 0.0
-        # ROE/ROCE are point-in-time ratios, not annual growth series.
-        for field in ("roe", "roce"):
-            data[field] = next((r[field] for r in reversed(rows) if r[field] is not None), None)
+        # ROE/ROCE are point-in-time ratios, not annual growth series. Drop them
+        # when the underlying equity/capital base is missing or non-positive so
+        # that negative-equity issuers do not produce misleading ratios.
+        if latest["total_equity"] is None or latest["total_equity"] <= 0:
+            data["roe"] = None
+        else:
+            data["roe"] = next((r["roe"] for r in reversed(rows) if r["roe"] is not None), None)
+        capital_base = (latest["total_debt"] or 0) + (latest["total_equity"] or 0)
+        if capital_base <= 0:
+            data["roce"] = None
+        else:
+            data["roce"] = next((r["roce"] for r in reversed(rows) if r["roce"] is not None), None)
         margins = [r["operating_margin"] for r in rows[-3:] if r["operating_margin"] is not None]
-        data["margin_improvement"] = margins[-1] - margins[0] if len(margins) >= 2 else None
+        if len(margins) >= 2:
+            improvement = margins[-1] - margins[0]
+            data["margin_improvement"] = max(-200.0, min(200.0, improvement))
+        else:
+            data["margin_improvement"] = None
         debt, equity = latest["total_debt"], latest["total_equity"]
         data["debt_equity"] = calculate_debt_equity(debt, equity)
         observation_audit = json.loads(latest["raw_observation_json"] or "{}")
