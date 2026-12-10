@@ -40,6 +40,8 @@
       <option value="50">≥50</option>
       <option value="75">≥75</option>
     </select>
+    <label for="scatterdate" id="scatterdate-label" hidden>Snapshot</label>
+    <select id="scatterdate" hidden></select>
   </div>
   <section class="panel">
     <div class="chart-wrap"><canvas id="canvas"></canvas><div class="tooltip" id="tooltip"></div></div>
@@ -55,7 +57,7 @@ const SECTOR_PALETTE=['#E6194B','#4363D8','#3CB44B','#F58231','#911EB4','#42D4F4
 let sectorColorMap={};
 function sectorColor(s){if(!sectorColorMap[s]){sectorColorMap[s]=SECTOR_PALETTE[Object.keys(sectorColorMap).length%SECTOR_PALETTE.length]}return sectorColorMap[s]}
 function groupColor(g,colorBy){return colorBy==='market_cap'?(CAP_COLORS[g]||'#6b7280'):sectorColor(g)}
-async function load(){if(historyData)return historyData;const r=await fetch('stock-momentum-history.json',{cache:'no-store'});if(!r.ok)throw new Error('Stock momentum history not published');historyData=await r.json();sortedDates=[...(historyData.snapshot_dates||[])].sort();sortedDates.forEach((d,i)=>dateIndex[d]=i);points=[];for(const [sym,entry] of Object.entries(historyData.stocks||{})){for(const p of (entry.points||[])){const sc=Number(p.score);if(!Number.isFinite(sc))continue;points.push({symbol:sym,date:p.date,xi:dateIndex[p.date],score:sc,market_cap:entry.market_cap||'Unclassified',sector:entry.sector||'Unclassified'})}}return historyData}
+async function load(){if(historyData)return historyData;const r=await fetch('stock-momentum-history.json',{cache:'no-store'});if(!r.ok)throw new Error('Stock momentum history not published');historyData=await r.json();sortedDates=[...(historyData.snapshot_dates||[])].sort();sortedDates.forEach((d,i)=>dateIndex[d]=i);points=[];for(const [sym,entry] of Object.entries(historyData.stocks||{})){for(const p of (entry.points||[])){const sc=Number(p.score);if(!Number.isFinite(sc))continue;points.push({symbol:sym,date:p.date,xi:dateIndex[p.date],score:sc,rank:Number(p.rank),market_cap:entry.market_cap||'Unclassified',sector:entry.sector||'Unclassified'})}}return historyData}
 const canvas=$('#canvas'), ctx=canvas.getContext('2d');
 let dpr=window.devicePixelRatio||1;
 function resize(){const rect=canvas.getBoundingClientRect();canvas.width=rect.width*dpr;canvas.height=rect.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
@@ -106,41 +108,53 @@ function drawScatter(){
   const rect=canvas.getBoundingClientRect();const W=rect.width,H=rect.height;
   ctx.clearRect(0,0,W,H);
   const padL=48,padR=16,padT=16,padB=40;const innerW=W-padL-padR,innerH=H-padT-padB;
-  drawAxes(W,H,padL,padR,padT,padB);
   const colorBy=$('#colorby').value;const minScore=Number($('#minscore').value);
-  const filtered=points.filter(p=>p.score>=minScore && p.xi!==undefined);
-  for(const p of filtered){
-    const x=padL+p.xi/(sortedDates.length-1||1)*innerW;
+  const selDate=$('#scatterdate').value||sortedDates.at(-1);
+  const dayPoints=points.filter(p=>p.date===selDate && p.score>=minScore);
+  const maxRank=Math.max(...dayPoints.map(p=>p.rank),1);
+  // axes: x=rank, y=score
+  ctx.strokeStyle='#26334d';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(padL,padT);ctx.lineTo(padL,H-padB);ctx.lineTo(W-padR,H-padB);ctx.stroke();
+  ctx.fillStyle='#9aabc7';ctx.font='11px system-ui';ctx.textAlign='right';
+  for(let v=0;v<=100;v+=25){const y=padT+(100-v)/100*innerH;ctx.fillText(v,padL-6,y+4);ctx.strokeStyle='#1f2a3f';ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(W-padR,y);ctx.stroke()}
+  ctx.textAlign='center';
+  for(let r=1;r<=maxRank;r+=Math.ceil(maxRank/6)){const x=padL+(r-1)/(maxRank-1||1)*innerW;ctx.fillText(r,x,H-padB+16)}
+  ctx.fillText('Rank',padL+innerW/2,H-4);ctx.save();ctx.translate(12,H/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.fillText('Momentum score',0,0);ctx.restore();
+  for(const p of dayPoints){
+    const x=padL+(p.rank-1)/(maxRank-1||1)*innerW;
     const y=padT+(100-p.score)/100*innerH;
     ctx.fillStyle=colorBy==='market_cap'?CAP_COLORS[p.market_cap]||'#6b7280':sectorColor(p.sector);
-    ctx.globalAlpha=0.45;
-    ctx.beginPath();ctx.arc(x,y,1.6,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=0.7;
+    ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();
   }
   ctx.globalAlpha=1;
   const legend=$('#legend');legend.innerHTML='';
   if(colorBy==='market_cap'){for(const [name,color] of Object.entries(CAP_COLORS)){const d=document.createElement('div');d.innerHTML=`<span class="swatch" style="background:${color}"></span>${name}`;legend.appendChild(d)}}
-  else{const seen=new Set();for(const p of filtered){if(!seen.has(p.sector)){seen.add(p.sector);const d=document.createElement('div');d.innerHTML=`<span class="swatch" style="background:${sectorColor(p.sector)}"></span>${p.sector}`;legend.appendChild(d)}}}
-  $('#info').textContent=`${filtered.length.toLocaleString()} points across ${sortedDates.length} snapshots. Hover for details.`;
+  else{const seen=new Set();for(const p of dayPoints){if(!seen.has(p.sector)){seen.add(p.sector);const d=document.createElement('div');d.innerHTML=`<span class="swatch" style="background:${sectorColor(p.sector)}"></span>${p.sector}`;legend.appendChild(d)}}}
+  $('#info').textContent=`${dayPoints.length.toLocaleString()} stocks on ${selDate}. X=rank (lower is better, left), Y=momentum score. Hover for details.`;
+  // store for hover
+  window._scatterPoints=dayPoints.map(p=>({...p,_x:padL+(p.rank-1)/(maxRank-1||1)*innerW,_y:padT+(100-p.score)/100*innerH}));
+  window._scatterPad={padL,padR,padT,padB,innerW,innerH};
 }
 function draw(){if($('#view').value==='grouped')drawGrouped();else drawScatter()}
 canvas.addEventListener('mousemove',e=>{
   if($('#view').value!=='scatter')return;
   const rect=canvas.getBoundingClientRect();const mx=e.clientX-rect.left,my=e.clientY-rect.top;
-  const padL=48,padR=16,padT=16,padB=40;const innerW=rect.width-padL-padR,innerH=rect.height-padT-padB;
-  const minScore=Number($('#minscore').value);const colorBy=$('#colorby').value;
-  const filtered=points.filter(p=>p.score>=minScore && p.xi!==undefined);
+  const pts=window._scatterPoints||[];
   let nearest=null,best=8;
-  for(const p of filtered){const x=padL+p.xi/(sortedDates.length-1||1)*innerW;const y=padT+(100-p.score)/100*innerH;const dist=Math.hypot(x-mx,y-my);if(dist<best){best=dist;nearest=p}}
+  for(const p of pts){const dist=Math.hypot(p._x-mx,p._y-my);if(dist<best){best=dist;nearest=p}}
   const tip=$('#tooltip');
-  if(nearest){tip.style.display='block';tip.style.left=(mx+12)+'px';tip.style.top=(my+12)+'px';tip.innerHTML=`<strong>${nearest.symbol}</strong><br>${nearest.date} · score ${nearest.score}<br>${nearest.market_cap} · ${nearest.sector}`;}
+  if(nearest){tip.style.display='block';tip.style.left=(mx+12)+'px';tip.style.top=(my+12)+'px';tip.innerHTML=`<strong>${nearest.symbol}</strong><br>rank ${nearest.rank} · score ${nearest.score}<br>${nearest.market_cap} · ${nearest.sector}`;}
   else tip.style.display='none';
 });
 canvas.addEventListener('mouseleave',()=>{$('#tooltip').style.display='none'});
-$('#view').addEventListener('change',draw);
 $('#colorby').addEventListener('change',draw);
 $('#minscore').addEventListener('change',draw);
 window.addEventListener('resize',resize);
-async function init(){try{await load();resize();draw()}catch(e){$('#info').textContent=e.message;$('#info').className='error'}}
+function updateScatterDateVisibility(){const isScatter=$('#view').value==='scatter';$('#scatterdate-label').hidden=!isScatter;$('#scatterdate').hidden=!isScatter;}
+async function init(){try{await load();const sel=$('#scatterdate');sel.innerHTML=sortedDates.slice().reverse().map(d=>`<option value="${d}">${d}</option>`).join('');sel.value=sortedDates.at(-1);updateScatterDateVisibility();resize();draw()}catch(e){$('#info').textContent=e.message;$('#info').className='error'}}
+$('#view').addEventListener('change',()=>{updateScatterDateVisibility();draw()});
+$('#scatterdate').addEventListener('change',draw);
 init();
 </script>
 </body></html>
