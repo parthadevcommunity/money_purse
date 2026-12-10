@@ -6,6 +6,8 @@ cd "$ROOT"
 
 python3 macro_factor_data.py
 python3 publish_rank_history.py
+python3 build_stock_history.py --dataset value
+python3 build_stock_history.py --dataset growth
 python3 publish_value_ranks.py
 python3 publish_growth_ranks.py
 git add docs
