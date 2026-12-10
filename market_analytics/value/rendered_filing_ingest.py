@@ -791,7 +791,8 @@ def reparse_staged_candidates(database: Path = DATABASE, symbols: set[str] | Non
                               workers: int = 4) -> int:
     """Rebuild stored filing candidates offline with parallel CPU parsing."""
     workers = max(1, workers)
-    with sqlite3.connect(database, timeout=60) as db:
+    with sqlite3.connect(database, timeout=120) as db:
+        db.execute("PRAGMA busy_timeout=120000")
         ensure_schema(db)
         query = """
             SELECT filing_key,rows_json,source_currency,source_scale,consolidation,period_end
@@ -813,13 +814,22 @@ def reparse_staged_candidates(database: Path = DATABASE, symbols: set[str] | Non
                     updates.append((json.dumps(candidates, separators=(",", ":")), currency, scale, PARSER_VERSION,
                                     candidates["validation_status"], candidates["extraction_confidence"],
                                     json.dumps(candidates["quality_flags"]), key))
-                db.executemany("""UPDATE value_rendered_filing_imports
-                    SET candidates_json=?,source_currency=COALESCE(source_currency,?),
-                        source_scale=COALESCE(source_scale,?),parser_version=?,validation_status=?,
-                        extraction_confidence=?,quality_flags_json=?
-                    WHERE filing_key=?""", updates)
+                for attempt in range(5):
+                    try:
+                        db.executemany("""UPDATE value_rendered_filing_imports
+                            SET candidates_json=?,source_currency=COALESCE(source_currency,?),
+                                source_scale=COALESCE(source_scale,?),parser_version=?,validation_status=?,
+                                extraction_confidence=?,quality_flags_json=?
+                            WHERE filing_key=?""", updates)
+                        db.commit()
+                        break
+                    except sqlite3.OperationalError as error:
+                        if "locked" not in str(error).lower() and "busy" not in str(error).lower():
+                            raise
+                        if attempt == 4:
+                            raise
+                        time.sleep(2 ** attempt)
                 processed += len(updates)
-                db.commit()
                 if processed % 1000 < len(updates):
                     print(f"Offline filing reparse progress: {processed} filings.", flush=True)
         finally:
