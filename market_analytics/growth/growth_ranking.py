@@ -18,6 +18,11 @@ from pathlib import Path
 from typing import Any
 
 from market_analytics import PROJECT_ROOT
+from market_analytics.config import (
+    GROWTH_CLAMP_MAGNITUDE,
+    GROWTH_MIN_COVERAGE,
+    GROWTH_MIN_PEER_COUNT,
+)
 from market_analytics.financial_metrics import (
     average_equity,
     calculate_debt_equity,
@@ -321,7 +326,7 @@ def extract_observations(db: sqlite3.Connection) -> int:
             # Same raw unit applies to all monetary statement lines; source field kept.
             _margin = (operating_profit.get(period) / inc[period] * 100
                       if period in operating_profit and inc.get(period) not in {None, 0} else None)
-            margin = max(-200.0, min(200.0, _margin)) if _margin is not None else None
+            margin = max(-GROWTH_CLAMP_MAGNITUDE, min(GROWTH_CLAMP_MAGNITUDE, _margin)) if _margin is not None else None
             # Balance sheet metrics are point-in-time; use values only on matching period.
             source_json = json.dumps({
                 "income_units": income_data.get("units_in"),
@@ -461,7 +466,7 @@ def enrich_from_rendered_filings(db: sqlite3.Connection) -> int:
                 if None not in (revenue, expenses, finance) else None)
         ebitda = ebit + depreciation if ebit is not None and depreciation is not None else None
         _margin = ebit / revenue * 100 if ebit is not None and revenue not in (None, 0) else None
-        margin = (max(-200.0, min(200.0, _margin)) if _margin is not None else None)
+        margin = (max(-GROWTH_CLAMP_MAGNITUDE, min(GROWTH_CLAMP_MAGNITUDE, _margin)) if _margin is not None else None)
         fv = candidates.get("fact_validation", {})
         normalized = candidates.get("normalized_inputs_crore", {})
         def candidate(field: str) -> float | None:
@@ -795,7 +800,7 @@ def enrich_from_bse_facts(db: sqlite3.Connection) -> int:
             if field in {"total_debt", "total_equity"}:
                 continue
             if field == "operating_margin" and value is not None:
-                value = max(-200.0, min(200.0, value))
+                value = max(-GROWTH_CLAMP_MAGNITUDE, min(GROWTH_CLAMP_MAGNITUDE, value))
             if existing_values.get(field) is None or (replace_upstox and field not in nse_fields):
                 updates[field] = value
         if {"total_debt", "total_equity"} <= metrics.keys():
@@ -903,13 +908,13 @@ def _growth_value(rows: list[sqlite3.Row], field: str) -> float | None:
     elapsed_years = valid[-1][0] - valid[0][0]
     cg = cagr(valid[0][1], valid[-1][1], elapsed_years)
     if yoy is not None and cg is not None:
-        return max(-100.0, min(200.0, .5 * yoy + .5 * cg))
+        return max(-100.0, min(GROWTH_CLAMP_MAGNITUDE, .5 * yoy + .5 * cg))
     value = yoy if yoy is not None else cg
-    return max(-100.0, min(200.0, value)) if value is not None else None
+    return max(-100.0, min(GROWTH_CLAMP_MAGNITUDE, value)) if value is not None else None
 
 
-def score(db: sqlite3.Connection, snapshot_date: str | None = None, *, min_coverage: float = .60,
-          min_peer_count: int = 5) -> dict[str, Any]:
+def score(db: sqlite3.Connection, snapshot_date: str | None = None, *, min_coverage: float = GROWTH_MIN_COVERAGE,
+          min_peer_count: int = GROWTH_MIN_PEER_COUNT) -> dict[str, Any]:
     ensure_schema(db)
     db.row_factory = sqlite3.Row
     snapshot_date = snapshot_date or datetime.now().date().isoformat()
@@ -948,7 +953,7 @@ def score(db: sqlite3.Connection, snapshot_date: str | None = None, *, min_cover
         margins = [r["operating_margin"] for r in rows[-3:] if r["operating_margin"] is not None]
         if len(margins) >= 2:
             improvement = margins[-1] - margins[0]
-            data["margin_improvement"] = max(-200.0, min(200.0, improvement))
+            data["margin_improvement"] = max(-GROWTH_CLAMP_MAGNITUDE, min(GROWTH_CLAMP_MAGNITUDE, improvement))
         else:
             data["margin_improvement"] = None
         debt, equity = latest["total_debt"], latest["total_equity"]
@@ -1047,8 +1052,8 @@ def write_gaps_csv(result: dict[str, Any], path: Path = GAPS_OUTPUT) -> int:
     return len(gaps)
 
 
-def run(database: Path = DATABASE, output: Path = OUTPUT, *, min_coverage: float = .60,
-        min_peer_count: int = 5, snapshot_date: str | None = None) -> dict[str, Any]:
+def run(database: Path = DATABASE, output: Path = OUTPUT, *, min_coverage: float = GROWTH_MIN_COVERAGE,
+        min_peer_count: int = GROWTH_MIN_PEER_COUNT, snapshot_date: str | None = None) -> dict[str, Any]:
     started = datetime.now().isoformat(timespec="seconds")
     with sqlite3.connect(database, timeout=60) as db:
         count = extract_observations(db)

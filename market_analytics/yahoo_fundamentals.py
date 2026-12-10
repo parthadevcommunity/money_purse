@@ -18,6 +18,7 @@ import pandas as pd
 import yfinance as yf
 
 from market_analytics import PROJECT_ROOT
+from market_analytics.config import GROWTH_CLAMP_MAGNITUDE
 from market_analytics.financial_metrics import (
     average_equity,
     calculate_debt_equity,
@@ -932,7 +933,7 @@ def growth_rows(payload: dict[str, Any], symbol: str) -> list[dict[str, Any]]:
             "roe": calculate_roe(pat, average_equity_value) if pat is not None else None,
             "roce": calculate_roce(ebit, average_capital) if ebit is not None else None,
             "operating_margin": (
-                max(-200.0, min(200.0, calculate_ratio(ebit, revenue, multiplier=100)))
+                max(-GROWTH_CLAMP_MAGNITUDE, min(GROWTH_CLAMP_MAGNITUDE, calculate_ratio(ebit, revenue, multiplier=100)))
                 if ebit is not None and revenue and calculate_ratio(ebit, revenue, multiplier=100) is not None
                 else None
             ),

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
@@ -13,6 +14,7 @@ from market_analytics.publishing.publish_rank_history import select_snapshots
 ROOT = PROJECT_ROOT
 DATABASE = ROOT / "nse_stock_prices.sqlite3"
 PUBLIC_DIR = ROOT / "docs" / "growth-ranks"
+logger = logging.getLogger(__name__)
 METRICS = ("revenue_growth", "ebitda_growth", "pat_growth", "eps_growth", "ocf_growth",
            "roe", "roce", "margin_improvement", "debt_equity")
 
@@ -98,11 +100,23 @@ def export_growth_ranks(*, snapshot_dates: list[str] | None = None,
              "snapshot_dates": selected_snapshots, "snapshots": summaries}
     (PUBLIC_DIR / "index.json").write_text(
         json.dumps(index, separators=(",", ":"), allow_nan=False) + "\n", encoding="utf-8")
-    print(f"Published {total_rows} Growth rank row(s) across {len(selected_snapshots)} snapshot(s).")
+    status = {
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "snapshots": len(selected_snapshots),
+        "snapshot_dates": selected_snapshots,
+        "total_rows": total_rows,
+        "latest_missing_by_metric": summaries[selected_snapshots[0]]["missing_by_metric"]
+        if selected_snapshots and selected_snapshots[0] in summaries else {},
+        "status": "ok",
+    }
+    (PUBLIC_DIR / "status.json").write_text(
+        json.dumps(status, separators=(",", ":"), allow_nan=False) + "\n", encoding="utf-8")
+    logger.info("Published %d Growth rank row(s) across %d snapshot(s).", total_rows, len(selected_snapshots))
     return total_rows
 
 
 def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", action="append", dest="snapshot_dates",
                         help="Publish only this snapshot date; repeatable")
