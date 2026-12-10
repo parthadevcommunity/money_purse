@@ -61,6 +61,7 @@
       <option value="large100">Top 100 Large Cap</option>
       <option value="stratified">Top 500 Large + 250 Mid + 250 Small</option>
     </select>
+    <label class="chk"><input id="showindividual" type="checkbox"> Show individual stocks</label>
     <label for="scatterdate" id="scatterdate-label" hidden>Snapshot</label>
     <select id="scatterdate" hidden></select>
   </div>
@@ -190,15 +191,19 @@ function drawTop100(){
   tickIdx.forEach(i=>{const x=padL+i/(visibleDates.length-1||1)*innerW;ctx.fillText(visibleDates[i],x,H-padB+16)});
   // plot each stock line
   const dateIndexV={};visibleDates.forEach((d,i)=>dateIndexV[d]=i);
+  const showIndividual=($('#showindividual')?.checked)||false;
+  if(showIndividual){
   for(const sym of topSyms){
     const m=bySym[sym]||{};
     const infoPt=points.find(p=>p.symbol===sym);
     const color=colorBy==='market_cap'? (CAP_COLORS[infoPt?.market_cap]||'#6b7280') : sectorColor(infoPt?.sector||'Unclassified');
-    ctx.strokeStyle=color;ctx.globalAlpha=0.35;ctx.lineWidth=1.2;ctx.beginPath();
+    ctx.strokeStyle=color;ctx.globalAlpha=0.18;ctx.lineWidth=1;ctx.beginPath();
     let started=false;
     visibleDates.forEach((d,i)=>{const v=m[d];if(!Number.isFinite(v))return;const x=padL+i/(visibleDates.length-1||1)*innerW;const y=padT+(100-v)/100*innerH;if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y);});
     ctx.stroke();
   }
+  }
+  ctx.globalAlpha=1;
   ctx.globalAlpha=1;
   // average line
   const avg=visibleDates.map(d=>{const vals=topSyms.map(s=>bySym[s]?.[d]).filter(Number.isFinite);return vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;});
@@ -233,6 +238,7 @@ $('#minscore').addEventListener('change',draw);
 $('#topn').addEventListener('change',draw);
 $('#range').addEventListener('change',draw);
 $('#topset').addEventListener('change',draw);
+$('#showindividual').addEventListener('change',draw);
 window.addEventListener('resize',resize);
 function updateScatterDateVisibility(){const isScatter=$('#view').value==='scatter';$('#scatterdate-label').hidden=!isScatter;$('#scatterdate').hidden=!isScatter;}
 async function init(){try{await load();$('#loading').style.display='none';const sel=$('#scatterdate');sel.innerHTML=sortedDates.slice().reverse().map(d=>`<option value="${d}">${d}</option>`).join('');sel.value=sortedDates.at(-1);updateScatterDateVisibility();resize();draw()}catch(e){$('#loading').textContent=e.message;$('#info').textContent=e.message;$('#info').className='error'}}
