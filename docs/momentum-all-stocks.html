@@ -147,6 +147,7 @@ function drawScatter(){
   window._scatterPad={padL,padR,padT,padB,innerW,innerH};
 }
 function drawTop100(){
+  try {
   const rect=canvas.getBoundingClientRect();const W=rect.width,H=rect.height;
   ctx.clearRect(0,0,W,H);
   const padL=48,padR=16,padT=16,padB=40;const innerW=W-padL-padR,innerH=H-padT-padB;
@@ -194,6 +195,7 @@ function drawTop100(){
   if(colorBy==='market_cap'){for(const [name,color] of Object.entries(CAP_COLORS)){const dd=document.createElement('div');dd.innerHTML=`<span class="swatch" style="background:${color}"></span>${name} (individual)`;legend.appendChild(dd)}}
   else{const seen=new Set();for(const sym of topSyms){const sec=points.find(p=>p.symbol===sym)?.sector||'Unclassified';if(!seen.has(sec)){seen.add(sec);const dd=document.createElement('div');dd.innerHTML=`<span class="swatch" style="background:${sectorColor(sec)}"></span>${sec}`;legend.appendChild(dd)}}}
   $('#info').textContent=`Top ${topSyms.length} stocks by rank on ${latestDate}, plotted over ${visibleDates.length} snapshots. Faint lines = individual stocks, white = average.`;
+  } catch(e){ console.error('drawTop100 error', e); $('#info').textContent='Error: '+e.message; $('#info').className='error'; }
 }
 function draw(){const v=$('#view').value;if(v==='grouped')drawGrouped();else if(v==='top100')drawTop100();else drawScatter()}
 canvas.addEventListener('mousemove',e=>{
