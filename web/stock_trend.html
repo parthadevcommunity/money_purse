@@ -32,6 +32,8 @@
     .reasons { color:var(--muted); font-size:13px; margin:8px 0 }
     .reasons li { margin:2px 0 }
     .error { padding:18px; color:#fecaca }
+    body.fullpage .cards, body.fullpage .reasons, body.fullpage #chart-macd, body.fullpage #chart-rsi { display:none }
+    body.fullpage .chart { height: 70vh }
     .row { display:flex; flex-wrap:wrap; gap:12px; align-items:center }
     @media(max-width:700px){ .chart{height:260px} }
   </style>
@@ -54,6 +56,12 @@
     <button data-days="180" type="button" class="active">6M</button>
     <button data-days="365" type="button">1Y</button>
     <button data-days="0" type="button">All</button>
+  </div>
+
+  <div class="toolbar" id="viewmodes">
+    <button data-mode="candles" type="button" class="active">Candles</button>
+    <button data-mode="line" type="button">Line</button>
+    <button id="fullpage" type="button">Full page</button>
   </div>
 
   <div class="cards" id="cards"></div>
@@ -79,6 +87,7 @@
 const $ = sel => document.querySelector(sel);
 let fullData = null;
 let currentDays = 180;
+let chartMode = 'candles';
 const charts = {};
 
 function esc(v){ return String(v ?? ''); }
@@ -140,8 +149,14 @@ function renderCards(d){
   const last = d.rows[d.rows.length-1];
   const ind = d.indicators;
   const i = d.rows.length-1;
+  const prev = d.rows.length>1 ? d.rows[d.rows.length-2] : null;
+  const first = d.rows.length ? d.rows[0] : null;
+  const dailyPct = prev && prev.close ? ((last.close-prev.close)/prev.close*100) : null;
+  const periodPct = first && first.close ? ((last.close-first.close)/first.close*100) : null;
   const cards = [
     {label:'Close', value: last.close?.toFixed(2)},
+    {label:'% Change (1D)', value: dailyPct==null?null:dailyPct.toFixed(2)+'%'},
+    {label:'Period Return', value: periodPct==null?null:periodPct.toFixed(2)+'%'},
     {label:'RSI 14', value: ind.rsi14[i]?.toFixed(2)},
     {label:'MACD', value: ind.macd[i]?.toFixed(2)},
     {label:'Signal', value: ind.macd_signal[i]?.toFixed(2)},
@@ -168,6 +183,28 @@ function makeChart(container){
   });
 }
 
+function addFibRetracement(chart, allRows){
+  if(!allRows || !allRows.length) return;
+  const yearly = allRows.slice(-365);
+  let hi=-Infinity, lo=Infinity, hiIdx=0, loIdx=0;
+  yearly.forEach((r,i)=>{ if(r.high>hi){hi=r.high;hiIdx=i;} if(r.low<lo){lo=r.low;loIdx=i;} });
+  if(!isFinite(hi)||!isFinite(lo)||hi<=lo) return;
+  const up = hiIdx > loIdx;
+  const ratios = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1.0];
+  const colors = ['#94a3b8','#64748b','#7dd3fc','#fbbf24','#f97316','#a78bfa','#94a3b8'];
+  ratios.forEach((k,i)=>{
+    const price = up ? hi - (hi-lo)*k : lo + (hi-lo)*k;
+    chart.createPriceLine({
+      price,
+      color: colors[i],
+      lineWidth: (k===0||k===1)?2:1,
+      lineStyle: (k===0||k===1)?LightweightCharts.LineStyle.Solid:LightweightCharts.LineStyle.Dashed,
+      axisLabelVisible: true,
+      title: `Fib ${(k*100).toFixed(1).replace('.0','')}%`,
+    });
+  });
+}
+
 function renderCharts(){
   if(!fullData) return;
   const {rows, ind} = filterRows();
@@ -175,14 +212,17 @@ function renderCharts(){
   const pc = document.querySelector('#chart-price');
   pc.innerHTML='';
   const chart1 = makeChart(pc);
-  const candle = chart1.addSeries(LightweightCharts.CandlestickSeries, { upColor:'#22c55e', downColor:'#ef4444', borderUpColor:'#22c55e', borderDownColor:'#ef4444', wickUpColor:'#22c55e', wickDownColor:'#ef4444' });
-  candle.setData(rows.map(r=>({time:r.date, open:r.open, high:r.high, low:r.low, close:r.close})));
-    const mkLine = (arr, color, width=2) => { const s = chart1.addSeries(LightweightCharts.LineSeries, {color, lineWidth:width}); s.setData(rows.map((r,i)=>({time:r.date, value: arr[i]})).filter(p=>p.value!=null)); return s; };
-  mkLine(ind.bb_upper, '#fbbf24', 1);
-  mkLine(ind.bb_middle, '#94a3b8', 1);
-  mkLine(ind.bb_lower, '#fbbf24', 1);
-  mkLine(ind.sma20, '#7dd3fc', 1.5);
-  mkLine(ind.sma50, '#a78bfa', 1.5);
+    if(chartMode === 'candles'){
+    const candle = chart1.addSeries(LightweightCharts.CandlestickSeries, { upColor:'#22c55e', downColor:'#ef4444', borderUpColor:'#22c55e', borderDownColor:'#ef4444', wickUpColor:'#22c55e', wickDownColor:'#ef4444' });
+    candle.setData(rows.map(r=>({time:r.date, open:r.open, high:r.high, low:r.low, close:r.close})));
+  } else {
+    const closeLine = chart1.addSeries(LightweightCharts.LineSeries, {color:'#e2e8f0', lineWidth:2});
+    closeLine.setData(rows.map(r=>({time:r.date, value:r.close})));
+  }
+  const mkLine = (arr, color, width=2) => { const s = chart1.addSeries(LightweightCharts.LineSeries, {color, lineWidth:width}); s.setData(rows.map((r,i)=>({time:r.date, value: arr[i]})).filter(p=>p.value!=null)); return s; };
+    mkLine(ind.bb_upper, '#fbbf24', 1); mkLine(ind.bb_middle, '#94a3b8', 1); mkLine(ind.bb_lower, '#fbbf24', 1);
+  mkLine(ind.sma20, '#7dd3fc', 1.5); mkLine(ind.sma50, '#a78bfa', 1.5);
+  addFibRetracement(chart1, (fullData && fullData.rows) || rows);
   charts.price = chart1;
 
   // macd
@@ -228,6 +268,21 @@ document.querySelector('#timeframes').addEventListener('click', e=>{
   btn.classList.add('active');
   currentDays = parseInt(btn.dataset.days,10);
   renderCharts();
+});
+
+document.querySelector('#viewmodes').addEventListener('click', e=>{
+  const btn = e.target.closest('button[data-mode]');
+  if(btn){
+    document.querySelectorAll('#viewmodes button[data-mode]').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    chartMode = btn.dataset.mode;
+    if(fullData) renderCharts();
+    return;
+  }
+  if(e.target.closest('#fullpage')){
+    document.body.classList.toggle('fullpage');
+    e.target.classList.toggle('active');
+  }
 });
 
 // initial symbols
