@@ -20,14 +20,14 @@
 <body><main>
   <a class="home" href="index.html">← Home (Momentum Ranks)</a>
   <h1>Stock Combined History</h1>
-  <div class="sub">Combined rank score per stock over time: Growth 35% + Value 35% + Momentum 30%. Each source rank is converted to a 0-100 score against that snapshot's ranked universe; missing sources receive worst rank + 1.</div>
+  <div class="sub">Combined rank per stock over time, using the same methodology as the Combined ranks page: Growth 35% + Value 35% + Momentum 30%. Each source rank is weighted on its raw rank (missing source = worst rank + 1), then re-ranked across the union of all stocks. Lower rank is better.</div>
   <div class="toolbar">
     <label for="stock">Stock</label>
     <input id="stock" type="search" list="stock-options" placeholder="Type a stock symbol">
     <datalist id="stock-options"></datalist>
     <label for="range">Timeframe</label>
     <select id="range"><option value="30">1 month</option><option value="90" selected>3 months</option><option value="180">6 months</option><option value="all">All history</option></select>
-    <label class="chk"><input id="showcomp" type="checkbox"> Show components</label>
+    <label class="chk"><input id="showcomp" type="checkbox"> Show source ranks</label>
   </div>
   <section class="chart">
     <div id="chart"><div class="empty">Loading…</div></div>
@@ -77,9 +77,8 @@ function combinedSeries(symbol){
   const growthDates=[...(G.snapshot_dates||[])].sort();
   const valueDates=[...(V.snapshot_dates||[])].sort();
   const momDates=[...(M.snapshot_dates||[])].sort();
-  const gBySym=gMaps.bySym[symbol]||{};
-  const vBySym=vMaps.bySym[symbol]||{};
-  const mBySym=mMaps.bySym[symbol]||{};
+  // all symbols present in any source history
+  const allSymbols=new Set([...Object.keys(G.stocks||{}),...Object.keys(V.stocks||{}),...Object.keys(M.stocks||{})]);
   const rows=[];
   for(const gd of growthDates){
     const vd=latestDateLE(valueDates,gd);
@@ -88,14 +87,20 @@ function combinedSeries(symbol){
     const gN=gMaps.dateCounts[gd]||1;
     const vN=vMaps.dateCounts[vd]||1;
     const mN=mMaps.dateCounts[md]||1;
-    const gRank=gBySym[gd]!=null?gBySym[gd]:(gN+1);
-    const vRank=vBySym[vd]!=null?vBySym[vd]:(vN+1);
-    const mRank=mBySym[md]!=null?mBySym[md]:(mN+1);
-    const gScore=rankToScore(gRank,gN);
-    const vScore=rankToScore(vRank,vN);
-    const mScore=rankToScore(mRank,mN);
-    const combined=0.35*gScore+0.35*vScore+0.30*mScore;
-    rows.push({date:gd,combined,gScore,vScore,mScore,gRank,vRank,mRank});
+    // build per-stock combined rank exactly like combined.html: weighted average of raw ranks, then re-ranked
+    const entries=[];
+    for(const sym of allSymbols){
+      const gr=gMaps.bySym[sym]?.[gd]!=null?gMaps.bySym[sym][gd]:(gN+1);
+      const vr=vMaps.bySym[sym]?.[vd]!=null?vMaps.bySym[sym][vd]:(vN+1);
+      const mr=mMaps.bySym[sym]?.[md]!=null?mMaps.bySym[sym][md]:(mN+1);
+      const intermediate=0.35*gr+0.35*vr+0.30*mr;
+      entries.push({sym,gr,vr,mr,intermediate});
+    }
+    entries.sort((a,b)=>a.intermediate-b.intermediate||a.sym.localeCompare(b.sym));
+    const pos=entries.findIndex(e=>e.sym===symbol);
+    if(pos<0)continue;
+    const sel=entries[pos];
+    rows.push({date:gd,combined:pos+1,gRank:sel.gr,vRank:sel.vr,mRank:sel.mr,total:entries.length});
   }
   return rows;
 }
@@ -115,24 +120,24 @@ function render(){
   const vals=series.map(r=>r.combined);
   const minV=Math.min(...vals),maxV=Math.max(...vals);
   const pad=Math.max(1,(maxV-minV)*0.12||1);
-  const yMin=Math.max(0,Math.floor(minV-pad)),yMax=Math.min(100,Math.ceil(maxV+pad));
+  const yMin=Math.max(1,Math.floor(minV-pad)),yMax=Math.ceil(maxV+pad);
   const x=i=>L+(series.length<2?innerW/2:i/(series.length-1)*innerW);
-  const y=v=>T+(yMax-v)/(yMax-yMin||1)*innerH;
-  const grid=Array.from({length:5},(_,i)=>yMin+(yMax-yMin)*i/4).map(v=>`<g><line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L-8}" y="${y(v)+4}" text-anchor="end">${v.toFixed(1)}</text></g>`).join('');
+  const y=v=>T+(v-yMin)/(yMax-yMin||1)*innerH;
+  const grid=Array.from({length:5},(_,i)=>yMin+(yMax-yMin)*i/4).map(v=>`<g><line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L-8}" y="${y(v)+4}" text-anchor="end">${Math.round(v)}</text></g>`).join('');
   const ticks=[...new Set([0,Math.floor((series.length-1)/2),series.length-1])];
   const labels=ticks.map(i=>`<text class="axis" x="${x(i)}" y="${H-12}" text-anchor="${i===0?'start':i===series.length-1?'end':'middle'}">${esc(series[i].date)}</text>`).join('');
-  const combPath=`<path class="line" stroke="#7dd3fc" d="${series.map((r,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(r.combined).toFixed(1)}`).join(' ')}"/>`+series.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r.combined)}" r="3.5" fill="#7dd3fc"><title>${r.date}: ${r.combined.toFixed(2)}</title></circle>`).join('');
+  const combPath=`<path class="line" stroke="#7dd3fc" d="${series.map((r,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(r.combined).toFixed(1)}`).join(' ')}"/>`+series.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r.combined)}" r="3.5" fill="#7dd3fc"><title>${r.date}: combined rank ${r.combined} of ${r.total}</title></circle>`).join('');
   let compPaths='';
   if(showComp){
-    const mk=(key,color)=>`<path class="line" stroke="${color}" stroke-dasharray="4 3" d="${series.map((r,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(r[key]).toFixed(1)}`).join(' ')}"/>`+series.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r[key])}" r="2.5" fill="${color}"><title>${r.date}: ${r[key].toFixed(2)}</title></circle>`).join('');
-    compPaths=mk('gScore','#f87171')+mk('vScore','#fbbf24')+mk('mScore','#34d399');
+    const mk=(key,color,label)=>`<path class="line" stroke="${color}" stroke-dasharray="4 3" d="${series.map((r,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(r[key]).toFixed(1)}`).join(' ')}"/>`+series.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r[key])}" r="2.5" fill="${color}"><title>${r.date}: ${label} rank ${r[key]}</title></circle>`).join('');
+    compPaths=mk('gRank','#f87171','Growth')+mk('vRank','#fbbf24','Value')+mk('mRank','#34d399','Momentum');
   }
-  chart.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Combined history for ${esc(symbol)}">${grid}${labels}${compPaths}${combPath}</svg>`;
+  chart.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Combined rank history for ${esc(symbol)}">${grid}${labels}${compPaths}${combPath}</svg>`;
   legend.innerHTML=showComp
-    ?`<div><span class="swatch" style="background:#7dd3fc"></span>Combined</div><div><span class="swatch" style="background:#f87171"></span>Growth score</div><div><span class="swatch" style="background:#fbbf24"></span>Value score</div><div><span class="swatch" style="background:#34d399"></span>Momentum score</div>`
-    :`<div><span class="swatch" style="background:#7dd3fc"></span>Combined (Growth 35% + Value 35% + Momentum 30%)</div>`;
+    ?`<div><span class="swatch" style="background:#7dd3fc"></span>Combined rank</div><div><span class="swatch" style="background:#f87171"></span>Growth rank</div><div><span class="swatch" style="background:#fbbf24"></span>Value rank</div><div><span class="swatch" style="background:#34d399"></span>Momentum rank</div>`
+    :`<div><span class="swatch" style="background:#7dd3fc"></span>Combined rank (Growth 35% + Value 35% + Momentum 30%)</div>`;
   const last=series.at(-1);
-  info.textContent=`Latest (${last.date}): combined ${last.combined.toFixed(2)} (growth ${last.gScore.toFixed(1)}, value ${last.vScore.toFixed(1)}, momentum ${last.mScore.toFixed(1)}). ${series.length} snapshots in range.`;
+  info.textContent=`Latest (${last.date}): combined rank ${last.combined} of ${last.total} (growth rank ${last.gRank}, value rank ${last.vRank}, momentum rank ${last.mRank}). ${series.length} snapshots in range. Lower rank is better.`;
 }
 async function init(){try{await load();const params=new URLSearchParams(location.search);const q=params.get('stock');if(q)$('#stock').value=q.toUpperCase();render()}catch(e){$('#chart').innerHTML=`<div class="error">${esc(e.message)}</div>`}}
 $('#stock').addEventListener('input',()=>{if(G&&V&&M)render()});

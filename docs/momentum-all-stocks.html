@@ -48,6 +48,13 @@
       <option value="100">Top 100</option>
       <option value="200">Top 200</option>
     </select>
+    <label for="range">Timeframe (Top 100)</label>
+    <select id="range">
+      <option value="30">1 month</option>
+      <option value="90" selected>3 months</option>
+      <option value="180">6 months</option>
+      <option value="all">All history</option>
+    </select>
     <label for="scatterdate" id="scatterdate-label" hidden>Snapshot</label>
     <select id="scatterdate" hidden></select>
   </div>
@@ -151,7 +158,7 @@ function drawTop100(){
   const rect=canvas.getBoundingClientRect();const W=rect.width,H=rect.height;
   ctx.clearRect(0,0,W,H);
   const padL=48,padR=16,padT=16,padB=40;const innerW=W-padL-padR,innerH=H-padT-padB;
-  const colorBy=$('#colorby').value;const range=$('#range').value;
+  const colorBy=$('#colorby').value;const range=($('#range')?.value)||'all';
   // determine visible dates
   const latestDate=sortedDates.at(-1);
   let visibleDates=[...sortedDates];
@@ -175,7 +182,8 @@ function drawTop100(){
   const dateIndexV={};visibleDates.forEach((d,i)=>dateIndexV[d]=i);
   for(const sym of topSyms){
     const m=bySym[sym]||{};
-    const color=colorBy==='market_cap'? (points.find(p=>p.symbol===sym)?.market_cap?CAP_COLORS[points.find(p=>p.symbol===sym).market_cap]:'#6b7280') : sectorColor(points.find(p=>p.symbol===sym)?.sector||'Unclassified');
+    const infoPt=points.find(p=>p.symbol===sym);
+    const color=colorBy==='market_cap'? (CAP_COLORS[infoPt?.market_cap]||'#6b7280') : sectorColor(infoPt?.sector||'Unclassified');
     ctx.strokeStyle=color;ctx.globalAlpha=0.35;ctx.lineWidth=1.2;ctx.beginPath();
     let started=false;
     visibleDates.forEach((d,i)=>{const v=m[d];if(!Number.isFinite(v))return;const x=padL+i/(visibleDates.length-1||1)*innerW;const y=padT+(100-v)/100*innerH;if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y);});
@@ -212,6 +220,7 @@ canvas.addEventListener('mouseleave',()=>{$('#tooltip').style.display='none'});
 $('#colorby').addEventListener('change',draw);
 $('#minscore').addEventListener('change',draw);
 $('#topn').addEventListener('change',draw);
+$('#range').addEventListener('change',draw);
 window.addEventListener('resize',resize);
 function updateScatterDateVisibility(){const isScatter=$('#view').value==='scatter';$('#scatterdate-label').hidden=!isScatter;$('#scatterdate').hidden=!isScatter;}
 async function init(){try{await load();$('#loading').style.display='none';const sel=$('#scatterdate');sel.innerHTML=sortedDates.slice().reverse().map(d=>`<option value="${d}">${d}</option>`).join('');sel.value=sortedDates.at(-1);updateScatterDateVisibility();resize();draw()}catch(e){$('#loading').textContent=e.message;$('#info').textContent=e.message;$('#info').className='error'}}
