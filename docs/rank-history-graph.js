@@ -150,6 +150,10 @@
           snapshot.sector_market_caps[selectedSector]?.[cap]
         )
       );
+    const allNames = view === "sectors"
+      ? [...new Set(state.snapshots.flatMap((snapshot) => Object.keys(snapshot.sectors)))].sort()
+      : CAP_CATEGORIES;
+    const colorByName = Object.fromEntries(allNames.map((name, index) => [name, COLORS[index % COLORS.length]]));
     const series = names.map((name) => ({
       name,
       values: visibleSnapshots.map((snapshot) => ({
@@ -163,13 +167,14 @@
       .map((point) => point.summary?.[metric.key])
       .filter((value) => Number.isFinite(value)));
     if (!visibleSnapshots.length || !values.length) {
-      chart.innerHTML = '<div class="empty">No rank history is available for this selection.</div>';
+      chart.innerHTML = '<div class="empty">No rank history is available for this selection. Try a different timeframe, view, measure, or sector.</div>';
       legend.innerHTML = "";
       current.textContent = "";
       return;
     }
 
-    const width = 900, height = 310, left = 58, right = 20, top = 18, bottom = 40;
+    const width = Math.max(620, chart.clientWidth || 900);
+    const height = 310, left = 58, right = 20, top = 18, bottom = 40;
     const innerWidth = width - left - right, innerHeight = height - top - bottom;
     const minValue = Math.min(...values), maxValue = Math.max(...values);
     const padding = Math.max(1, (maxValue - minValue) * 0.12);
@@ -199,18 +204,20 @@
         value: point.summary?.[metric.key],
       })).filter((point) => Number.isFinite(point.value));
       if (!points.length) return "";
-      const color = COLORS[lineIndex % COLORS.length];
+      const color = colorByName[line.name] || COLORS[lineIndex % COLORS.length];
       const path = points.map((point, index) =>
         `${index ? "L" : "M"}${x(point.index).toFixed(1)},${y(point.value).toFixed(1)}`
       ).join(" ");
-      const circles = points.map((point) =>
-        `<circle class="rank-history-point" cx="${x(point.index)}" cy="${y(point.value)}" r="3.5" fill="${color}"/>`
-      ).join("");
+      const circles = points.map((point) => {
+        const pointValue = point.summary?.[metric.key];
+        const title = `${line.name} · ${point.date}: ${Number.isFinite(pointValue) ? formatValue(pointValue, metric) : "—"}`;
+        return `<circle class="rank-history-point" cx="${x(point.index)}" cy="${y(point.value)}" r="3.5" fill="${color}"><title>${escapeHtml(title)}</title></circle>`;
+      }).join("");
       return `<path class="rank-history-line" stroke="${color}" d="${path}"/>${circles}`;
     }).join("");
     chart.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(metric.label)} by ${view === "sectors" ? "sector" : "market capitalization"} over time">${grid}${labels}${paths}</svg>`;
-    legend.innerHTML = series.map((line, index) =>
-      `<div class="rank-history-legend-item"><span class="rank-history-swatch" style="background:${COLORS[index % COLORS.length]}"></span>${escapeHtml(line.name)}</div>`
+    legend.innerHTML = series.map((line) =>
+      `<div class="rank-history-legend-item"><span class="rank-history-swatch" style="background:${colorByName[line.name] || COLORS[0]}"></span>${escapeHtml(line.name)}</div>`
     ).join("");
 
     const latestValues = series.map((line) => {
@@ -251,6 +258,9 @@
         .sort((a, b) => a.snapshot_date.localeCompare(b.snapshot_date)),
     };
     states.set(root, state);
+    if (!measure.value && measure.options.length) {
+      measure.value = measure.options[0].value;
+    }
     root.querySelectorAll("[data-history-view], [data-history-sector], [data-history-measure], [data-history-range]")
       .forEach((control) => control.addEventListener("change", () => {
         if (control.matches("[data-history-sector]")) {
@@ -258,6 +268,12 @@
         }
         render(state);
       }));
+    let resizeTimer = null;
+    const onResize = () => {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => render(state), 120);
+    };
+    window.addEventListener("resize", onResize);
     render(state);
     return root;
   }

@@ -63,7 +63,7 @@ allRows.sort((a,b)=>a.Value_Momentum_Score-b.Value_Momentum_Score||a.Stock.local
 allRows.forEach((r,i)=>r.Value_Momentum_Rank=i+1);
 const sectors=[...new Set(allRows.map(r=>r.Sector).filter(Boolean))].sort();
 $('#sector').innerHTML='<option value="">All sectors</option>'+sectors.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
-$('#dates').textContent=`Growth: ${date} · Momentum: ${date}`;
+$('#dates').textContent=`Value: ${date} · Momentum: ${date}`;
 $('#info').textContent=`${allRows.length.toLocaleString()} stocks ranked on ${date}`;
 render();
 }catch(e){$('#info').textContent='Value + Momentum ranks unavailable';$('#table').innerHTML=`<div class="error">${esc(e.message)}</div>`}
