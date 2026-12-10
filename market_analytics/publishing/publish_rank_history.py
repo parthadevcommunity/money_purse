@@ -299,6 +299,7 @@ def export_rank_history() -> int:
             closes.append(float(close))
 
         breadth_history = []
+        stock_history = {}
         for (snapshot_date,) in snapshots:
             valuation = {}
             valuation_periods = {}
@@ -374,6 +375,25 @@ def export_rank_history() -> int:
                     "V2_EMA20_Above_EMA50": metrics.get("V2_EMA20_Above_EMA50"),
                     "V2_52W_High": metrics.get("V2_52W_High"),
                 })
+            for row in rows:
+                symbol = row["Stock"]
+                entry = stock_history.setdefault(symbol, {
+                    "company": row["Company_Name"],
+                    "sector": row["Sector"],
+                    "market_cap": row["Market_Cap"],
+                    "points": [],
+                })
+                entry["company"] = row["Company_Name"] or entry["company"]
+                entry["sector"] = row["Sector"] or entry["sector"]
+                entry["market_cap"] = row["Market_Cap"] or entry["market_cap"]
+                entry["points"].append({
+                    "date": snapshot_date,
+                    "rank": row["Rank"],
+                    "score": row["Momentum_V2_Score_%"],
+                    "close": row["Close"],
+                    "day_change": row["Day_Change_%"],
+                    "status": row["Momentum_Status"],
+                })
             sector_momentum = _sector_momentum_for_snapshot(rows, index_prices, snapshot_date)
             breadth = summarize_snapshot(rows)
             forward_rows = connection.execute(
@@ -406,6 +426,25 @@ def export_rank_history() -> int:
     )
     (PUBLIC_DIR / "sector-breadth.json").write_text(
         json.dumps({"snapshots": breadth_history}, ensure_ascii=False, separators=(",", ":")) + "\n",
+        encoding="utf-8",
+    )
+    (PUBLIC_DIR / "stock-momentum-history.json").write_text(
+        json.dumps(
+            {
+                "snapshot_dates": [row[0] for row in snapshots],
+                "stocks": {
+                    symbol: {
+                        "company": info["company"],
+                        "sector": info["sector"],
+                        "market_cap": info["market_cap"],
+                        "points": sorted(info["points"], key=lambda point: point["date"]),
+                    }
+                    for symbol, info in sorted(stock_history.items())
+                },
+            },
+            ensure_ascii=False,
+            separators=(",", ":"),
+        ) + "\n",
         encoding="utf-8",
     )
     print(f"Exported {len(snapshots)} V2 rank snapshots to {RANKS_DIR}")

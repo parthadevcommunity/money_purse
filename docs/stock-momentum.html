@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stock Momentum History</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1020;--panel:#111a2e;--line:#26334d;--muted:#9aabc7;--text:#edf3ff;--accent:#7dd3fc}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172746,var(--bg) 55%);color:var(--text);font:14px/1.45 system-ui,-apple-system,sans-serif}
+    main{max-width:1100px;margin:auto;padding:30px 22px 48px}h1{margin:0;font-size:clamp(25px,4vw,36px)}.sub{color:var(--muted);margin-top:5px}
+    .home{display:inline-block;margin-bottom:18px;color:var(--accent);text-decoration:none;font-weight:600}
+    .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0 14px}input,select{min-height:42px;border:1px solid var(--line);border-radius:10px;background:#101a2d;color:var(--text);padding:0 13px;font:inherit}input{flex:1 1 260px;max-width:450px}select{min-width:170px}
+    .panel{border:1px solid var(--line);border-radius:14px;background:#0e1729ef;padding:16px}.chart{width:100%;overflow-x:auto}.chart svg{display:block;width:100%;min-width:640px;height:auto}
+    .info{color:var(--muted);font-size:12px;margin-top:10px}.error{padding:22px;color:#fecaca}.empty{padding:22px;color:var(--muted)}
+    .grid{stroke:#26334d;stroke-width:1}.axis{fill:#9aabc7;font-size:12px}.line{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.point{cursor:pointer}.swatch{display:inline-block;width:12px;height:3px;border-radius:3px;margin-right:6px;vertical-align:middle}
+    .legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px;color:var(--muted);font-size:12px}
+  </style>
+</head>
+<body><main>
+  <a class="home" href="index.html">← Home (Momentum Ranks)</a>
+  <h1>Stock Momentum History</h1>
+  <div class="sub">Plot a single stock's momentum score, rank, close, or day change across all published V2 snapshots.</div>
+  <div class="toolbar">
+    <label for="stock">Stock</label>
+    <input id="stock" type="search" list="stock-options" placeholder="Type a stock symbol, e.g. ETERNAL" aria-label="Stock symbol">
+    <datalist id="stock-options"></datalist>
+    <label for="measure">Measure</label>
+    <select id="measure">
+      <option value="score" selected>Momentum score</option>
+      <option value="rank">Rank (lower is better)</option>
+      <option value="close">Close price</option>
+      <option value="day_change">Day change %</option>
+    </select>
+    <label for="range">Timeframe</label>
+    <select id="range">
+      <option value="30">1 month</option>
+      <option value="90" selected>3 months</option>
+      <option value="180">6 months</option>
+      <option value="all">All history</option>
+    </select>
+  </div>
+  <section class="panel">
+    <div class="chart" id="chart"><div class="empty">Loading stock history…</div></div>
+    <div class="legend" id="legend"></div>
+    <div class="info" id="info"></div>
+  </section>
+</main>
+<script>
+const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));
+let historyData=null;
+function number(v){if(v===null||v===undefined||v==='')return null;const p=Number(v);return Number.isFinite(p)?p:null}
+async function loadHistory(){if(historyData)return historyData;const r=await fetch('stock-momentum-history.json',{cache:'no-store'});if(!r.ok)throw new Error('Stock momentum history is not published yet');historyData=await r.json();const opts=[...new Set(Object.keys(historyData.stocks||{}))].sort();$('#stock-options').innerHTML=opts.map(s=>`<option value="${esc(s)}"></option>`).join('');return historyData}
+const FIELDS={score:'score',rank:'rank',close:'close',day_change:'day_change'};
+const LABELS={score:'Momentum score',rank:'Rank',close:'Close price',day_change:'Day change %'};
+function render(){
+  const symbol=$('#stock').value.trim().toUpperCase();
+  const measure=$('#measure').value;
+  const range=$('#range').value;
+  const chart=$('#chart'), info=$('#info'), legend=$('#legend');
+  if(!historyData){chart.innerHTML='<div class="empty">Loading stock history…</div>';return}
+  const entry=historyData.stocks&&historyData.stocks[symbol];
+  if(!entry){chart.innerHTML=`<div class="empty">No history found for ${esc(symbol||'this stock')}. Type a symbol from the list.</div>`;legend.innerHTML='';info.textContent='';return}
+  let points=[...(entry.points||[])].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  if(range!=='all'&&points.length){const latest=new Date(`${points.at(-1).date}T00:00:00Z`);latest.setUTCDate(latest.getUTCDate()-Number(range));const start=latest.toISOString().slice(0,10);points=points.filter(p=>p.date>=start)}
+  const field=FIELDS[measure];
+  const series=points.map(p=>({date:p.date,value:number(p[field])})).filter(p=>Number.isFinite(p.value));
+  if(!series.length){chart.innerHTML='<div class="empty">No values available for this selection.</div>';legend.innerHTML='';info.textContent='';return}
+  const W=900,H=340,L=58,R=20,T=18,B=42,innerW=W-L-R,innerH=H-T-B;
+  const vals=series.map(p=>p.value);
+  const minV=Math.min(...vals),maxV=Math.max(...vals);
+  const pad=Math.max(1,(maxV-minV)*0.12||1);
+  let yMin,yMax;
+  if(measure==='score'){yMin=Math.max(0,Math.floor(minV-pad));yMax=Math.min(100,Math.ceil(maxV+pad))}
+  else if(measure==='day_change'){yMin=Math.floor(minV-pad);yMax=Math.ceil(maxV+pad)}
+  else if(measure==='rank'){yMin=Math.max(1,Math.floor(minV-pad));yMax=Math.ceil(maxV+pad)}
+  else {yMin=Math.max(0,Math.floor(minV-pad));yMax=Math.ceil(maxV+pad)}
+  const x=i=>L+(series.length<2?innerW/2:i/(series.length-1)*innerW);
+  const y=v=>T+(yMax-v)/(yMax-yMin||1)*innerH;
+  const grid=Array.from({length:5},(_,i)=>yMin+(yMax-yMin)*i/4).map(v=>`<g><line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L-8}" y="${y(v)+4}" text-anchor="end">${measure==='score'||measure==='day_change'?v.toFixed(1):Math.round(v)}</text></g>`).join('');
+  const ticks=[...new Set([0,Math.floor((series.length-1)/2),series.length-1])];
+  const labels=ticks.map(i=>`<text class="axis" x="${x(i)}" y="${H-12}" text-anchor="${i===0?'start':i===series.length-1?'end':'middle'}">${esc(series[i].date)}</text>`).join('');
+  const path=series.map((p,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ');
+  const circles=series.map((p,i)=>`<circle class="point" cx="${x(i)}" cy="${y(p.value)}" r="3.5" fill="#7dd3fc"><title>${esc(p.date)}: ${p.value}</title></circle>`).join('');
+  const color='#7dd3fc';
+  chart.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(LABELS[measure])} for ${esc(symbol)} over time">${grid}${labels}<path class="line" stroke="${color}" d="${path}"/>${circles}</svg>`;
+  legend.innerHTML=`<div><span class="swatch" style="background:${color}"></span>${esc(symbol)} · ${esc(entry.company||symbol)} · ${esc(entry.sector||'')} · ${esc(entry.market_cap||'')}</div>`;
+  const last=series.at(-1);
+  info.textContent=`Latest (${last.date}): ${LABELS[measure]} = ${last.value}. ${series.length} snapshots in range. Rank shown where available; lower rank is better.`;
+}
+async function init(){try{await loadHistory();const params=new URLSearchParams(location.search);const q=params.get('stock');if(q){$('#stock').value=q.toUpperCase();}render()}catch(e){$('#chart').innerHTML=`<div class="error">${esc(e.message)}</div>`}}
+$('#stock').addEventListener('input',()=>{if(historyData)render()});
+$('#stock').addEventListener('change',()=>{if(historyData)render()});
+$('#measure').addEventListener('change',()=>{if(historyData)render()});
+$('#range').addEventListener('change',()=>{if(historyData)render()});
+init();
+</script>
+</body></html>
