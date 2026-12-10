@@ -27,6 +27,7 @@
     <label for="view">View</label>
     <select id="view">
       <option value="grouped" selected>Grouped average (lines)</option>
+      <option value="top100">Top 100 stocks (lines)</option>
       <option value="scatter">All stocks (scatter)</option>
     </select>
     <label for="colorby">Group by</label>
@@ -145,7 +146,56 @@ function drawScatter(){
   window._scatterPoints=dayPoints.map(p=>({...p,_x:padL+(p.rank-1)/(maxRank-1||1)*innerW,_y:padT+(100-p.score)/100*innerH}));
   window._scatterPad={padL,padR,padT,padB,innerW,innerH};
 }
-function draw(){if($('#view').value==='grouped')drawGrouped();else drawScatter()}
+function drawTop100(){
+  const rect=canvas.getBoundingClientRect();const W=rect.width,H=rect.height;
+  ctx.clearRect(0,0,W,H);
+  const padL=48,padR=16,padT=16,padB=40;const innerW=W-padL-padR,innerH=H-padT-padB;
+  const colorBy=$('#colorby').value;const range=$('#range').value;
+  // determine visible dates
+  const latestDate=sortedDates.at(-1);
+  let visibleDates=[...sortedDates];
+  if(range!=='all'&&visibleDates.length){const latest=new Date(`${visibleDates.at(-1)}T00:00:00Z`);latest.setUTCDate(latest.getUTCDate()-Number(range));const start=latest.toISOString().slice(0,10);visibleDates=visibleDates.filter(d=>d>=start)}
+  // top 100 symbols by rank on latest snapshot
+  const latestPts=points.filter(p=>p.date===latestDate).sort((a,b)=>(a.rank??9999)-(b.rank??9999));
+  const topSyms=latestPts.slice(0,100).map(p=>p.symbol);
+  const symSet=new Set(topSyms);
+  // map symbol -> date -> score
+  const bySym={};
+  for(const p of points){if(!symSet.has(p.symbol))continue;if(!bySym[p.symbol])bySym[p.symbol]={};bySym[p.symbol][p.date]=p.score;}
+  // axes
+  ctx.strokeStyle='#26334d';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(padL,padT);ctx.lineTo(padL,H-padB);ctx.lineTo(W-padR,H-padB);ctx.stroke();
+  ctx.fillStyle='#9aabc7';ctx.font='11px system-ui';ctx.textAlign='right';
+  for(let v=0;v<=100;v+=25){const y=padT+(100-v)/100*innerH;ctx.fillText(v,padL-6,y+4);ctx.strokeStyle='#1f2a3f';ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(W-padR,y);ctx.stroke()}
+  ctx.textAlign='center';
+  const tickIdx=[...new Set([0,Math.floor((visibleDates.length-1)/2),visibleDates.length-1])];
+  tickIdx.forEach(i=>{const x=padL+i/(visibleDates.length-1||1)*innerW;ctx.fillText(visibleDates[i],x,H-padB+16)});
+  // plot each stock line
+  const dateIndexV={};visibleDates.forEach((d,i)=>dateIndexV[d]=i);
+  for(const sym of topSyms){
+    const m=bySym[sym]||{};
+    const color=colorBy==='market_cap'? (points.find(p=>p.symbol===sym)?.market_cap?CAP_COLORS[points.find(p=>p.symbol===sym).market_cap]:'#6b7280') : sectorColor(points.find(p=>p.symbol===sym)?.sector||'Unclassified');
+    ctx.strokeStyle=color;ctx.globalAlpha=0.35;ctx.lineWidth=1.2;ctx.beginPath();
+    let started=false;
+    visibleDates.forEach((d,i)=>{const v=m[d];if(!Number.isFinite(v))return;const x=padL+i/(visibleDates.length-1||1)*innerW;const y=padT+(100-v)/100*innerH;if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y);});
+    ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+  // average line
+  const avg=visibleDates.map(d=>{const vals=topSyms.map(s=>bySym[s]?.[d]).filter(Number.isFinite);return vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;});
+  ctx.strokeStyle='#ffffff';ctx.lineWidth=2.5;ctx.beginPath();
+  let started=false;
+  visibleDates.forEach((d,i)=>{const v=avg[i];if(!Number.isFinite(v))return;const x=padL+i/(visibleDates.length-1||1)*innerW;const y=padT+(100-v)/100*innerH;if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y);});
+  ctx.stroke();
+  // legend
+  const legend=$('#legend');legend.innerHTML='';
+  const d=document.createElement('div');d.innerHTML=`<span class="swatch" style="background:#ffffff"></span>Top 100 average`;
+  legend.appendChild(d);
+  if(colorBy==='market_cap'){for(const [name,color] of Object.entries(CAP_COLORS)){const dd=document.createElement('div');dd.innerHTML=`<span class="swatch" style="background:${color}"></span>${name} (individual)`;legend.appendChild(dd)}}
+  else{const seen=new Set();for(const sym of topSyms){const sec=points.find(p=>p.symbol===sym)?.sector||'Unclassified';if(!seen.has(sec)){seen.add(sec);const dd=document.createElement('div');dd.innerHTML=`<span class="swatch" style="background:${sectorColor(sec)}"></span>${sec}`;legend.appendChild(dd)}}}
+  $('#info').textContent=`Top ${topSyms.length} stocks by rank on ${latestDate}, plotted over ${visibleDates.length} snapshots. Faint lines = individual stocks, white = average.`;
+}
+function draw(){const v=$('#view').value;if(v==='grouped')drawGrouped();else if(v==='top100')drawTop100();else drawScatter()}
 canvas.addEventListener('mousemove',e=>{
   if($('#view').value!=='scatter')return;
   const rect=canvas.getBoundingClientRect();const mx=e.clientX-rect.left,my=e.clientY-rect.top;
