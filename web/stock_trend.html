@@ -183,7 +183,7 @@ function makeChart(container){
   });
 }
 
-function addFibRetracement(chart, allRows){
+function addFibRetracement(series, allRows){
   if(!allRows || !allRows.length) return;
   const yearly = allRows.slice(-365);
   let hi=-Infinity, lo=Infinity, hiIdx=0, loIdx=0;
@@ -194,7 +194,7 @@ function addFibRetracement(chart, allRows){
   const colors = ['#94a3b8','#64748b','#7dd3fc','#fbbf24','#f97316','#a78bfa','#94a3b8'];
   ratios.forEach((k,i)=>{
     const price = up ? hi - (hi-lo)*k : lo + (hi-lo)*k;
-    chart.createPriceLine({
+    series.createPriceLine({
       price,
       color: colors[i],
       lineWidth: (k===0||k===1)?2:1,
@@ -212,17 +212,20 @@ function renderCharts(){
   const pc = document.querySelector('#chart-price');
   pc.innerHTML='';
   const chart1 = makeChart(pc);
-    if(chartMode === 'candles'){
+  let priceSeries = null;
+  if(chartMode === 'candles'){
     const candle = chart1.addSeries(LightweightCharts.CandlestickSeries, { upColor:'#22c55e', downColor:'#ef4444', borderUpColor:'#22c55e', borderDownColor:'#ef4444', wickUpColor:'#22c55e', wickDownColor:'#ef4444' });
     candle.setData(rows.map(r=>({time:r.date, open:r.open, high:r.high, low:r.low, close:r.close})));
+    priceSeries = candle;
   } else {
     const closeLine = chart1.addSeries(LightweightCharts.LineSeries, {color:'#e2e8f0', lineWidth:2});
     closeLine.setData(rows.map(r=>({time:r.date, value:r.close})));
+    priceSeries = closeLine;
   }
   const mkLine = (arr, color, width=2) => { const s = chart1.addSeries(LightweightCharts.LineSeries, {color, lineWidth:width}); s.setData(rows.map((r,i)=>({time:r.date, value: arr[i]})).filter(p=>p.value!=null)); return s; };
     mkLine(ind.bb_upper, '#fbbf24', 1); mkLine(ind.bb_middle, '#94a3b8', 1); mkLine(ind.bb_lower, '#fbbf24', 1);
   mkLine(ind.sma20, '#7dd3fc', 1.5); mkLine(ind.sma50, '#a78bfa', 1.5);
-  addFibRetracement(chart1, (fullData && fullData.rows) || rows);
+  addFibRetracement(priceSeries, (fullData && fullData.rows) || rows);
   charts.price = chart1;
 
   // macd
