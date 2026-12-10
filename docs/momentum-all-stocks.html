@@ -55,6 +55,12 @@
       <option value="180">6 months</option>
       <option value="all">All history</option>
     </select>
+    <label for="topset">Top set (Top 100 view)</label>
+    <select id="topset">
+      <option value="all100" selected>Top 100 overall</option>
+      <option value="large100">Top 100 Large Cap</option>
+      <option value="stratified">Top 500 Large + 250 Mid + 250 Small</option>
+    </select>
     <label for="scatterdate" id="scatterdate-label" hidden>Snapshot</label>
     <select id="scatterdate" hidden></select>
   </div>
@@ -163,9 +169,13 @@ function drawTop100(){
   const latestDate=sortedDates.at(-1);
   let visibleDates=[...sortedDates];
   if(range!=='all'&&visibleDates.length){const latest=new Date(`${visibleDates.at(-1)}T00:00:00Z`);latest.setUTCDate(latest.getUTCDate()-Number(range));const start=latest.toISOString().slice(0,10);visibleDates=visibleDates.filter(d=>d>=start)}
-  // top 100 symbols by rank on latest snapshot
+  // top symbols by rank on latest snapshot, optionally stratified by market cap
   const latestPts=points.filter(p=>p.date===latestDate).sort((a,b)=>(a.rank??9999)-(b.rank??9999));
-  const topSyms=latestPts.slice(0,100).map(p=>p.symbol);
+  const topset=($('#topset')?.value)||'all100';
+  let topSyms=[];
+  if(topset==='large100') topSyms=latestPts.filter(p=>p.market_cap==='Large Cap').slice(0,100).map(p=>p.symbol);
+  else if(topset==='stratified'){ topSyms=[...latestPts.filter(p=>p.market_cap==='Large Cap').slice(0,500),...latestPts.filter(p=>p.market_cap==='Mid Cap').slice(0,250),...latestPts.filter(p=>p.market_cap==='Small Cap').slice(0,250)].map(p=>p.symbol); }
+  else topSyms=latestPts.slice(0,100).map(p=>p.symbol);
   const symSet=new Set(topSyms);
   // map symbol -> date -> score
   const bySym={};
@@ -202,7 +212,8 @@ function drawTop100(){
   legend.appendChild(d);
   if(colorBy==='market_cap'){for(const [name,color] of Object.entries(CAP_COLORS)){const dd=document.createElement('div');dd.innerHTML=`<span class="swatch" style="background:${color}"></span>${name} (individual)`;legend.appendChild(dd)}}
   else{const seen=new Set();for(const sym of topSyms){const sec=points.find(p=>p.symbol===sym)?.sector||'Unclassified';if(!seen.has(sec)){seen.add(sec);const dd=document.createElement('div');dd.innerHTML=`<span class="swatch" style="background:${sectorColor(sec)}"></span>${sec}`;legend.appendChild(dd)}}}
-  $('#info').textContent=`Top ${topSyms.length} stocks by rank on ${latestDate}, plotted over ${visibleDates.length} snapshots. Faint lines = individual stocks, white = average.`;
+  const topsetLabel=topset==='large100'?'Top 100 Large Cap':topset==='stratified'?'Top 500 Large + 250 Mid + 250 Small':'Top 100 overall';
+  $('#info').textContent=`${topsetLabel}: ${topSyms.length} stocks by rank on ${latestDate}, plotted over ${visibleDates.length} snapshots. Faint lines = individual stocks, white = average.`;
   } catch(e){ console.error('drawTop100 error', e); $('#info').textContent='Error: '+e.message; $('#info').className='error'; }
 }
 function draw(){const v=$('#view').value;if(v==='grouped')drawGrouped();else if(v==='top100')drawTop100();else drawScatter()}
@@ -221,6 +232,7 @@ $('#colorby').addEventListener('change',draw);
 $('#minscore').addEventListener('change',draw);
 $('#topn').addEventListener('change',draw);
 $('#range').addEventListener('change',draw);
+$('#topset').addEventListener('change',draw);
 window.addEventListener('resize',resize);
 function updateScatterDateVisibility(){const isScatter=$('#view').value==='scatter';$('#scatterdate-label').hidden=!isScatter;$('#scatterdate').hidden=!isScatter;}
 async function init(){try{await load();$('#loading').style.display='none';const sel=$('#scatterdate');sel.innerHTML=sortedDates.slice().reverse().map(d=>`<option value="${d}">${d}</option>`).join('');sel.value=sortedDates.at(-1);updateScatterDateVisibility();resize();draw()}catch(e){$('#loading').textContent=e.message;$('#info').textContent=e.message;$('#info').className='error'}}
