@@ -13,7 +13,7 @@
     .panel{border:1px solid var(--line);border-radius:14px;background:#0e1729ef;padding:16px}
     .chart-wrap{position:relative;width:100%;height:520px}
     canvas{width:100%;height:100%;display:block;border-radius:8px;background:#0a1222}
-    .tooltip{position:absolute;pointer-events:none;background:#17243a;border:1px solid var(--line);color:var(--text);padding:8px 10px;border-radius:8px;font-size:12px;max-width:260px;display:none;white-space:nowrap;z-index:5}
+    .tooltip{position:absolute;pointer-events:none;background:#17243a;border:1px solid var(--line);color:var(--text);padding:8px 10px;border-radius:8px;font-size:12px;max-width:260px;display:none;white-space:nowrap;z-index:5}.loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;background:#0a1222aa;z-index:4}
     .legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:10px;color:var(--muted);font-size:12px}
     .swatch{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:middle}
     .info{color:var(--muted);font-size:12px;margin-top:10px}.error{padding:22px;color:#fecaca}.empty{padding:22px;color:var(--muted)}
@@ -52,7 +52,7 @@
     <select id="scatterdate" hidden></select>
   </div>
   <section class="panel">
-    <div class="chart-wrap"><canvas id="canvas"></canvas><div class="tooltip" id="tooltip"></div></div>
+    <div class="chart-wrap"><canvas id="canvas"></canvas><div class="loading" id="loading">Loading data… (this may take a few seconds)</div><div class="tooltip" id="tooltip"></div></div>
     <div class="legend" id="legend"></div>
     <div class="info" id="info">Loading…</div>
   </section>
@@ -212,7 +212,7 @@ $('#minscore').addEventListener('change',draw);
 $('#topn').addEventListener('change',draw);
 window.addEventListener('resize',resize);
 function updateScatterDateVisibility(){const isScatter=$('#view').value==='scatter';$('#scatterdate-label').hidden=!isScatter;$('#scatterdate').hidden=!isScatter;}
-async function init(){try{await load();const sel=$('#scatterdate');sel.innerHTML=sortedDates.slice().reverse().map(d=>`<option value="${d}">${d}</option>`).join('');sel.value=sortedDates.at(-1);updateScatterDateVisibility();resize();draw()}catch(e){$('#info').textContent=e.message;$('#info').className='error'}}
+async function init(){try{await load();$('#loading').style.display='none';const sel=$('#scatterdate');sel.innerHTML=sortedDates.slice().reverse().map(d=>`<option value="${d}">${d}</option>`).join('');sel.value=sortedDates.at(-1);updateScatterDateVisibility();resize();draw()}catch(e){$('#loading').textContent=e.message;$('#info').textContent=e.message;$('#info').className='error'}}
 $('#view').addEventListener('change',()=>{updateScatterDateVisibility();draw()});
 $('#scatterdate').addEventListener('change',draw);
 init();
