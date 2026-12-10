@@ -27,7 +27,7 @@
     <label for="measure">Measure</label>
     <select id="measure">
       <option value="score" selected>Momentum score</option>
-      <option value="rank">Rank (lower is better)</option>
+      <option value="rank">Rank</option>
       <option value="close">Close price</option>
       <option value="day_change">Day change %</option>
     </select>
@@ -85,7 +85,7 @@ function render(){
   chart.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(LABELS[measure])} for ${esc(symbol)} over time">${grid}${labels}<path class="line" stroke="${color}" d="${path}"/>${circles}</svg>`;
   legend.innerHTML=`<div><span class="swatch" style="background:${color}"></span>${esc(symbol)} · ${esc(entry.company||symbol)} · ${esc(entry.sector||'')} · ${esc(entry.market_cap||'')}</div>`;
   const last=series.at(-1);
-  info.textContent=`Latest (${last.date}): ${LABELS[measure]} = ${last.value}. ${series.length} snapshots in range. Rank shown where available; lower rank is better.`;
+  info.textContent=`Latest (${last.date}): ${LABELS[measure]} = ${last.value}. ${series.length} snapshots in range.`;
 }
 async function init(){try{await loadHistory();const params=new URLSearchParams(location.search);const q=params.get('stock');if(q){$('#stock').value=q.toUpperCase();}render()}catch(e){$('#chart').innerHTML=`<div class="error">${esc(e.message)}</div>`}}
 $('#stock').addEventListener('input',()=>{if(historyData)render()});
