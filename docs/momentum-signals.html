@@ -87,7 +87,7 @@ let currentFilter = 'ALL';
 let variantsIndex = null;
 
 async function loadVariants() {
-  const res = await fetch('momentum-variants-index.json');
+  const res = await fetch('momentum-variants-index.json', {cache:'no-store'});
   variantsIndex = await res.json();
   const sel = document.getElementById('variant');
   sel.innerHTML = variantsIndex.variants.map(v => `<option value="${v.key}">${v.name} — ${v.win}% win</option>`).join('');
@@ -99,7 +99,7 @@ async function load() {
     const info = variantsIndex.variants.find(v => v.key === variant);
     const file = info ? info.file : (variant === 'original' ? 'momentum-signals.json' : `momentum-signals-${variant}.json`);
     document.getElementById('desc').textContent = info ? info.description : '';
-    const res = await fetch(file);
+    const res = await fetch(file, {cache:'no-store'});
     data = await res.json();
     document.getElementById('source').textContent =
       `${data.strategy || variant} — As of ${data.as_of} — ${data.summary.total} growth-screened stocks | ` +
