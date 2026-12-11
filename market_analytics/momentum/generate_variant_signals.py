@@ -95,6 +95,23 @@ def get_growth_screened(conn):
         out[sym] = info
     return out
 
+HOLD_PARAMS = {
+"base":(0,20),"notime":(0,None),"holdyr":(252,None),"dyn20":(0,20),"dynnotime":(0,None),"dyntrendrev":(252,756),"dynnoearly":(252,756),
+"exp_min126_max378":(126,378),"exp_min180_max540":(180,540),"exp_min252_nostop":(252,None),"exp_strict_entry":(252,None),"exp_require_ema50":(252,756),"exp_stoploss20":(252,756),"exp_ema50_strict":(252,756),"exp_ema50_stoploss20":(252,756),"exp_min180_ema50":(180,756),"exp_mombad20":(252,756),"exp_ema50_min378":(378,756),"exp_ema50_min504":(504,None),"exp_ema50_min504_max1095":(504,1095),"exp_ema50_min630_max1095":(630,1095),"exp_ema50_min756_max1095":(756,1095),"exp_ema50_min756_nostop":(756,None),"exp_ema50_strict2":(252,756),"exp_ema50_ema20":(252,756),"exp_ema50_exit60":(252,756),"exp_ema50_entry_sma200":(252,756),"exp_ema20_filter":(252,756),"exp_exit70":(252,756),"exp_bad_mom":(252,756),"exp_bad_mom_strict":(252,756),"exp_trend_rev":(252,756),"exp_trend_rev_strict":(252,756),"ema50":(252,756),"strict":(252,756),"mombad20":(252,756),"exit60":(252,756),"ema50_sma200entry":(252,756),"trendrev":(252,756),
+}
+
+def describe(v):
+    buy=[f"RSI<{v['rsi_entry']}",f"range_pos<{v['rp_entry']}",f"mom10<{v['mom10_entry']}"]
+    if v.get("require_ema50"): buy.append("price>EMA50")
+    if v.get("require_ema20"): buy.append("EMA20>EMA50")
+    if v.get("entry_above_sma200"): buy.append("price>SMA200")
+    exitr=[f"RSI>{v['sell_rsi']}","range_pos>55",f"mom5>{v['sell_mom5']}"]
+    if v.get("trend_exit"): exitr.append("OR price<SMA200 (trend reversal)")
+    if v.get("bad_mom_exit"): exitr.append("OR mom5<-20 (bad momentum)")
+    mn,mx=HOLD_PARAMS.get(v["key"],(0,None))
+    hold=f"Hold min {mn}d" + (f", max {mx}d" if mx else ", no max hold") + "; exit on overbought signal or time stop"
+    return f"BUY: {' AND '.join(buy)}. EXIT: {' AND '.join(exitr)}. HOLD: {hold}."
+
 def gen_signals(conn, v):
     latest_date = conn.execute("SELECT MAX(trade_date) FROM daily_prices").fetchone()[0]
     screened = get_growth_screened(conn)
@@ -134,7 +151,7 @@ def gen_signals(conn, v):
         signals.append({"symbol":sym,"signal":signal,"price":round(cur_price,2),"rsi":round(cur_rsi,1),"range_pos":round(cur_rp,1),"mom5":round(cur_mom5,1),"mom10":round(cur_mom10,1),"roe":round(info["roe"],1),"eps_growth":round(info["eps_growth"],1),"revenue_growth":round(info["revenue_growth"],1),"above_sma200":bool(cur_sma200 and cur_price>cur_sma200),"above_ema50":bool(cur_price>cur_ema50),"logic":logic})
     order={"BUY":0,"HOLD":1,"SELL":2}
     signals.sort(key=lambda x:(order.get(x["signal"],3),x["symbol"]))
-    output={"as_of":latest_date,"generated_at":pd.Timestamp.now().isoformat(),"strategy":v["name"],"win_rate":v.get("win"),"signals":signals,"summary":{"buy":sum(1 for s in signals if s["signal"]=="BUY"),"hold":sum(1 for s in signals if s["signal"]=="HOLD"),"sell":sum(1 for s in signals if s["signal"]=="SELL"),"total":len(signals)}}
+    output={"as_of":latest_date,"generated_at":pd.Timestamp.now().isoformat(),"strategy":v["name"],"win_rate":v.get("win"),"description":describe(v),"signals":signals,"summary":{"buy":sum(1 for s in signals if s["signal"]=="BUY"),"hold":sum(1 for s in signals if s["signal"]=="HOLD"),"sell":sum(1 for s in signals if s["signal"]=="SELL"),"total":len(signals)}}
     out = OUTPUT_DIR / f"momentum-signals-{v['key']}.json"
     with open(out,"w") as f: json.dump(output,f,indent=2)
     print(v["key"], output["summary"])
@@ -146,9 +163,9 @@ def main():
             gen_signals(conn, v)
     finally:
         conn.close()
-    index = [{"key":v["key"],"name":v["name"],"win":v.get("win"),"file": ("momentum-signals.json" if v["key"]=="original" else f"momentum-signals-{v['key']}.json")} for v in VARIANTS]
-    # original not in VARIANTS; add separately
-    index.insert(0,{"key":"original","name":"Original (published)","win":65.8,"file":"momentum-signals.json"})
+    index = [{"key":v["key"],"name":v["name"],"win":v.get("win"),"description":describe(v),"file": ("momentum-signals.json" if v["key"]=="original" else f"momentum-signals-{v['key']}.json")} for v in VARIANTS]
+    index.insert(0,{"key":"original","name":"Original (published)","win":65.8,"description":"BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: until exit signal.","file":"momentum-signals.json"})
+    index.sort(key=lambda x: x["win"], reverse=True)
     with open(OUTPUT_DIR/"momentum-variants-index.json","w") as f:
         json.dump({"variants":index}, f, indent=2)
 
