@@ -1,6 +1,6 @@
 {
   "as_of": "2026-12-10",
-  "generated_at": "2026-12-11T06:28:03.221621",
+  "generated_at": "2026-12-11T06:55:23.141708",
   "strategy": "Growth screen + reverse-engineered oversold entry/exit",
   "signals": [
     {
@@ -3034,21 +3034,6 @@
       "logic": "Neutral: RSI=49.4, range_pos=62.8, mom5=-2.3%, mom10=7.1%"
     },
     {
-      "symbol": "TECHM",
-      "signal": "HOLD",
-      "price": 947.8,
-      "rsi": 25.7,
-      "range_pos": 10.0,
-      "mom5": 5.8,
-      "mom10": 2.2,
-      "roe": 19.2,
-      "eps_growth": 32.5,
-      "revenue_growth": 15.6,
-      "growth_score": null,
-      "above_sma200": false,
-      "logic": "Neutral: RSI=25.7, range_pos=10.0, mom5=5.8%, mom10=2.2%"
-    },
-    {
       "symbol": "THYROCARE",
       "signal": "HOLD",
       "price": 505.85,
@@ -3990,7 +3975,7 @@
       "eps_growth": 30.8,
       "revenue_growth": 20.6,
       "growth_score": null,
-      "above_sma200": false,
+      "above_sma200": true,
       "logic": "Overbought: RSI=65.7>50, range_pos=61.0>55, mom5=4.2%>0"
     },
     {
@@ -4504,6 +4489,21 @@
       "logic": "Overbought: RSI=58.3>50, range_pos=72.8>55, mom5=7.8%>0"
     },
     {
+      "symbol": "TECHM",
+      "signal": "SELL",
+      "price": 947.8,
+      "rsi": 59.9,
+      "range_pos": 79.8,
+      "mom5": 5.8,
+      "mom10": 2.2,
+      "roe": 19.2,
+      "eps_growth": 32.5,
+      "revenue_growth": 15.6,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Overbought: RSI=59.9>50, range_pos=79.8>55, mom5=5.8%>0"
+    },
+    {
       "symbol": "TENNIND",
       "signal": "SELL",
       "price": 487.5,
@@ -4581,8 +4581,8 @@
   ],
   "summary": {
     "buy": 72,
-    "hold": 153,
-    "sell": 80,
+    "hold": 152,
+    "sell": 81,
     "total": 305
   }
 }
