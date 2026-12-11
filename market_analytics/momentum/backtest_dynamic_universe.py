@@ -12,7 +12,10 @@ import numpy as np
 from datetime import datetime
 
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[2]))
-from market_analytics import PROJECT_ROOT
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = ROOT
 
 DB = PROJECT_ROOT / "nse_stock_prices.sqlite3"
 MIN_LISTING_DAYS = 252  # ~1 year of trading history before eligible

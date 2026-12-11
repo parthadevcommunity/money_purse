@@ -29,10 +29,11 @@ from datetime import timedelta
 import numpy as np
 import pandas as pd
 
-from market_analytics import PROJECT_ROOT
+from pathlib import Path
 
-
-DATABASE = PROJECT_ROOT / "nse_stock_prices.sqlite3"
+ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = ROOT
+DATABASE = ROOT / "nse_stock_prices.sqlite3"
 OUTPUT_CSV = PROJECT_ROOT / "outputs" / "momentum" / "growth_reversal_trades.csv"
 
 

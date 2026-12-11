@@ -15,11 +15,12 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 
-from market_analytics import PROJECT_ROOT
+from pathlib import Path
 
-
-DATABASE = PROJECT_ROOT / "nse_stock_prices.sqlite3"
-OUTPUT_JSON = PROJECT_ROOT / "docs" / "momentum-signals.json"
+ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = ROOT
+DATABASE = ROOT / "nse_stock_prices.sqlite3"
+OUTPUT_JSON = ROOT / "docs" / "momentum-signals.json"
 
 
 def compute_rsi(close, period=14):
