@@ -56,6 +56,21 @@ def get_growth_screened_symbols(conn):
         "SELECT symbol, roe, eps_growth, revenue_growth FROM growth_scores "
         "WHERE snapshot_date=?", (snap,)
     ).fetchall()
+    # FII holdings: check if data available
+    fii_available = conn.execute(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='fii_holdings'"
+    ).fetchone()[0] > 0
+    fii_data = {}
+    if fii_available:
+        for sym, fii_pct, prev_fii in conn.execute(
+            "SELECT fii.symbol, fii.fii_pct, prev.fii_pct "
+            "FROM fii_holdings fii "
+            "LEFT JOIN fii_holdings prev ON fii.symbol = prev.symbol "
+            "AND prev.period_end < fii.period_end "
+            "WHERE fii.period_end = (SELECT MAX(period_end) FROM fii_holdings WHERE symbol = fii.symbol)"
+        ).fetchall():
+            if prev_fii is not None and fii_pct is not None:
+                fii_data[sym] = fii_pct - prev_fii
     screened = []
     for sym, roe, eps_g, rev_g in rows:
         if cap_cats.get(sym, "Small Cap") == "Small Cap":
@@ -65,6 +80,9 @@ def get_growth_screened_symbols(conn):
         if eps_g is None or eps_g < 10:
             continue
         if rev_g is None or rev_g < 15:
+            continue
+        # FII filter (enabled): require FII holding increase or no data
+        if sym in fii_data and fii_data[sym] < 0:
             continue
         screened.append(sym)
     return screened

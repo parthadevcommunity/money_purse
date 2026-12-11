@@ -191,6 +191,17 @@ def main() -> int:
         check=True,
     )
 
+    # Download FII holdings (best-effort; NSE XBRL filings may not be available).
+    try:
+        subprocess.run(
+            [sys.executable, "-u", str(ROOT / "market_analytics" / "momentum" / "download_fii_holdings.py")],
+            cwd=ROOT,
+            check=False,
+        )
+        print("FII holdings download attempted.", flush=True)
+    except (subprocess.CalledProcessError, OSError) as error:
+        print(f"FII holdings download failed ({error}); continuing.", flush=True)
+
     # Regenerate momentum signals (Buy/Sell/Hold) from the latest price data.
     try:
         subprocess.run(
