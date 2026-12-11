@@ -17,6 +17,13 @@ import pandas as pd
 
 from market_analytics import PROJECT_ROOT
 
+TT_SCREENED = [
+    "BAJFINANCE", "TITAN", "MCX", "MAHABANK", "RADICO", "WELCORP", "CPPLUS",
+    "ACUTAAS", "RUBICON", "NEULANDLAB", "REDINGTON", "CGCL", "FINEORG",
+    "HAPPYFORGE", "SUDEEPPHRM", "LUMAXTECH", "AVALON", "PGIL", "ASKAUTOLTD",
+    "TIPSMUSIC", "RPEL", "KRISHANA", "KOVAI", "SBCL", "EBGNG",
+]
+
 DATABASE = PROJECT_ROOT / "nse_stock_prices.sqlite3"
 OUTPUT_JSON = PROJECT_ROOT / "docs" / "momentum-signals.json"
 
@@ -56,11 +63,23 @@ def get_growth_screened(conn):
 def main():
     conn = sqlite3.connect(DATABASE, timeout=30)
     try:
-        screened = get_growth_screened(conn)
         latest_date = conn.execute("SELECT MAX(trade_date) FROM daily_prices").fetchone()[0]
 
+        # Load growth metrics for TickerTape-screened symbols
+        snap = conn.execute("SELECT MAX(snapshot_date) FROM growth_scores").fetchone()[0]
+        g_rows = conn.execute(
+            "SELECT symbol, roe, eps_growth, revenue_growth, final_score FROM growth_scores "
+            "WHERE snapshot_date=? AND symbol IN ({})".format(
+                ",".join("?" * len(TT_SCREENED))), (snap, *TT_SCREENED)).fetchall()
+        gmap = {r[0]: {"roe": r[1], "eps_growth": r[2], "revenue_growth": r[3],
+                       "final_score": r[4]} for r in g_rows}
+
         signals = []
-        for sym, info in screened.items():
+        for sym in TT_SCREENED:
+            info = gmap.get(sym, {"roe": 0, "eps_growth": 0, "revenue_growth": 0,
+                                 "final_score": None})
+            if sym not in gmap:
+                continue
             rows = conn.execute(
                 "SELECT trade_date, open, high, low, close, volume FROM daily_prices "
                 "WHERE symbol=? ORDER BY trade_date", (sym,)).fetchall()
