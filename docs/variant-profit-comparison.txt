@@ -6,7 +6,7 @@ Period: trade sheets span ~2017-03-20 to 2026-12-10 (13 growth-screened symbols)
 ##############################################################################################################
 VARIANT: dynamic_universe_ema50_min756_max1095
 Trades in sheet: 31 | Taken: 15 | Skipped: 16
-Final equity (10L): Rs 535,048.96 | Total return: 435.05% | Max drawdown: 0%
+Final equity (10L): Rs 5,392,560.20 | Total return: 439.26% | Max drawdown: 0.0%
 --------------------------------------------------------------------------------------------------------------
   # Symbol         Entry           EntryPx Exit             ExitPx   Return% Reason        Days
   1 ANTHEM         2026-09-23       881.90 2026-12-10      1025.60    16.29% time_stop       52
@@ -44,7 +44,7 @@ Final equity (10L): Rs 535,048.96 | Total return: 435.05% | Max drawdown: 0%
 ##############################################################################################################
 VARIANT: dynamic_universe_ema50
 Trades in sheet: 59 | Taken: 37 | Skipped: 22
-Final equity (10L): Rs 360,551.48 | Total return: 260.55% | Max drawdown: 6.56%
+Final equity (10L): Rs 3,653,030.99 | Total return: 265.3% | Max drawdown: 6.64%
 --------------------------------------------------------------------------------------------------------------
   # Symbol         Entry           EntryPx Exit             ExitPx   Return% Reason        Days
   1 ANTHEM         2026-09-23       881.90 2026-12-10      1025.60    16.29% time_stop       52
@@ -110,7 +110,7 @@ Final equity (10L): Rs 360,551.48 | Total return: 260.55% | Max drawdown: 6.56%
 ##############################################################################################################
 VARIANT: dynamic_universe_min1y_max3y
 Trades in sheet: 98 | Taken: 45 | Skipped: 53
-Final equity (10L): Rs 450,392.17 | Total return: 350.39% | Max drawdown: 9.79%
+Final equity (10L): Rs 4,584,852.10 | Total return: 358.49% | Max drawdown: 9.85%
 --------------------------------------------------------------------------------------------------------------
   # Symbol         Entry           EntryPx Exit             ExitPx   Return% Reason        Days
   1 ANTHEM         2026-09-23       881.90 2026-12-10      1025.60    16.29% time_stop       52
@@ -215,7 +215,7 @@ Final equity (10L): Rs 450,392.17 | Total return: 350.39% | Max drawdown: 9.79%
 ##############################################################################################################
 VARIANT: dynamic_universe_min1y_max3y_trendrev
 Trades in sheet: 1728 | Taken: 1297 | Skipped: 431
-Final equity (10L): Rs 407,896.18 | Total return: 307.9% | Max drawdown: 9.44%
+Final equity (10L): Rs 4,110,341.25 | Total return: 311.03% | Max drawdown: 9.55%
 --------------------------------------------------------------------------------------------------------------
   # Symbol         Entry           EntryPx Exit             ExitPx   Return% Reason        Days
   1 ANTHEM         2026-09-23       881.90 2026-12-10      1025.60    16.29% time_stop       52
@@ -1950,7 +1950,7 @@ Final equity (10L): Rs 407,896.18 | Total return: 307.9% | Max drawdown: 9.44%
 ##############################################################################################################
 VARIANT: dynamic_universe_no_time_stop
 Trades in sheet: 550 | Taken: 415 | Skipped: 135
-Final equity (10L): Rs 222,953.74 | Total return: 122.95% | Max drawdown: 13.13%
+Final equity (10L): Rs 2,249,944.76 | Total return: 124.99% | Max drawdown: 13.2%
 --------------------------------------------------------------------------------------------------------------
   # Symbol         Entry           EntryPx Exit             ExitPx   Return% Reason        Days
   1 ANTHEM         2026-09-23       881.90 2026-11-03       854.45    -3.11% signal          27
@@ -2507,7 +2507,7 @@ Final equity (10L): Rs 222,953.74 | Total return: 122.95% | Max drawdown: 13.13%
 ##############################################################################################################
 VARIANT: dynamic_universe
 Trades in sheet: 672 | Taken: 532 | Skipped: 140
-Final equity (10L): Rs 260,511.69 | Total return: 160.51% | Max drawdown: 14.84%
+Final equity (10L): Rs 2,632,278.88 | Total return: 163.23% | Max drawdown: 14.98%
 --------------------------------------------------------------------------------------------------------------
   # Symbol         Entry           EntryPx Exit             ExitPx   Return% Reason        Days
   1 ANTHEM         2026-09-23       881.90 2026-10-23       812.80    -7.84% time_stop       20
@@ -3186,7 +3186,7 @@ Final equity (10L): Rs 260,511.69 | Total return: 160.51% | Max drawdown: 14.84%
 ##############################################################################################################
 VARIANT: growth_reversal_holdyr
 Trades in sheet: 850 | Taken: 51 | Skipped: 799
-Final equity (10L): Rs 387,052.41 | Total return: 287.05% | Max drawdown: 13.32%
+Final equity (10L): Rs 3,923,649.86 | Total return: 292.36% | Max drawdown: 13.35%
 --------------------------------------------------------------------------------------------------------------
   # Symbol         Entry           EntryPx Exit             ExitPx   Return% Reason        Days
   1 MARINE         2019-05-20        19.44 2020-06-02        18.64    -4.13% signal         252
@@ -4042,8 +4042,8 @@ Final equity (10L): Rs 387,052.41 | Total return: 287.05% | Max drawdown: 13.32%
 
 ##############################################################################################################
 VARIANT: growth_reversal_notime
-Trades in sheet: 4942 | Taken: 671 | Skipped: 4271
-Final equity (10L): Rs 304,949.13 | Total return: 204.95% | Max drawdown: 17.49%
+Trades in sheet: 4942 | Taken: 675 | Skipped: 4267
+Final equity (10L): Rs 3,118,110.69 | Total return: 211.81% | Max drawdown: 17.28%
 --------------------------------------------------------------------------------------------------------------
   # Symbol         Entry           EntryPx Exit             ExitPx   Return% Reason        Days
   1 UNOMINDA       2016-02-16        24.51 2016-03-01        26.70     8.95% signal          10
@@ -8991,8 +8991,8 @@ Final equity (10L): Rs 304,949.13 | Total return: 204.95% | Max drawdown: 17.49%
 
 ##############################################################################################################
 VARIANT: growth_reversal
-Trades in sheet: 6235 | Taken: 931 | Skipped: 5304
-Final equity (10L): Rs 348,196.02 | Total return: 248.2% | Max drawdown: 27.87%
+Trades in sheet: 6235 | Taken: 934 | Skipped: 5301
+Final equity (10L): Rs 3,683,666.14 | Total return: 268.37% | Max drawdown: 24.66%
 --------------------------------------------------------------------------------------------------------------
   # Symbol         Entry           EntryPx Exit             ExitPx   Return% Reason        Days
   1 ZYDUSLIFE      2016-01-29       277.86 2016-02-23       301.88     8.65% signal          17
@@ -15233,8 +15233,8 @@ Final equity (10L): Rs 348,196.02 | Total return: 248.2% | Max drawdown: 27.87%
 
 ##############################################################################################################
 VARIANT: growth_screen
-Trades in sheet: 3 | Taken: 0 | Skipped: 3
-Final equity (10L): Rs 100,000.00 | Total return: 0.0% | Max drawdown: 0%
+Trades in sheet: 3 | Taken: 3 | Skipped: 0
+Final equity (10L): Rs 909,736.84 | Total return: -9.03% | Max drawdown: 9.03%
 --------------------------------------------------------------------------------------------------------------
   # Symbol         Entry           EntryPx Exit             ExitPx   Return% Reason        Days
   1 3MINDIA        2026-04-30     32824.62 2026-12-10     27810.00   -15.28%                224
@@ -15243,8 +15243,8 @@ Final equity (10L): Rs 100,000.00 | Total return: 0.0% | Max drawdown: 0%
 
 ##############################################################################################################
 VARIANT: momentum_reversal
-Trades in sheet: 1155 | Taken: 93 | Skipped: 1062
-Final equity (10L): Rs 125,622.74 | Total return: 25.62% | Max drawdown: 10.34%
+Trades in sheet: 1155 | Taken: 94 | Skipped: 1061
+Final equity (10L): Rs 1,248,670.67 | Total return: 24.87% | Max drawdown: 10.49%
 --------------------------------------------------------------------------------------------------------------
   # Symbol         Entry           EntryPx Exit             ExitPx   Return% Reason        Days
   1 20MICRONS      2026-08-24       213.26 2026-09-10       211.87    -0.65% end_of_data_or_rule    13
@@ -16405,8 +16405,8 @@ Final equity (10L): Rs 125,622.74 | Total return: 25.62% | Max drawdown: 10.34%
 
 ##############################################################################################################
 VARIANT: reverse_engineered
-Trades in sheet: 33880 | Taken: 168 | Skipped: 33712
-Final equity (10L): Rs 116,132.06 | Total return: 16.13% | Max drawdown: 17.97%
+Trades in sheet: 33880 | Taken: 158 | Skipped: 33722
+Final equity (10L): Rs 866,583.02 | Total return: -13.34% | Max drawdown: 30.83%
 --------------------------------------------------------------------------------------------------------------
   # Symbol         Entry           EntryPx Exit             ExitPx   Return% Reason        Days
   1 20MICRONS      2025-01-24       199.42 2025-02-20       181.56    -8.96% time_stop       20
@@ -50292,8 +50292,8 @@ Final equity (10L): Rs 116,132.06 | Total return: 16.13% | Max drawdown: 17.97%
 
 ##############################################################################################################
 VARIANT: tt
-Trades in sheet: 283 | Taken: 152 | Skipped: 131
-Final equity (10L): Rs 189,483.06 | Total return: 89.48% | Max drawdown: 4.37%
+Trades in sheet: 283 | Taken: 151 | Skipped: 132
+Final equity (10L): Rs 1,893,605.11 | Total return: 89.36% | Max drawdown: 4.65%
 --------------------------------------------------------------------------------------------------------------
   # Symbol         Entry           EntryPx Exit             ExitPx   Return% Reason        Days
   1 BAJFINANCE     2025-04-30       852.91 2025-05-15       908.87     6.56% signal          10
@@ -50582,19 +50582,19 @@ Final equity (10L): Rs 189,483.06 | Total return: 89.48% | Max drawdown: 4.37%
 
 ##############################################################################################################
 PROFIT COMPARISON (sorted by final equity, 10 lakh capital)
-Variant                                        Trades  Taken    FinalEquity   Return%
-dynamic_universe_ema50_min756_max1095              31     15     535,048.96   435.05%
-dynamic_universe_min1y_max3y                       98     45     450,392.17   350.39%
-dynamic_universe_min1y_max3y_trendrev            1728   1297     407,896.18   307.90%
-growth_reversal_holdyr                            850     51     387,052.41   287.05%
-dynamic_universe_ema50                             59     37     360,551.48   260.55%
-growth_reversal                                  6235    931     348,196.02   248.20%
-growth_reversal_notime                           4942    671     304,949.13   204.95%
-dynamic_universe                                  672    532     260,511.69   160.51%
-dynamic_universe_no_time_stop                     550    415     222,953.74   122.95%
-tt                                                283    152     189,483.06    89.48%
-momentum_reversal                                1155     93     125,622.74    25.62%
-reverse_engineered                              33880    168     116,132.06    16.13%
-growth_screen                                       3      0     100,000.00     0.00%
+Variant                                        Trades  Taken    FinalEquity   Return%   MaxDD%
+dynamic_universe_ema50_min756_max1095              31     15   5,392,560.20   439.26%    0.00%
+dynamic_universe_min1y_max3y                       98     45   4,584,852.10   358.49%    9.85%
+dynamic_universe_min1y_max3y_trendrev            1728   1297   4,110,341.25   311.03%    9.55%
+growth_reversal_holdyr                            850     51   3,923,649.86   292.36%   13.35%
+growth_reversal                                  6235    934   3,683,666.14   268.37%   24.66%
+dynamic_universe_ema50                             59     37   3,653,030.99   265.30%    6.64%
+growth_reversal_notime                           4942    675   3,118,110.69   211.81%   17.28%
+dynamic_universe                                  672    532   2,632,278.88   163.23%   14.98%
+dynamic_universe_no_time_stop                     550    415   2,249,944.76   124.99%   13.20%
+tt                                                283    151   1,893,605.11    89.36%    4.65%
+momentum_reversal                                1155     94   1,248,670.67    24.87%   10.49%
+growth_screen                                       3      3     909,736.84    -9.03%    9.03%
+reverse_engineered                              33880    158     866,583.02   -13.34%   30.83%
 
 Note: variants in the dropdown without a trade sheet (exp_*) reuse the same signal logic; only the 13 sheets above have full trade history.
