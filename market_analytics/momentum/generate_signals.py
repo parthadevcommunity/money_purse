@@ -68,11 +68,14 @@ def get_growth_screened(conn):
     if fii_available:
         for sym, _ in [(r[0], None) for r in rows]:
             fii_rows = conn.execute(
-                "SELECT fii_pct FROM fii_holdings WHERE symbol=? ORDER BY period_end DESC LIMIT 2",
+                "SELECT fii_pct FROM fii_holdings WHERE symbol=? ORDER BY period_end DESC LIMIT 4",
                 (sym,)
             ).fetchall()
-            if len(fii_rows) >= 2 and fii_rows[0][0] is not None and fii_rows[1][0] is not None:
-                fii_change[sym] = fii_rows[0][0] - fii_rows[1][0]
+            if len(fii_rows) >= 2 and fii_rows[0][0] is not None:
+                # Prefer ~6 months back (3rd record) when available
+                base_idx = 2 if (len(fii_rows) >= 3 and fii_rows[2][0] is not None) else 1
+                if fii_rows[base_idx][0] is not None:
+                    fii_change[sym] = fii_rows[0][0] - fii_rows[base_idx][0]
     screened = {}
     for sym, roe, eps_g, rev_g, fs in rows:
         if cap_cats.get(sym, "Small Cap") == "Small Cap":

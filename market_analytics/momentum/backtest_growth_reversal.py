@@ -82,15 +82,17 @@ def get_growth_screened_symbols(conn):
     ).fetchone()[0] > 0
     fii_data = {}
     if fii_available:
-        for sym, fii_pct, prev_fii in conn.execute(
-            "SELECT fii.symbol, fii.fii_pct, prev.fii_pct "
-            "FROM fii_holdings fii "
-            "LEFT JOIN fii_holdings prev ON fii.symbol = prev.symbol "
-            "AND prev.period_end < fii.period_end "
-            "WHERE fii.period_end = (SELECT MAX(period_end) FROM fii_holdings WHERE symbol = fii.symbol)"
+        for sym, in conn.execute(
+            "SELECT DISTINCT symbol FROM fii_holdings"
         ).fetchall():
-            if prev_fii is not None and fii_pct is not None:
-                fii_data[sym] = fii_pct - prev_fii
+            fii_rows = conn.execute(
+                "SELECT fii_pct FROM fii_holdings WHERE symbol=? ORDER BY period_end DESC LIMIT 4",
+                (sym,)
+            ).fetchall()
+            if len(fii_rows) >= 2 and fii_rows[0][0] is not None:
+                base_idx = 2 if (len(fii_rows) >= 3 and fii_rows[2][0] is not None) else 1
+                if fii_rows[base_idx][0] is not None:
+                    fii_data[sym] = fii_rows[0][0] - fii_rows[base_idx][0]
     screened = []
     for sym, roe, eps_g, rev_g in rows:
         if cap_cats.get(sym, "Small Cap") == "Small Cap":
