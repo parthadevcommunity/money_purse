@@ -59,26 +59,34 @@ def main():
     try:
         latest_date = conn.execute("SELECT MAX(trade_date) FROM daily_prices").fetchone()[0]
 
-        # Dynamic growth screen: market cap >= 5000 Cr + ROE>=15 + EPS growth>=10 + Rev growth>=15
-        cap_mc = {r[0]: (r[1] or 0) for r in conn.execute(
-            "SELECT symbol, average_market_cap FROM market_cap_categories").fetchall()}
-        snap = conn.execute("SELECT MAX(snapshot_date) FROM growth_scores").fetchone()[0]
-        g_rows = conn.execute(
-            "SELECT symbol, roe, eps_growth, revenue_growth, final_score FROM growth_scores "
-            "WHERE snapshot_date=?", (snap,)).fetchall()
+        # Dynamic growth screen using Yahoo Finance TTM data:
+        # market cap >= 5000 Cr, ROE >= 15%, revenue growth >= 15%, earnings growth >= 10%
+        import json as _json
         gmap = {}
-        for sym, roe, eps_g, rev_g, fs in g_rows:
-            mc = cap_mc.get(sym, 0)
-            if mc < 5000:
+        for sym, raw in conn.execute(
+                "SELECT symbol, raw_payload_json FROM yahoo_fundamentals_history "
+                "WHERE status='available'").fetchall():
+            try:
+                info = _json.loads(raw).get('info', {})
+                mc = info.get('marketCap')
+                roe = info.get('returnOnEquity')
+                rev_g = info.get('revenueGrowth')
+                eps_g = info.get('earningsGrowth')
+                if mc is None or roe is None or rev_g is None or eps_g is None:
+                    continue
+                mc_cr = mc / 1e7
+                if mc_cr < 5000:
+                    continue
+                if roe * 100 < 15:
+                    continue
+                if rev_g * 100 < 15:
+                    continue
+                if eps_g * 100 < 10:
+                    continue
+                gmap[sym] = {"roe": roe * 100, "eps_growth": eps_g * 100,
+                             "revenue_growth": rev_g * 100, "final_score": None}
+            except Exception:
                 continue
-            if roe is None or roe < 15:
-                continue
-            if eps_g is None or eps_g < 10:
-                continue
-            if rev_g is None or rev_g < 15:
-                continue
-            gmap[sym] = {"roe": roe, "eps_growth": eps_g, "revenue_growth": rev_g,
-                         "final_score": fs}
 
         signals = []
         for sym in sorted(gmap.keys()):
