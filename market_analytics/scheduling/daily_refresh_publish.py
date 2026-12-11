@@ -191,6 +191,17 @@ def main() -> int:
         check=True,
     )
 
+    # Regenerate momentum signals (Buy/Sell/Hold) from the latest price data.
+    try:
+        subprocess.run(
+            [sys.executable, "-u", str(ROOT / "market_analytics" / "momentum" / "generate_signals.py")],
+            cwd=ROOT,
+            check=True,
+        )
+        print("Momentum signals regenerated.", flush=True)
+    except (subprocess.CalledProcessError, OSError) as error:
+        print(f"Momentum signals generation failed ({error}); continuing.", flush=True)
+
     if snapshot != expected_market_date.isoformat() or latest_price_date != expected_market_date.isoformat():
         print(
             f"Value and Growth refresh completed for price date {latest_value_price_date or 'unavailable'}. "
