@@ -77,9 +77,10 @@ async function load(){
   const data=await fetch(`strategy-trades/${v}.json`).then(r=>r.json());
   current=data; showSummary(data.summary); render();
 }
-(async()=>{const labels=await Promise.all(variants.map(async v=>{try{const d=await fetch(`strategy-trades/${v}.json`).then(r=>r.json());return [v,`${v.replaceAll('_',' ')}  (${d.summary.win_rate}% win)`];}catch(e){return [v,v.replaceAll('_',' ')];}}));$('#variant').innerHTML=labels.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');load();})();
+$('#variant').innerHTML=variants.map(v=>`<option value="${v}">${v.replaceAll('_',' ')}</option>`).join('');
 $('#variant').addEventListener('change',load);
 $('#search').addEventListener('input',render);
+load();
 </script>
 </body>
 </html>
