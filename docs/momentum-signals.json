@@ -1,6 +1,6 @@
 {
   "as_of": "2026-12-10",
-  "generated_at": "2026-12-11T06:21:42.280239",
+  "generated_at": "2026-12-11T06:28:03.221621",
   "strategy": "Growth screen + reverse-engineered oversold entry/exit",
   "signals": [
     {
@@ -49,6 +49,36 @@
       "logic": "Oversold: RSI=41.4<45, range_pos=9.2<30, mom10=-4.7%<0"
     },
     {
+      "symbol": "ATLANTAELE",
+      "signal": "BUY",
+      "price": 1331.6,
+      "rsi": 33.1,
+      "range_pos": 2.3,
+      "mom5": -7.1,
+      "mom10": -7.7,
+      "roe": 31.5,
+      "eps_growth": 74.1,
+      "revenue_growth": 47.6,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=33.1<45, range_pos=2.3<30, mom10=-7.7%<0"
+    },
+    {
+      "symbol": "AVL",
+      "signal": "BUY",
+      "price": 517.6,
+      "rsi": 36.3,
+      "range_pos": 4.1,
+      "mom5": -5.4,
+      "mom10": -2.4,
+      "roe": 20.6,
+      "eps_growth": 2.0,
+      "revenue_growth": 28.3,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=36.3<45, range_pos=4.1<30, mom10=-2.4%<0"
+    },
+    {
       "symbol": "BAJAJ-AUTO",
       "signal": "BUY",
       "price": 10225.0,
@@ -62,6 +92,21 @@
       "growth_score": null,
       "above_sma200": false,
       "logic": "Oversold: RSI=42.7<45, range_pos=21.4<30, mom10=-5.8%<0"
+    },
+    {
+      "symbol": "BAJAJCON",
+      "signal": "BUY",
+      "price": 365.95,
+      "rsi": 36.7,
+      "range_pos": 1.9,
+      "mom5": -3.6,
+      "mom10": -6.1,
+      "roe": 32.5,
+      "eps_growth": 73.8,
+      "revenue_growth": 25.5,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=36.7<45, range_pos=1.9<30, mom10=-6.1%<0"
     },
     {
       "symbol": "BHARTIARTL",
@@ -92,6 +137,21 @@
       "growth_score": null,
       "above_sma200": true,
       "logic": "Oversold: RSI=38.8<45, range_pos=6.9<30, mom10=-13.7%<0"
+    },
+    {
+      "symbol": "CHAMBLFERT",
+      "signal": "BUY",
+      "price": 354.4,
+      "rsi": 39.7,
+      "range_pos": 21.6,
+      "mom5": -0.4,
+      "mom10": -4.5,
+      "roe": 18.1,
+      "eps_growth": -2.6,
+      "revenue_growth": 9.1,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=39.7<45, range_pos=21.6<30, mom10=-4.5%<0"
     },
     {
       "symbol": "CHENNPETRO",
@@ -154,6 +214,21 @@
       "logic": "Oversold: RSI=34.8<45, range_pos=25.3<30, mom10=-0.7%<0"
     },
     {
+      "symbol": "ELITECON",
+      "signal": "BUY",
+      "price": 3.14,
+      "rsi": 21.8,
+      "range_pos": 3.9,
+      "mom5": -6.0,
+      "mom10": -25.8,
+      "roe": 63.6,
+      "eps_growth": 41.6,
+      "revenue_growth": 200.0,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=21.8<45, range_pos=3.9<30, mom10=-25.8%<0"
+    },
+    {
       "symbol": "EMMVEE",
       "signal": "BUY",
       "price": 257.7,
@@ -169,6 +244,36 @@
       "logic": "Oversold: RSI=41.9<45, range_pos=23.3<30, mom10=-3.9%<0"
     },
     {
+      "symbol": "ESDS",
+      "signal": "BUY",
+      "price": 1052.7,
+      "rsi": 41.2,
+      "range_pos": 6.0,
+      "mom5": -4.4,
+      "mom10": -4.9,
+      "roe": 25.0,
+      "eps_growth": 162.8,
+      "revenue_growth": 29.5,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=41.2<45, range_pos=6.0<30, mom10=-4.9%<0"
+    },
+    {
+      "symbol": "FIVESTAR",
+      "signal": "BUY",
+      "price": 368.9,
+      "rsi": 26.5,
+      "range_pos": 8.4,
+      "mom5": -1.9,
+      "mom10": -10.7,
+      "roe": 15.2,
+      "eps_growth": 4.5,
+      "revenue_growth": 10.2,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=26.5<45, range_pos=8.4<30, mom10=-10.7%<0"
+    },
+    {
       "symbol": "GARFIBRES",
       "signal": "BUY",
       "price": 695.55,
@@ -182,6 +287,81 @@
       "growth_score": null,
       "above_sma200": false,
       "logic": "Oversold: RSI=37.9<45, range_pos=4.2<30, mom10=-3.1%<0"
+    },
+    {
+      "symbol": "GENUSPOWER",
+      "signal": "BUY",
+      "price": 254.15,
+      "rsi": 42.2,
+      "range_pos": 22.5,
+      "mom5": 0.7,
+      "mom10": -3.0,
+      "roe": 29.9,
+      "eps_growth": 11.1,
+      "revenue_growth": -1.4,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=42.2<45, range_pos=22.5<30, mom10=-3.0%<0"
+    },
+    {
+      "symbol": "GODFRYPHLP",
+      "signal": "BUY",
+      "price": 1738.1,
+      "rsi": 43.7,
+      "range_pos": 1.3,
+      "mom5": -1.2,
+      "mom10": -1.5,
+      "roe": 21.0,
+      "eps_growth": -37.7,
+      "revenue_growth": 4.1,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=43.7<45, range_pos=1.3<30, mom10=-1.5%<0"
+    },
+    {
+      "symbol": "GOKULAGRO",
+      "signal": "BUY",
+      "price": 200.84,
+      "rsi": 34.2,
+      "range_pos": 2.4,
+      "mom5": -0.8,
+      "mom10": -2.0,
+      "roe": 32.0,
+      "eps_growth": 44.3,
+      "revenue_growth": 12.7,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=34.2<45, range_pos=2.4<30, mom10=-2.0%<0"
+    },
+    {
+      "symbol": "HINDCOPPER",
+      "signal": "BUY",
+      "price": 399.1,
+      "rsi": 38.3,
+      "range_pos": 2.3,
+      "mom5": -2.3,
+      "mom10": -2.9,
+      "roe": 30.6,
+      "eps_growth": 86.9,
+      "revenue_growth": 41.4,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=38.3<45, range_pos=2.3<30, mom10=-2.9%<0"
+    },
+    {
+      "symbol": "HOMEFIRST",
+      "signal": "BUY",
+      "price": 917.15,
+      "rsi": 21.4,
+      "range_pos": 2.9,
+      "mom5": -4.9,
+      "mom10": -8.9,
+      "roe": 14.3,
+      "eps_growth": 28.7,
+      "revenue_growth": 25.8,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=21.4<45, range_pos=2.9<30, mom10=-8.9%<0"
     },
     {
       "symbol": "IIFL",
@@ -212,6 +392,21 @@
       "growth_score": null,
       "above_sma200": false,
       "logic": "Oversold: RSI=30.7<45, range_pos=20.5<30, mom10=-9.0%<0"
+    },
+    {
+      "symbol": "INDIAMART",
+      "signal": "BUY",
+      "price": 1515.8,
+      "rsi": 41.5,
+      "range_pos": 10.3,
+      "mom5": -2.0,
+      "mom10": -1.2,
+      "roe": 22.5,
+      "eps_growth": 9.8,
+      "revenue_growth": 9.6,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=41.5<45, range_pos=10.3<30, mom10=-1.2%<0"
     },
     {
       "symbol": "INDIASHLTR",
@@ -274,6 +469,21 @@
       "logic": "Oversold: RSI=36.8<45, range_pos=12.6<30, mom10=-0.7%<0"
     },
     {
+      "symbol": "JKCEMENT",
+      "signal": "BUY",
+      "price": 5078.5,
+      "rsi": 42.1,
+      "range_pos": 3.3,
+      "mom5": -5.3,
+      "mom10": -7.1,
+      "roe": 13.6,
+      "eps_growth": 7.7,
+      "revenue_growth": 23.7,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=42.1<45, range_pos=3.3<30, mom10=-7.1%<0"
+    },
+    {
       "symbol": "JSL",
       "signal": "BUY",
       "price": 691.8,
@@ -287,6 +497,21 @@
       "growth_score": null,
       "above_sma200": false,
       "logic": "Oversold: RSI=40.3<45, range_pos=3.3<30, mom10=-2.1%<0"
+    },
+    {
+      "symbol": "JUBLFOOD",
+      "signal": "BUY",
+      "price": 405.05,
+      "rsi": 35.8,
+      "range_pos": 15.0,
+      "mom5": -3.5,
+      "mom10": -4.7,
+      "roe": 15.9,
+      "eps_growth": -44.5,
+      "revenue_growth": 11.4,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=35.8<45, range_pos=15.0<30, mom10=-4.7%<0"
     },
     {
       "symbol": "KAJARIACER",
@@ -317,6 +542,21 @@
       "growth_score": null,
       "above_sma200": true,
       "logic": "Oversold: RSI=40.6<45, range_pos=15.6<30, mom10=-9.1%<0"
+    },
+    {
+      "symbol": "KPIGREEN",
+      "signal": "BUY",
+      "price": 303.1,
+      "rsi": 44.6,
+      "range_pos": 13.8,
+      "mom5": -3.3,
+      "mom10": -1.5,
+      "roe": 14.6,
+      "eps_growth": -24.5,
+      "revenue_growth": 14.6,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=44.6<45, range_pos=13.8<30, mom10=-1.5%<0"
     },
     {
       "symbol": "LUMAXIND",
@@ -379,6 +619,36 @@
       "logic": "Oversold: RSI=37.2<45, range_pos=1.3<30, mom10=-4.1%<0"
     },
     {
+      "symbol": "NLCINDIA",
+      "signal": "BUY",
+      "price": 226.75,
+      "rsi": 42.5,
+      "range_pos": 11.7,
+      "mom5": -1.3,
+      "mom10": -0.9,
+      "roe": 15.8,
+      "eps_growth": 107.5,
+      "revenue_growth": 13.3,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=42.5<45, range_pos=11.7<30, mom10=-0.9%<0"
+    },
+    {
+      "symbol": "NMDC",
+      "signal": "BUY",
+      "price": 66.71,
+      "rsi": 39.1,
+      "range_pos": 7.1,
+      "mom5": -1.5,
+      "mom10": -0.8,
+      "roe": 21.4,
+      "eps_growth": -1.6,
+      "revenue_growth": 4.1,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=39.1<45, range_pos=7.1<30, mom10=-0.8%<0"
+    },
+    {
       "symbol": "NUVAMA",
       "signal": "BUY",
       "price": 1729.8,
@@ -392,6 +662,96 @@
       "growth_score": null,
       "above_sma200": true,
       "logic": "Oversold: RSI=40.0<45, range_pos=2.5<30, mom10=-6.7%<0"
+    },
+    {
+      "symbol": "PARKHOSPS",
+      "signal": "BUY",
+      "price": 232.8,
+      "rsi": 43.7,
+      "range_pos": 12.7,
+      "mom5": -0.3,
+      "mom10": -1.1,
+      "roe": 15.3,
+      "eps_growth": -38.5,
+      "revenue_growth": 24.6,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=43.7<45, range_pos=12.7<30, mom10=-1.1%<0"
+    },
+    {
+      "symbol": "PFC",
+      "signal": "BUY",
+      "price": 319.05,
+      "rsi": 43.6,
+      "range_pos": 2.4,
+      "mom5": -1.1,
+      "mom10": -3.6,
+      "roe": 18.7,
+      "eps_growth": 5.1,
+      "revenue_growth": -1.8,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=43.6<45, range_pos=2.4<30, mom10=-3.6%<0"
+    },
+    {
+      "symbol": "PFOCUS",
+      "signal": "BUY",
+      "price": 231.37,
+      "rsi": 39.7,
+      "range_pos": 13.0,
+      "mom5": -4.2,
+      "mom10": -2.2,
+      "roe": 8.5,
+      "eps_growth": 550.0,
+      "revenue_growth": 34.7,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=39.7<45, range_pos=13.0<30, mom10=-2.2%<0"
+    },
+    {
+      "symbol": "PGHH",
+      "signal": "BUY",
+      "price": 6901.0,
+      "rsi": 42.5,
+      "range_pos": 22.2,
+      "mom5": -2.1,
+      "mom10": -4.6,
+      "roe": 85.6,
+      "eps_growth": -6.7,
+      "revenue_growth": -0.4,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=42.5<45, range_pos=22.2<30, mom10=-4.6%<0"
+    },
+    {
+      "symbol": "PICCADIL",
+      "signal": "BUY",
+      "price": 475.2,
+      "rsi": 26.3,
+      "range_pos": 10.4,
+      "mom5": -4.8,
+      "mom10": -8.2,
+      "roe": 17.4,
+      "eps_growth": 19.1,
+      "revenue_growth": 21.1,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=26.3<45, range_pos=10.4<30, mom10=-8.2%<0"
+    },
+    {
+      "symbol": "POWERICA",
+      "signal": "BUY",
+      "price": 445.6,
+      "rsi": 32.0,
+      "range_pos": 7.0,
+      "mom5": -7.5,
+      "mom10": -7.1,
+      "roe": 17.4,
+      "eps_growth": 36.2,
+      "revenue_growth": 15.2,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=32.0<45, range_pos=7.0<30, mom10=-7.1%<0"
     },
     {
       "symbol": "PRUDENT",
@@ -454,6 +814,21 @@
       "logic": "Oversold: RSI=40.0<45, range_pos=9.7<30, mom10=-0.2%<0"
     },
     {
+      "symbol": "SARDAEN",
+      "signal": "BUY",
+      "price": 446.7,
+      "rsi": 41.6,
+      "range_pos": 20.9,
+      "mom5": -4.1,
+      "mom10": -6.9,
+      "roe": 14.9,
+      "eps_growth": -5.3,
+      "revenue_growth": -4.9,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=41.6<45, range_pos=20.9<30, mom10=-6.9%<0"
+    },
+    {
       "symbol": "SBICARD",
       "signal": "BUY",
       "price": 556.85,
@@ -482,6 +857,51 @@
       "growth_score": null,
       "above_sma200": false,
       "logic": "Oversold: RSI=44.3<45, range_pos=10.2<30, mom10=-1.3%<0"
+    },
+    {
+      "symbol": "SENCO",
+      "signal": "BUY",
+      "price": 295.55,
+      "rsi": 39.2,
+      "range_pos": 8.8,
+      "mom5": 0.0,
+      "mom10": -2.9,
+      "roe": 25.4,
+      "eps_growth": 77.5,
+      "revenue_growth": 34.0,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=39.2<45, range_pos=8.8<30, mom10=-2.9%<0"
+    },
+    {
+      "symbol": "SHARDACROP",
+      "signal": "BUY",
+      "price": 665.2,
+      "rsi": 43.2,
+      "range_pos": 24.3,
+      "mom5": -2.5,
+      "mom10": -2.3,
+      "roe": 21.7,
+      "eps_growth": 23.4,
+      "revenue_growth": 13.2,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=43.2<45, range_pos=24.3<30, mom10=-2.3%<0"
+    },
+    {
+      "symbol": "SMLMAH",
+      "signal": "BUY",
+      "price": 4465.2,
+      "rsi": 39.4,
+      "range_pos": 12.5,
+      "mom5": 0.6,
+      "mom10": -3.0,
+      "roe": 29.3,
+      "eps_growth": -44.4,
+      "revenue_growth": 20.7,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=39.4<45, range_pos=12.5<30, mom10=-3.0%<0"
     },
     {
       "symbol": "SPECTRUM",
@@ -542,6 +962,36 @@
       "growth_score": null,
       "above_sma200": false,
       "logic": "Oversold: RSI=36.7<45, range_pos=4.1<30, mom10=-3.2%<0"
+    },
+    {
+      "symbol": "SUZLON",
+      "signal": "BUY",
+      "price": 34.39,
+      "rsi": 31.9,
+      "range_pos": 3.8,
+      "mom5": -3.6,
+      "mom10": -5.2,
+      "roe": 24.9,
+      "eps_growth": -68.8,
+      "revenue_growth": 26.0,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=31.9<45, range_pos=3.8<30, mom10=-5.2%<0"
+    },
+    {
+      "symbol": "THANGAMAYL",
+      "signal": "BUY",
+      "price": 3656.6,
+      "rsi": 33.5,
+      "range_pos": 2.7,
+      "mom5": -3.2,
+      "mom10": -7.4,
+      "roe": 29.3,
+      "eps_growth": 1.6,
+      "revenue_growth": 39.7,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=33.5<45, range_pos=2.7<30, mom10=-7.4%<0"
     },
     {
       "symbol": "TIMKEN",
@@ -619,6 +1069,21 @@
       "logic": "Oversold: RSI=30.1<45, range_pos=1.7<30, mom10=-8.2%<0"
     },
     {
+      "symbol": "VEDL",
+      "signal": "BUY",
+      "price": 237.27,
+      "rsi": 42.9,
+      "range_pos": 19.2,
+      "mom5": -0.8,
+      "mom10": -0.3,
+      "roe": 48.2,
+      "eps_growth": 103.9,
+      "revenue_growth": -34.2,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Oversold: RSI=42.9<45, range_pos=19.2<30, mom10=-0.3%<0"
+    },
+    {
       "symbol": "AADHARHFC",
       "signal": "HOLD",
       "price": 425.15,
@@ -632,6 +1097,21 @@
       "growth_score": null,
       "above_sma200": false,
       "logic": "Neutral: RSI=48.4, range_pos=42.1, mom5=0.5%, mom10=-0.4%"
+    },
+    {
+      "symbol": "ADANIPORTS",
+      "signal": "HOLD",
+      "price": 1882.8,
+      "rsi": 49.5,
+      "range_pos": 34.7,
+      "mom5": -2.0,
+      "mom10": -1.5,
+      "roe": 15.6,
+      "eps_growth": 9.2,
+      "revenue_growth": 23.7,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Neutral: RSI=49.5, range_pos=34.7, mom5=-2.0%, mom10=-1.5%"
     },
     {
       "symbol": "AEROFLEX",
@@ -662,6 +1142,21 @@
       "growth_score": null,
       "above_sma200": true,
       "logic": "Neutral: RSI=48.0, range_pos=47.3, mom5=-1.0%, mom10=-1.6%"
+    },
+    {
+      "symbol": "AJAXENGG",
+      "signal": "HOLD",
+      "price": 598.65,
+      "rsi": 55.2,
+      "range_pos": 53.5,
+      "mom5": 1.2,
+      "mom10": 0.4,
+      "roe": 17.4,
+      "eps_growth": 30.4,
+      "revenue_growth": 9.5,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Neutral: RSI=55.2, range_pos=53.5, mom5=1.2%, mom10=0.4%"
     },
     {
       "symbol": "ALIVUS",
@@ -739,6 +1234,21 @@
       "logic": "Neutral: RSI=63.0, range_pos=85.4, mom5=-1.2%, mom10=0.6%"
     },
     {
+      "symbol": "ASHAPURMIN",
+      "signal": "HOLD",
+      "price": 408.45,
+      "rsi": 43.5,
+      "range_pos": 19.3,
+      "mom5": -3.2,
+      "mom10": 1.2,
+      "roe": 23.2,
+      "eps_growth": -46.5,
+      "revenue_growth": 11.6,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=43.5, range_pos=19.3, mom5=-3.2%, mom10=1.2%"
+    },
+    {
       "symbol": "ASKAUTOLTD",
       "signal": "HOLD",
       "price": 613.8,
@@ -812,6 +1322,21 @@
       "growth_score": null,
       "above_sma200": true,
       "logic": "Neutral: RSI=51.0, range_pos=23.8, mom5=-1.6%, mom10=-2.2%"
+    },
+    {
+      "symbol": "BALUFORGE",
+      "signal": "HOLD",
+      "price": 503.85,
+      "rsi": 45.9,
+      "range_pos": 23.3,
+      "mom5": -3.5,
+      "mom10": -4.7,
+      "roe": 18.7,
+      "eps_growth": 11.5,
+      "revenue_growth": 8.3,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Neutral: RSI=45.9, range_pos=23.3, mom5=-3.5%, mom10=-4.7%"
     },
     {
       "symbol": "BANCOINDIA",
@@ -904,6 +1429,36 @@
       "logic": "Neutral: RSI=59.9, range_pos=71.7, mom5=-1.0%, mom10=1.2%"
     },
     {
+      "symbol": "CAMS",
+      "signal": "HOLD",
+      "price": 734.5,
+      "rsi": 55.6,
+      "range_pos": 42.7,
+      "mom5": 1.7,
+      "mom10": -1.5,
+      "roe": 38.2,
+      "eps_growth": 14.1,
+      "revenue_growth": 10.0,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Neutral: RSI=55.6, range_pos=42.7, mom5=1.7%, mom10=-1.5%"
+    },
+    {
+      "symbol": "CANFINHOME",
+      "signal": "HOLD",
+      "price": 764.55,
+      "rsi": 47.5,
+      "range_pos": 13.7,
+      "mom5": -2.4,
+      "mom10": -2.8,
+      "roe": 19.4,
+      "eps_growth": 9.2,
+      "revenue_growth": 6.2,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=47.5, range_pos=13.7, mom5=-2.4%, mom10=-2.8%"
+    },
+    {
       "symbol": "CAPLIPOINT",
       "signal": "HOLD",
       "price": 2053.2,
@@ -964,6 +1519,21 @@
       "logic": "Neutral: RSI=46.4, range_pos=46.4, mom5=-3.0%, mom10=2.8%"
     },
     {
+      "symbol": "CHALET",
+      "signal": "HOLD",
+      "price": 885.9,
+      "rsi": 61.6,
+      "range_pos": 81.0,
+      "mom5": -0.8,
+      "mom10": 2.4,
+      "roe": 15.9,
+      "eps_growth": 39.6,
+      "revenue_growth": -31.7,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Neutral: RSI=61.6, range_pos=81.0, mom5=-0.8%, mom10=2.4%"
+    },
+    {
       "symbol": "CHOICEIN",
       "signal": "HOLD",
       "price": 766.25,
@@ -994,6 +1564,51 @@
       "logic": "Neutral: RSI=50.4, range_pos=33.0, mom5=-0.5%, mom10=-4.1%"
     },
     {
+      "symbol": "CHOLAHLDNG",
+      "signal": "HOLD",
+      "price": 1388.8,
+      "rsi": 48.4,
+      "range_pos": 37.4,
+      "mom5": 0.1,
+      "mom10": -0.0,
+      "roe": 18.8,
+      "eps_growth": 16.9,
+      "revenue_growth": 6.6,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=48.4, range_pos=37.4, mom5=0.1%, mom10=-0.0%"
+    },
+    {
+      "symbol": "CMPDI",
+      "signal": "HOLD",
+      "price": 198.82,
+      "rsi": 54.9,
+      "range_pos": 53.0,
+      "mom5": -3.9,
+      "mom10": 7.9,
+      "roe": 28.4,
+      "eps_growth": 1.2,
+      "revenue_growth": 12.9,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=54.9, range_pos=53.0, mom5=-3.9%, mom10=7.9%"
+    },
+    {
+      "symbol": "CUMMINSIND",
+      "signal": "HOLD",
+      "price": 4227.9,
+      "rsi": 45.4,
+      "range_pos": 56.5,
+      "mom5": -2.5,
+      "mom10": 3.1,
+      "roe": 27.8,
+      "eps_growth": -18.5,
+      "revenue_growth": 4.1,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=45.4, range_pos=56.5, mom5=-2.5%, mom10=3.1%"
+    },
+    {
       "symbol": "DEEPAKNTR",
       "signal": "HOLD",
       "price": 1588.0,
@@ -1009,6 +1624,51 @@
       "logic": "Neutral: RSI=53.4, range_pos=62.0, mom5=-0.4%, mom10=4.4%"
     },
     {
+      "symbol": "DIXON",
+      "signal": "HOLD",
+      "price": 12550.0,
+      "rsi": 45.4,
+      "range_pos": 0.0,
+      "mom5": -4.9,
+      "mom10": -1.3,
+      "roe": 30.6,
+      "eps_growth": -45.1,
+      "revenue_growth": 46.7,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Neutral: RSI=45.4, range_pos=0.0, mom5=-4.9%, mom10=-1.3%"
+    },
+    {
+      "symbol": "ECLERX",
+      "signal": "HOLD",
+      "price": 1572.9,
+      "rsi": 47.7,
+      "range_pos": 68.9,
+      "mom5": 3.8,
+      "mom10": 5.0,
+      "roe": 26.2,
+      "eps_growth": 1.2,
+      "revenue_growth": 18.3,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=47.7, range_pos=68.9, mom5=3.8%, mom10=5.0%"
+    },
+    {
+      "symbol": "ELECON",
+      "signal": "HOLD",
+      "price": 440.05,
+      "rsi": 48.8,
+      "range_pos": 15.8,
+      "mom5": -1.7,
+      "mom10": 0.1,
+      "roe": 10.3,
+      "eps_growth": 9.7,
+      "revenue_growth": 10.5,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=48.8, range_pos=15.8, mom5=-1.7%, mom10=0.1%"
+    },
+    {
       "symbol": "EMCURE",
       "signal": "HOLD",
       "price": 2208.1,
@@ -1022,6 +1682,21 @@
       "growth_score": null,
       "above_sma200": true,
       "logic": "Neutral: RSI=50.6, range_pos=15.4, mom5=-0.7%, mom10=-5.2%"
+    },
+    {
+      "symbol": "ERIS",
+      "signal": "HOLD",
+      "price": 1274.7,
+      "rsi": 48.8,
+      "range_pos": 16.2,
+      "mom5": -1.5,
+      "mom10": -2.2,
+      "roe": 18.8,
+      "eps_growth": 50.4,
+      "revenue_growth": 12.6,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=48.8, range_pos=16.2, mom5=-1.5%, mom10=-2.2%"
     },
     {
       "symbol": "FCL",
@@ -1189,6 +1864,36 @@
       "logic": "Neutral: RSI=50.6, range_pos=49.5, mom5=-1.5%, mom10=4.8%"
     },
     {
+      "symbol": "HBLENGINE",
+      "signal": "HOLD",
+      "price": 748.2,
+      "rsi": 45.6,
+      "range_pos": 24.1,
+      "mom5": 0.8,
+      "mom10": -2.1,
+      "roe": 26.2,
+      "eps_growth": -50.2,
+      "revenue_growth": -28.7,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Neutral: RSI=45.6, range_pos=24.1, mom5=0.8%, mom10=-2.1%"
+    },
+    {
+      "symbol": "HDFCAMC",
+      "signal": "HOLD",
+      "price": 2678.6,
+      "rsi": 58.4,
+      "range_pos": 53.9,
+      "mom5": 2.4,
+      "mom10": -1.7,
+      "roe": 36.4,
+      "eps_growth": 4.2,
+      "revenue_growth": 10.5,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Neutral: RSI=58.4, range_pos=53.9, mom5=2.4%, mom10=-1.7%"
+    },
+    {
       "symbol": "HEROMOTOCO",
       "signal": "HOLD",
       "price": 5409.0,
@@ -1247,6 +1952,21 @@
       "growth_score": null,
       "above_sma200": true,
       "logic": "Neutral: RSI=61.4, range_pos=80.0, mom5=-0.5%, mom10=2.3%"
+    },
+    {
+      "symbol": "IEX",
+      "signal": "HOLD",
+      "price": 112.68,
+      "rsi": 55.3,
+      "range_pos": 43.1,
+      "mom5": 3.6,
+      "mom10": 1.4,
+      "roe": 38.6,
+      "eps_growth": 12.2,
+      "revenue_growth": 10.7,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=55.3, range_pos=43.1, mom5=3.6%, mom10=1.4%"
     },
     {
       "symbol": "IKS",
@@ -1309,6 +2029,66 @@
       "logic": "Neutral: RSI=55.3, range_pos=47.3, mom5=2.8%, mom10=1.0%"
     },
     {
+      "symbol": "IPCALAB",
+      "signal": "HOLD",
+      "price": 1808.4,
+      "rsi": 44.3,
+      "range_pos": 70.3,
+      "mom5": -1.1,
+      "mom10": 0.4,
+      "roe": 15.6,
+      "eps_growth": 23.8,
+      "revenue_growth": 13.8,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Neutral: RSI=44.3, range_pos=70.3, mom5=-1.1%, mom10=0.4%"
+    },
+    {
+      "symbol": "IREDA",
+      "signal": "HOLD",
+      "price": 120.48,
+      "rsi": 50.7,
+      "range_pos": 31.2,
+      "mom5": -0.7,
+      "mom10": -5.1,
+      "roe": 14.4,
+      "eps_growth": -0.7,
+      "revenue_growth": -1.4,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Neutral: RSI=50.7, range_pos=31.2, mom5=-0.7%, mom10=-5.1%"
+    },
+    {
+      "symbol": "JAINREC",
+      "signal": "HOLD",
+      "price": 281.75,
+      "rsi": 50.2,
+      "range_pos": 34.1,
+      "mom5": 1.4,
+      "mom10": 0.8,
+      "roe": 21.5,
+      "eps_growth": -14.1,
+      "revenue_growth": 57.9,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=50.2, range_pos=34.1, mom5=1.4%, mom10=0.8%"
+    },
+    {
+      "symbol": "JSLL",
+      "signal": "HOLD",
+      "price": 312.9,
+      "rsi": 40.2,
+      "range_pos": 35.8,
+      "mom5": -11.6,
+      "mom10": 1.9,
+      "roe": 49.2,
+      "eps_growth": -37.7,
+      "revenue_growth": 23.9,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=40.2, range_pos=35.8, mom5=-11.6%, mom10=1.9%"
+    },
+    {
       "symbol": "JSWSTEEL",
       "signal": "HOLD",
       "price": 1315.0,
@@ -1322,6 +2102,21 @@
       "growth_score": null,
       "above_sma200": true,
       "logic": "Neutral: RSI=49.3, range_pos=37.9, mom5=-0.3%, mom10=0.9%"
+    },
+    {
+      "symbol": "KANOHAR",
+      "signal": "HOLD",
+      "price": 982.9,
+      "rsi": 47.0,
+      "range_pos": 6.4,
+      "mom5": -6.5,
+      "mom10": -0.9,
+      "roe": 42.1,
+      "eps_growth": 134.8,
+      "revenue_growth": 49.5,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=47.0, range_pos=6.4, mom5=-6.5%, mom10=-0.9%"
     },
     {
       "symbol": "KEI",
@@ -1352,6 +2147,21 @@
       "growth_score": null,
       "above_sma200": true,
       "logic": "Neutral: RSI=47.3, range_pos=48.1, mom5=1.5%, mom10=-0.5%"
+    },
+    {
+      "symbol": "KIRLOSENG",
+      "signal": "HOLD",
+      "price": 1698.0,
+      "rsi": 43.7,
+      "range_pos": 31.5,
+      "mom5": -7.8,
+      "mom10": -2.1,
+      "roe": 14.2,
+      "eps_growth": -19.3,
+      "revenue_growth": 17.2,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=43.7, range_pos=31.5, mom5=-7.8%, mom10=-2.1%"
     },
     {
       "symbol": "KMEW",
@@ -1399,6 +2209,36 @@
       "logic": "Neutral: RSI=58.4, range_pos=51.4, mom5=6.3%, mom10=7.7%"
     },
     {
+      "symbol": "KUSUMGAR",
+      "signal": "HOLD",
+      "price": 533.85,
+      "rsi": 44.6,
+      "range_pos": 52.4,
+      "mom5": 0.8,
+      "mom10": -0.6,
+      "roe": 25.8,
+      "eps_growth": -2.2,
+      "revenue_growth": 4.7,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=44.6, range_pos=52.4, mom5=0.8%, mom10=-0.6%"
+    },
+    {
+      "symbol": "LALITHAA",
+      "signal": "HOLD",
+      "price": 305.0,
+      "rsi": 39.8,
+      "range_pos": 23.3,
+      "mom5": -3.9,
+      "mom10": 6.3,
+      "roe": 41.6,
+      "eps_growth": 122.2,
+      "revenue_growth": 35.1,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=39.8, range_pos=23.3, mom5=-3.9%, mom10=6.3%"
+    },
+    {
       "symbol": "LALPATHLAB",
       "signal": "HOLD",
       "price": 2013.3,
@@ -1442,6 +2282,21 @@
       "growth_score": null,
       "above_sma200": true,
       "logic": "Neutral: RSI=49.4, range_pos=39.4, mom5=-1.1%, mom10=-1.3%"
+    },
+    {
+      "symbol": "LLOYDSENGG",
+      "signal": "HOLD",
+      "price": 80.84,
+      "rsi": 42.9,
+      "range_pos": 21.8,
+      "mom5": -1.0,
+      "mom10": 1.9,
+      "roe": 11.4,
+      "eps_growth": -2.6,
+      "revenue_growth": 87.4,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Neutral: RSI=42.9, range_pos=21.8, mom5=-1.0%, mom10=1.9%"
     },
     {
       "symbol": "LLOYDSME",
@@ -1519,6 +2374,21 @@
       "logic": "Neutral: RSI=54.6, range_pos=29.3, mom5=-0.4%, mom10=-0.0%"
     },
     {
+      "symbol": "LUPIN",
+      "signal": "HOLD",
+      "price": 2097.9,
+      "rsi": 57.4,
+      "range_pos": 69.4,
+      "mom5": -0.8,
+      "mom10": 4.6,
+      "roe": 23.9,
+      "eps_growth": -22.1,
+      "revenue_growth": 11.1,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=57.4, range_pos=69.4, mom5=-0.8%, mom10=4.6%"
+    },
+    {
       "symbol": "M&M",
       "signal": "HOLD",
       "price": 3406.0,
@@ -1532,6 +2402,21 @@
       "growth_score": null,
       "above_sma200": true,
       "logic": "Neutral: RSI=57.0, range_pos=36.2, mom5=0.4%, mom10=-2.3%"
+    },
+    {
+      "symbol": "MAZDOCK",
+      "signal": "HOLD",
+      "price": 1913.5,
+      "rsi": 50.8,
+      "range_pos": 54.1,
+      "mom5": -1.7,
+      "mom10": 5.3,
+      "roe": 23.2,
+      "eps_growth": -54.1,
+      "revenue_growth": -16.5,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=50.8, range_pos=54.1, mom5=-1.7%, mom10=5.3%"
     },
     {
       "symbol": "MBAPL",
@@ -1564,6 +2449,36 @@
       "logic": "Neutral: RSI=52.1, range_pos=19.9, mom5=-0.4%, mom10=0.1%"
     },
     {
+      "symbol": "MMTC",
+      "signal": "HOLD",
+      "price": 53.32,
+      "rsi": 55.2,
+      "range_pos": 36.4,
+      "mom5": 2.8,
+      "mom10": 4.8,
+      "roe": 14.4,
+      "eps_growth": -85.1,
+      "revenue_growth": 15.5,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=55.2, range_pos=36.4, mom5=2.8%, mom10=4.8%"
+    },
+    {
+      "symbol": "MOLBIO",
+      "signal": "HOLD",
+      "price": 1445.0,
+      "rsi": 52.4,
+      "range_pos": 47.5,
+      "mom5": -0.3,
+      "mom10": -5.2,
+      "roe": 15.6,
+      "eps_growth": 21.3,
+      "revenue_growth": 36.6,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=52.4, range_pos=47.5, mom5=-0.3%, mom10=-5.2%"
+    },
+    {
       "symbol": "MSUMI",
       "signal": "HOLD",
       "price": 40.24,
@@ -1592,6 +2507,21 @@
       "growth_score": null,
       "above_sma200": false,
       "logic": "Neutral: RSI=47.0, range_pos=19.7, mom5=1.7%, mom10=0.4%"
+    },
+    {
+      "symbol": "NAM-INDIA",
+      "signal": "HOLD",
+      "price": 1002.0,
+      "rsi": 47.2,
+      "range_pos": 28.6,
+      "mom5": 4.4,
+      "mom10": -4.6,
+      "roe": 35.3,
+      "eps_growth": -6.4,
+      "revenue_growth": 17.9,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=47.2, range_pos=28.6, mom5=4.4%, mom10=-4.6%"
     },
     {
       "symbol": "NATIONALUM",
@@ -1639,6 +2569,36 @@
       "logic": "Neutral: RSI=55.1, range_pos=69.9, mom5=-2.0%, mom10=8.2%"
     },
     {
+      "symbol": "NEULANDLAB",
+      "signal": "HOLD",
+      "price": 21415.0,
+      "rsi": 53.9,
+      "range_pos": 50.5,
+      "mom5": -1.4,
+      "mom10": 1.4,
+      "roe": 24.8,
+      "eps_growth": -46.7,
+      "revenue_growth": -12.6,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Neutral: RSI=53.9, range_pos=50.5, mom5=-1.4%, mom10=1.4%"
+    },
+    {
+      "symbol": "NEWGEN",
+      "signal": "HOLD",
+      "price": 421.9,
+      "rsi": 44.9,
+      "range_pos": 40.2,
+      "mom5": 2.5,
+      "mom10": 0.8,
+      "roe": 18.3,
+      "eps_growth": 1.7,
+      "revenue_growth": 9.2,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=44.9, range_pos=40.2, mom5=2.5%, mom10=0.8%"
+    },
+    {
       "symbol": "OIL",
       "signal": "HOLD",
       "price": 429.0,
@@ -1652,6 +2612,36 @@
       "growth_score": null,
       "above_sma200": false,
       "logic": "Neutral: RSI=45.0, range_pos=33.1, mom5=-2.0%, mom10=0.4%"
+    },
+    {
+      "symbol": "OLECTRA",
+      "signal": "HOLD",
+      "price": 1001.05,
+      "rsi": 47.1,
+      "range_pos": 30.7,
+      "mom5": 0.8,
+      "mom10": 1.8,
+      "roe": 15.0,
+      "eps_growth": 6.8,
+      "revenue_growth": 4.6,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=47.1, range_pos=30.7, mom5=0.8%, mom10=1.8%"
+    },
+    {
+      "symbol": "PARADEEP",
+      "signal": "HOLD",
+      "price": 138.86,
+      "rsi": 47.9,
+      "range_pos": 30.3,
+      "mom5": 0.8,
+      "mom10": -1.2,
+      "roe": 12.5,
+      "eps_growth": -64.7,
+      "revenue_growth": 7.2,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Neutral: RSI=47.9, range_pos=30.3, mom5=0.8%, mom10=-1.2%"
     },
     {
       "symbol": "PGHL",
@@ -1789,6 +2779,81 @@
       "logic": "Neutral: RSI=57.5, range_pos=67.5, mom5=-4.5%, mom10=13.0%"
     },
     {
+      "symbol": "RAILTEL",
+      "signal": "HOLD",
+      "price": 242.95,
+      "rsi": 48.3,
+      "range_pos": 25.3,
+      "mom5": 1.1,
+      "mom10": -1.4,
+      "roe": 15.1,
+      "eps_growth": -9.7,
+      "revenue_growth": 20.5,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=48.3, range_pos=25.3, mom5=1.1%, mom10=-1.4%"
+    },
+    {
+      "symbol": "REDTAPE",
+      "signal": "HOLD",
+      "price": 109.36,
+      "rsi": 55.3,
+      "range_pos": 40.4,
+      "mom5": -0.4,
+      "mom10": 6.5,
+      "roe": 27.6,
+      "eps_growth": 26.0,
+      "revenue_growth": -0.7,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=55.3, range_pos=40.4, mom5=-0.4%, mom10=6.5%"
+    },
+    {
+      "symbol": "SAFARI",
+      "signal": "HOLD",
+      "price": 1530.9,
+      "rsi": 60.0,
+      "range_pos": 74.8,
+      "mom5": -0.1,
+      "mom10": -2.1,
+      "roe": 13.8,
+      "eps_growth": -21.3,
+      "revenue_growth": 9.1,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Neutral: RSI=60.0, range_pos=74.8, mom5=-0.1%, mom10=-2.1%"
+    },
+    {
+      "symbol": "SEDEMAC",
+      "signal": "HOLD",
+      "price": 3376.0,
+      "rsi": 56.8,
+      "range_pos": 74.1,
+      "mom5": -1.2,
+      "mom10": 2.8,
+      "roe": 27.5,
+      "eps_growth": 200.0,
+      "revenue_growth": 50.9,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=56.8, range_pos=74.1, mom5=-1.2%, mom10=2.8%"
+    },
+    {
+      "symbol": "SHAKTIPUMP",
+      "signal": "HOLD",
+      "price": 366.6,
+      "rsi": 47.5,
+      "range_pos": 45.4,
+      "mom5": -4.2,
+      "mom10": 5.9,
+      "roe": 9.4,
+      "eps_growth": -57.5,
+      "revenue_growth": 12.0,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=47.5, range_pos=45.4, mom5=-4.2%, mom10=5.9%"
+    },
+    {
       "symbol": "SHRIPISTON",
       "signal": "HOLD",
       "price": 4267.7,
@@ -1832,6 +2897,21 @@
       "growth_score": null,
       "above_sma200": true,
       "logic": "Neutral: RSI=50.5, range_pos=31.6, mom5=0.7%, mom10=0.7%"
+    },
+    {
+      "symbol": "SKFINDUS",
+      "signal": "HOLD",
+      "price": 2738.6,
+      "rsi": 63.2,
+      "range_pos": 86.1,
+      "mom5": -0.5,
+      "mom10": 11.8,
+      "roe": 15.6,
+      "eps_growth": 79.4,
+      "revenue_growth": 200.0,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Neutral: RSI=63.2, range_pos=86.1, mom5=-0.5%, mom10=11.8%"
     },
     {
       "symbol": "SKYGOLD",
@@ -1969,6 +3049,21 @@
       "logic": "Neutral: RSI=25.7, range_pos=10.0, mom5=5.8%, mom10=2.2%"
     },
     {
+      "symbol": "THYROCARE",
+      "signal": "HOLD",
+      "price": 505.85,
+      "rsi": 46.1,
+      "range_pos": 30.6,
+      "mom5": -3.7,
+      "mom10": -2.9,
+      "roe": 26.4,
+      "eps_growth": -68.4,
+      "revenue_growth": 25.1,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Neutral: RSI=46.1, range_pos=30.6, mom5=-3.7%, mom10=-2.9%"
+    },
+    {
       "symbol": "TIIL",
       "signal": "HOLD",
       "price": 2799.9,
@@ -1999,6 +3094,21 @@
       "logic": "Neutral: RSI=47.7, range_pos=31.5, mom5=-3.7%, mom10=-0.7%"
     },
     {
+      "symbol": "TORNTPHARM",
+      "signal": "HOLD",
+      "price": 4964.0,
+      "rsi": 55.5,
+      "range_pos": 63.6,
+      "mom5": -2.0,
+      "mom10": -1.1,
+      "roe": 15.7,
+      "eps_growth": -19.5,
+      "revenue_growth": 50.8,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Neutral: RSI=55.5, range_pos=63.6, mom5=-2.0%, mom10=-1.1%"
+    },
+    {
       "symbol": "TRAVELFOOD",
       "signal": "HOLD",
       "price": 1129.7,
@@ -2027,6 +3137,21 @@
       "growth_score": null,
       "above_sma200": true,
       "logic": "Neutral: RSI=52.7, range_pos=31.8, mom5=-5.8%, mom10=-0.5%"
+    },
+    {
+      "symbol": "TRITURBINE",
+      "signal": "HOLD",
+      "price": 463.35,
+      "rsi": 45.4,
+      "range_pos": 24.1,
+      "mom5": -3.2,
+      "mom10": 1.3,
+      "roe": 21.3,
+      "eps_growth": -41.5,
+      "revenue_growth": -3.0,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=45.4, range_pos=24.1, mom5=-3.2%, mom10=1.3%"
     },
     {
       "symbol": "TVSMOTOR",
@@ -2074,6 +3199,21 @@
       "logic": "Neutral: RSI=43.7, range_pos=38.4, mom5=-1.5%, mom10=12.4%"
     },
     {
+      "symbol": "V2RETAIL",
+      "signal": "HOLD",
+      "price": 143.6,
+      "rsi": 42.2,
+      "range_pos": 29.8,
+      "mom5": -2.4,
+      "mom10": 0.9,
+      "roe": 26.7,
+      "eps_growth": 1.0,
+      "revenue_growth": 27.8,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=42.2, range_pos=29.8, mom5=-2.4%, mom10=0.9%"
+    },
+    {
       "symbol": "VADILALIND",
       "signal": "HOLD",
       "price": 7193.0,
@@ -2119,6 +3259,21 @@
       "logic": "Neutral: RSI=55.5, range_pos=69.6, mom5=-1.1%, mom10=-0.3%"
     },
     {
+      "symbol": "VOLTAMP",
+      "signal": "HOLD",
+      "price": 9699.0,
+      "rsi": 48.6,
+      "range_pos": 57.0,
+      "mom5": 0.1,
+      "mom10": 2.0,
+      "roe": 18.4,
+      "eps_growth": 7.9,
+      "revenue_growth": 41.8,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=48.6, range_pos=57.0, mom5=0.1%, mom10=2.0%"
+    },
+    {
       "symbol": "VRLLOG",
       "signal": "HOLD",
       "price": 318.2,
@@ -2134,6 +3289,36 @@
       "logic": "Neutral: RSI=48.1, range_pos=13.8, mom5=-4.2%, mom10=1.0%"
     },
     {
+      "symbol": "WAAREEENER",
+      "signal": "HOLD",
+      "price": 2384.0,
+      "rsi": 48.4,
+      "range_pos": 23.0,
+      "mom5": 1.2,
+      "mom10": -0.1,
+      "roe": 26.7,
+      "eps_growth": -14.8,
+      "revenue_growth": 23.9,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=48.4, range_pos=23.0, mom5=1.2%, mom10=-0.1%"
+    },
+    {
+      "symbol": "WAAREERTL",
+      "signal": "HOLD",
+      "price": 720.9,
+      "rsi": 46.4,
+      "range_pos": 31.7,
+      "mom5": -2.9,
+      "mom10": 4.8,
+      "roe": 39.6,
+      "eps_growth": -36.5,
+      "revenue_growth": 36.5,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=46.4, range_pos=31.7, mom5=-2.9%, mom10=4.8%"
+    },
+    {
       "symbol": "WABAG",
       "signal": "HOLD",
       "price": 1878.4,
@@ -2147,6 +3332,36 @@
       "growth_score": null,
       "above_sma200": true,
       "logic": "Neutral: RSI=51.9, range_pos=32.1, mom5=4.4%, mom10=3.1%"
+    },
+    {
+      "symbol": "WAKEFIT",
+      "signal": "HOLD",
+      "price": 136.06,
+      "rsi": 49.3,
+      "range_pos": 43.4,
+      "mom5": 0.8,
+      "mom10": 0.1,
+      "roe": 22.9,
+      "eps_growth": 200.0,
+      "revenue_growth": 20.5,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Neutral: RSI=49.3, range_pos=43.4, mom5=0.8%, mom10=0.1%"
+    },
+    {
+      "symbol": "WELCORP",
+      "signal": "HOLD",
+      "price": 2300.9,
+      "rsi": 47.6,
+      "range_pos": 60.8,
+      "mom5": -3.6,
+      "mom10": 3.0,
+      "roe": 24.5,
+      "eps_growth": 13.2,
+      "revenue_growth": 6.2,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Neutral: RSI=47.6, range_pos=60.8, mom5=-3.6%, mom10=3.0%"
     },
     {
       "symbol": "WELENT",
@@ -2194,6 +3409,51 @@
       "logic": "Overbought: RSI=66.2>50, range_pos=84.1>55, mom5=2.1%>0"
     },
     {
+      "symbol": "AEGISLOG",
+      "signal": "SELL",
+      "price": 1382.3,
+      "rsi": 62.1,
+      "range_pos": 82.0,
+      "mom5": 0.7,
+      "mom10": 14.1,
+      "roe": 17.3,
+      "eps_growth": 44.9,
+      "revenue_growth": -3.5,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Overbought: RSI=62.1>50, range_pos=82.0>55, mom5=0.7%>0"
+    },
+    {
+      "symbol": "ANANDRATHI",
+      "signal": "SELL",
+      "price": 2437.0,
+      "rsi": 67.9,
+      "range_pos": 69.1,
+      "mom5": 0.5,
+      "mom10": 1.1,
+      "roe": 43.0,
+      "eps_growth": -11.9,
+      "revenue_growth": 16.1,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Overbought: RSI=67.9>50, range_pos=69.1>55, mom5=0.5%>0"
+    },
+    {
+      "symbol": "ANTHEM",
+      "signal": "SELL",
+      "price": 1025.6,
+      "rsi": 58.9,
+      "range_pos": 58.6,
+      "mom5": 0.4,
+      "mom10": 5.1,
+      "roe": 20.4,
+      "eps_growth": 21.6,
+      "revenue_growth": 8.0,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Overbought: RSI=58.9>50, range_pos=58.6>55, mom5=0.4%>0"
+    },
+    {
       "symbol": "ASTRAMICRO",
       "signal": "SELL",
       "price": 1796.1,
@@ -2239,6 +3499,21 @@
       "logic": "Overbought: RSI=75.8>50, range_pos=88.0>55, mom5=19.2%>0"
     },
     {
+      "symbol": "BLS",
+      "signal": "SELL",
+      "price": 234.43,
+      "rsi": 60.3,
+      "range_pos": 66.7,
+      "mom5": 2.4,
+      "mom10": 8.6,
+      "roe": 27.2,
+      "eps_growth": 6.1,
+      "revenue_growth": 32.0,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Overbought: RSI=60.3>50, range_pos=66.7>55, mom5=2.4%>0"
+    },
+    {
       "symbol": "BOSCHLTD",
       "signal": "SELL",
       "price": 56820.0,
@@ -2269,6 +3544,21 @@
       "logic": "Overbought: RSI=59.1>50, range_pos=70.5>55, mom5=0.6%>0"
     },
     {
+      "symbol": "CCL",
+      "signal": "SELL",
+      "price": 993.1,
+      "rsi": 58.4,
+      "range_pos": 77.2,
+      "mom5": 3.2,
+      "mom10": 6.6,
+      "roe": 19.4,
+      "eps_growth": 29.0,
+      "revenue_growth": 7.8,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Overbought: RSI=58.4>50, range_pos=77.2>55, mom5=3.2%>0"
+    },
+    {
       "symbol": "CGCL",
       "signal": "SELL",
       "price": 239.97,
@@ -2284,6 +3574,36 @@
       "logic": "Overbought: RSI=58.5>50, range_pos=69.6>55, mom5=11.3%>0"
     },
     {
+      "symbol": "COFORGE",
+      "signal": "SELL",
+      "price": 2235.0,
+      "rsi": 64.8,
+      "range_pos": 86.0,
+      "mom5": 8.2,
+      "mom10": 11.7,
+      "roe": 13.3,
+      "eps_growth": 19.2,
+      "revenue_growth": 54.8,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Overbought: RSI=64.8>50, range_pos=86.0>55, mom5=8.2%>0"
+    },
+    {
+      "symbol": "CORONA",
+      "signal": "SELL",
+      "price": 2596.0,
+      "rsi": 64.5,
+      "range_pos": 89.3,
+      "mom5": 15.3,
+      "mom10": 12.4,
+      "roe": 27.4,
+      "eps_growth": 33.5,
+      "revenue_growth": 17.4,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Overbought: RSI=64.5>50, range_pos=89.3>55, mom5=15.3%>0"
+    },
+    {
       "symbol": "CPPLUS",
       "signal": "SELL",
       "price": 4418.8,
@@ -2297,6 +3617,51 @@
       "growth_score": null,
       "above_sma200": true,
       "logic": "Overbought: RSI=60.8>50, range_pos=66.5>55, mom5=2.1%>0"
+    },
+    {
+      "symbol": "CUPID",
+      "signal": "SELL",
+      "price": 470.1,
+      "rsi": 79.5,
+      "range_pos": 96.0,
+      "mom5": 9.5,
+      "mom10": 26.7,
+      "roe": 27.3,
+      "eps_growth": 114.4,
+      "revenue_growth": 69.5,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Overbought: RSI=79.5>50, range_pos=96.0>55, mom5=9.5%>0"
+    },
+    {
+      "symbol": "DATAPATTNS",
+      "signal": "SELL",
+      "price": 4587.0,
+      "rsi": 60.4,
+      "range_pos": 57.5,
+      "mom5": 3.7,
+      "mom10": 10.4,
+      "roe": 14.8,
+      "eps_growth": -56.1,
+      "revenue_growth": -56.7,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Overbought: RSI=60.4>50, range_pos=57.5>55, mom5=3.7%>0"
+    },
+    {
+      "symbol": "DHOOTTRANS",
+      "signal": "SELL",
+      "price": 1749.8,
+      "rsi": 66.0,
+      "range_pos": 84.3,
+      "mom5": 5.4,
+      "mom10": 10.6,
+      "roe": 23.1,
+      "eps_growth": 13.7,
+      "revenue_growth": 29.2,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Overbought: RSI=66.0>50, range_pos=84.3>55, mom5=5.4%>0"
     },
     {
       "symbol": "DIACABS",
@@ -2329,6 +3694,21 @@
       "logic": "Overbought: RSI=75.1>50, range_pos=87.4>55, mom5=0.4%>0"
     },
     {
+      "symbol": "DOMS",
+      "signal": "SELL",
+      "price": 2247.6,
+      "rsi": 57.5,
+      "range_pos": 67.5,
+      "mom5": 1.6,
+      "mom10": -2.3,
+      "roe": 15.9,
+      "eps_growth": -36.3,
+      "revenue_growth": 17.6,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Overbought: RSI=57.5>50, range_pos=67.5>55, mom5=1.6%>0"
+    },
+    {
       "symbol": "EICHERMOT",
       "signal": "SELL",
       "price": 8252.0,
@@ -2357,6 +3737,21 @@
       "growth_score": null,
       "above_sma200": true,
       "logic": "Overbought: RSI=61.0>50, range_pos=79.4>55, mom5=5.0%>0"
+    },
+    {
+      "symbol": "ENGINERSIN",
+      "signal": "SELL",
+      "price": 311.25,
+      "rsi": 57.1,
+      "range_pos": 68.8,
+      "mom5": 0.3,
+      "mom10": 6.9,
+      "roe": 29.7,
+      "eps_growth": 134.9,
+      "revenue_growth": -10.5,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Overbought: RSI=57.1>50, range_pos=68.8>55, mom5=0.3%>0"
     },
     {
       "symbol": "FIEMIND",
@@ -2389,6 +3784,21 @@
       "logic": "Overbought: RSI=83.3>50, range_pos=96.5>55, mom5=10.2%>0"
     },
     {
+      "symbol": "FORCEMOT",
+      "signal": "SELL",
+      "price": 24215.0,
+      "rsi": 82.1,
+      "range_pos": 91.6,
+      "mom5": 5.7,
+      "mom10": 18.9,
+      "roe": 29.3,
+      "eps_growth": -16.2,
+      "revenue_growth": 40.5,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Overbought: RSI=82.1>50, range_pos=91.6>55, mom5=5.7%>0"
+    },
+    {
       "symbol": "FSL",
       "signal": "SELL",
       "price": 294.35,
@@ -2404,6 +3814,21 @@
       "logic": "Overbought: RSI=55.6>50, range_pos=74.2>55, mom5=2.3%>0"
     },
     {
+      "symbol": "GILLETTE",
+      "signal": "SELL",
+      "price": 7403.0,
+      "rsi": 53.8,
+      "range_pos": 55.7,
+      "mom5": 0.0,
+      "mom10": 2.7,
+      "roe": 61.1,
+      "eps_growth": 10.8,
+      "revenue_growth": 4.4,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Overbought: RSI=53.8>50, range_pos=55.7>55, mom5=0.0%>0"
+    },
+    {
       "symbol": "GROWW",
       "signal": "SELL",
       "price": 234.09,
@@ -2417,6 +3842,21 @@
       "growth_score": null,
       "above_sma200": true,
       "logic": "Overbought: RSI=63.3>50, range_pos=68.8>55, mom5=2.0%>0"
+    },
+    {
+      "symbol": "GRSE",
+      "signal": "SELL",
+      "price": 2245.4,
+      "rsi": 60.4,
+      "range_pos": 80.5,
+      "mom5": 0.9,
+      "mom10": 9.4,
+      "roe": 31.5,
+      "eps_growth": 11.8,
+      "revenue_growth": 8.9,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Overbought: RSI=60.4>50, range_pos=80.5>55, mom5=0.9%>0"
     },
     {
       "symbol": "HSCL",
@@ -2449,6 +3889,36 @@
       "logic": "Overbought: RSI=62.9>50, range_pos=78.9>55, mom5=1.0%>0"
     },
     {
+      "symbol": "INDOMIM",
+      "signal": "SELL",
+      "price": 1452.1,
+      "rsi": 67.4,
+      "range_pos": 96.7,
+      "mom5": 3.9,
+      "mom10": 11.9,
+      "roe": 21.3,
+      "eps_growth": 31.5,
+      "revenue_growth": 23.5,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Overbought: RSI=67.4>50, range_pos=96.7>55, mom5=3.9%>0"
+    },
+    {
+      "symbol": "INOXINDIA",
+      "signal": "SELL",
+      "price": 2303.3,
+      "rsi": 62.9,
+      "range_pos": 81.4,
+      "mom5": 2.8,
+      "mom10": 6.5,
+      "roe": 23.6,
+      "eps_growth": 9.4,
+      "revenue_growth": 27.4,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Overbought: RSI=62.9>50, range_pos=81.4>55, mom5=2.8%>0"
+    },
+    {
       "symbol": "JAYNECOIND",
       "signal": "SELL",
       "price": 97.11,
@@ -2462,6 +3932,21 @@
       "growth_score": null,
       "above_sma200": true,
       "logic": "Overbought: RSI=64.0>50, range_pos=78.7>55, mom5=5.0%>0"
+    },
+    {
+      "symbol": "JYOTICNC",
+      "signal": "SELL",
+      "price": 1165.3,
+      "rsi": 64.7,
+      "range_pos": 72.8,
+      "mom5": 3.8,
+      "mom10": 10.9,
+      "roe": 15.6,
+      "eps_growth": -15.2,
+      "revenue_growth": 18.5,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Overbought: RSI=64.7>50, range_pos=72.8>55, mom5=3.8%>0"
     },
     {
       "symbol": "KALYANKJIL",
@@ -2479,6 +3964,21 @@
       "logic": "Overbought: RSI=64.3>50, range_pos=83.3>55, mom5=3.0%>0"
     },
     {
+      "symbol": "KFINTECH",
+      "signal": "SELL",
+      "price": 979.8,
+      "rsi": 59.7,
+      "range_pos": 69.8,
+      "mom5": 2.5,
+      "mom10": -1.5,
+      "roe": 22.6,
+      "eps_growth": 7.4,
+      "revenue_growth": 29.9,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Overbought: RSI=59.7>50, range_pos=69.8>55, mom5=2.5%>0"
+    },
+    {
       "symbol": "KOVAI",
       "signal": "SELL",
       "price": 7012.5,
@@ -2492,6 +3992,21 @@
       "growth_score": null,
       "above_sma200": false,
       "logic": "Overbought: RSI=65.7>50, range_pos=61.0>55, mom5=4.2%>0"
+    },
+    {
+      "symbol": "KPITTECH",
+      "signal": "SELL",
+      "price": 576.3,
+      "rsi": 64.1,
+      "range_pos": 75.6,
+      "mom5": 13.0,
+      "mom10": 10.4,
+      "roe": 15.3,
+      "eps_growth": -28.8,
+      "revenue_growth": 6.5,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Overbought: RSI=64.1>50, range_pos=75.6>55, mom5=13.0%>0"
     },
     {
       "symbol": "KPRMILL",
@@ -2552,6 +4067,21 @@
       "growth_score": null,
       "above_sma200": true,
       "logic": "Overbought: RSI=71.5>50, range_pos=90.2>55, mom5=8.0%>0"
+    },
+    {
+      "symbol": "MANYAVAR",
+      "signal": "SELL",
+      "price": 490.25,
+      "rsi": 53.4,
+      "range_pos": 68.7,
+      "mom5": 1.1,
+      "mom10": 6.4,
+      "roe": 20.2,
+      "eps_growth": 0.0,
+      "revenue_growth": 2.4,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Overbought: RSI=53.4>50, range_pos=68.7>55, mom5=1.1%>0"
     },
     {
       "symbol": "MARINE",
@@ -2689,6 +4219,21 @@
       "logic": "Overbought: RSI=57.2>50, range_pos=59.0>55, mom5=1.4%>0"
     },
     {
+      "symbol": "PERSISTENT",
+      "signal": "SELL",
+      "price": 6292.5,
+      "rsi": 56.6,
+      "range_pos": 71.2,
+      "mom5": 2.4,
+      "mom10": 1.5,
+      "roe": 22.9,
+      "eps_growth": -26.3,
+      "revenue_growth": 30.3,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Overbought: RSI=56.6>50, range_pos=71.2>55, mom5=2.4%>0"
+    },
+    {
       "symbol": "PGIL",
       "signal": "SELL",
       "price": 1550.7,
@@ -2702,6 +4247,21 @@
       "growth_score": null,
       "above_sma200": true,
       "logic": "Overbought: RSI=68.1>50, range_pos=92.7>55, mom5=0.4%>0"
+    },
+    {
+      "symbol": "PRIVISCL",
+      "signal": "SELL",
+      "price": 3877.0,
+      "rsi": 72.4,
+      "range_pos": 92.1,
+      "mom5": 4.6,
+      "mom10": 6.4,
+      "roe": 25.9,
+      "eps_growth": 24.6,
+      "revenue_growth": 12.0,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Overbought: RSI=72.4>50, range_pos=92.1>55, mom5=4.6%>0"
     },
     {
       "symbol": "RADICO",
@@ -2764,6 +4324,21 @@
       "logic": "Overbought: RSI=68.8>50, range_pos=88.7>55, mom5=3.2%>0"
     },
     {
+      "symbol": "SAATVIKGL",
+      "signal": "SELL",
+      "price": 434.85,
+      "rsi": 69.1,
+      "range_pos": 83.1,
+      "mom5": 6.4,
+      "mom10": 19.0,
+      "roe": 14.0,
+      "eps_growth": -77.8,
+      "revenue_growth": 17.5,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Overbought: RSI=69.1>50, range_pos=83.1>55, mom5=6.4%>0"
+    },
+    {
       "symbol": "SAILIFE",
       "signal": "SELL",
       "price": 2031.9,
@@ -2809,6 +4384,21 @@
       "logic": "Overbought: RSI=73.4>50, range_pos=93.3>55, mom5=12.1%>0"
     },
     {
+      "symbol": "SCHNEIDER",
+      "signal": "SELL",
+      "price": 1142.0,
+      "rsi": 57.0,
+      "range_pos": 74.2,
+      "mom5": 1.3,
+      "mom10": 11.0,
+      "roe": 21.8,
+      "eps_growth": -43.4,
+      "revenue_growth": 19.8,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Overbought: RSI=57.0>50, range_pos=74.2>55, mom5=1.3%>0"
+    },
+    {
       "symbol": "SHAILY",
       "signal": "SELL",
       "price": 3585.6,
@@ -2839,6 +4429,21 @@
       "logic": "Overbought: RSI=69.5>50, range_pos=88.9>55, mom5=3.7%>0"
     },
     {
+      "symbol": "SIGNATURE",
+      "signal": "SELL",
+      "price": 895.25,
+      "rsi": 70.4,
+      "range_pos": 84.8,
+      "mom5": 4.2,
+      "mom10": 4.5,
+      "roe": 85.0,
+      "eps_growth": 200.0,
+      "revenue_growth": 24.6,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Overbought: RSI=70.4>50, range_pos=84.8>55, mom5=4.2%>0"
+    },
+    {
       "symbol": "SRF",
       "signal": "SELL",
       "price": 2688.1,
@@ -2852,6 +4457,36 @@
       "growth_score": null,
       "above_sma200": true,
       "logic": "Overbought: RSI=67.4>50, range_pos=74.2>55, mom5=2.2%>0"
+    },
+    {
+      "symbol": "SUDEEPPHRM",
+      "signal": "SELL",
+      "price": 1548.5,
+      "rsi": 72.5,
+      "range_pos": 81.1,
+      "mom5": 7.4,
+      "mom10": 18.9,
+      "roe": 22.0,
+      "eps_growth": 9.3,
+      "revenue_growth": 20.9,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Overbought: RSI=72.5>50, range_pos=81.1>55, mom5=7.4%>0"
+    },
+    {
+      "symbol": "SUPRIYA",
+      "signal": "SELL",
+      "price": 702.9,
+      "rsi": 51.9,
+      "range_pos": 86.9,
+      "mom5": 4.9,
+      "mom10": 16.0,
+      "roe": 15.2,
+      "eps_growth": -42.1,
+      "revenue_growth": 3.2,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Overbought: RSI=51.9>50, range_pos=86.9>55, mom5=4.9%>0"
     },
     {
       "symbol": "TATAELXSI",
@@ -2884,6 +4519,21 @@
       "logic": "Overbought: RSI=63.2>50, range_pos=78.7>55, mom5=8.3%>0"
     },
     {
+      "symbol": "TITAN",
+      "signal": "SELL",
+      "price": 4813.7,
+      "rsi": 56.9,
+      "range_pos": 57.3,
+      "mom5": 4.4,
+      "mom10": 3.9,
+      "roe": 45.3,
+      "eps_growth": 113.6,
+      "revenue_growth": 10.1,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Overbought: RSI=56.9>50, range_pos=57.3>55, mom5=4.4%>0"
+    },
+    {
       "symbol": "UNIONBANK",
       "signal": "SELL",
       "price": 213.92,
@@ -2897,12 +4547,42 @@
       "growth_score": null,
       "above_sma200": true,
       "logic": "Overbought: RSI=62.0>50, range_pos=71.4>55, mom5=3.1%>0"
+    },
+    {
+      "symbol": "VIKRAMSOLR",
+      "signal": "SELL",
+      "price": 156.29,
+      "rsi": 61.3,
+      "range_pos": 65.7,
+      "mom5": 11.7,
+      "mom10": 10.8,
+      "roe": 7.6,
+      "eps_growth": -95.8,
+      "revenue_growth": -2.9,
+      "growth_score": null,
+      "above_sma200": false,
+      "logic": "Overbought: RSI=61.3>50, range_pos=65.7>55, mom5=11.7%>0"
+    },
+    {
+      "symbol": "ZYDUSLIFE",
+      "signal": "SELL",
+      "price": 1249.0,
+      "rsi": 62.5,
+      "range_pos": 95.1,
+      "mom5": 3.6,
+      "mom10": 4.6,
+      "roe": 14.7,
+      "eps_growth": -25.8,
+      "revenue_growth": 29.2,
+      "growth_score": null,
+      "above_sma200": true,
+      "logic": "Overbought: RSI=62.5>50, range_pos=95.1>55, mom5=3.6%>0"
     }
   ],
   "summary": {
-    "buy": 41,
-    "hold": 103,
-    "sell": 49,
-    "total": 193
+    "buy": 72,
+    "hold": 153,
+    "sell": 80,
+    "total": 305
   }
 }

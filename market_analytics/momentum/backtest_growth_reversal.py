@@ -148,24 +148,70 @@ def main():
     conn = sqlite3.connect(DATABASE, timeout=30)
     try:
         import json as _json
-        symbols = []
+        cap_mc = {r[0]: (r[1] or 0) for r in conn.execute('SELECT symbol, average_market_cap FROM market_cap_categories').fetchall()}
+        snap = conn.execute('SELECT MAX(snapshot_date) FROM growth_scores').fetchone()[0]
+
+        yahoo_data = {}
         for sym, raw in conn.execute("SELECT symbol, raw_payload_json FROM yahoo_fundamentals_history WHERE status='available'").fetchall():
             try:
                 info = _json.loads(raw).get('info', {})
-                mc = info.get('marketCap')
-                roe = info.get('returnOnEquity')
-                rev_g = info.get('revenueGrowth')
-                eps_g = info.get('earningsGrowth')
-                if mc is None or roe is None or rev_g is None or eps_g is None:
-                    continue
-                mc_cr = mc / 1e7
-                if mc_cr < 5000: continue
-                if roe * 100 < 15: continue
-                if rev_g * 100 < 15: continue
-                if eps_g * 100 < 10: continue
-                symbols.append(sym)
+                mc = info.get('marketCap'); roe = info.get('returnOnEquity')
+                rev_g = info.get('revenueGrowth'); eps_g = info.get('earningsGrowth')
+                if mc is not None and roe is not None and rev_g is not None and eps_g is not None:
+                    yahoo_data[sym] = (mc / 1e7, roe * 100, eps_g * 100, rev_g * 100)
             except Exception:
-                continue
+                pass
+
+        db_data = {}
+        for sym, roe, eps_g, rev_g in conn.execute('SELECT symbol, roe, eps_growth, revenue_growth FROM growth_scores WHERE snapshot_date=?', (snap,)).fetchall():
+            db_data[sym] = (cap_mc.get(sym, 0), roe, eps_g, rev_g)
+
+        def _yahoo_passes(sym):
+            if sym not in yahoo_data: return False
+            mc, roe, eps_g, rev_g = yahoo_data[sym]
+            return mc >= 5000 and roe >= 15 and eps_g >= 10 and rev_g >= 15
+
+        def _db_passes(sym):
+            if sym not in db_data: return False
+            mc, roe, eps_g, rev_g = db_data[sym]
+            return (mc >= 5000 and roe is not None and roe >= 15
+                    and eps_g is not None and eps_g >= 10
+                    and rev_g is not None and rev_g >= 15)
+
+        def _fin_yoy_passes(sym):
+            rows = conn.execute('SELECT financial_year, revenue, eps FROM growth_financials WHERE symbol=? ORDER BY financial_year DESC', (sym,)).fetchall()
+            if len(rows) < 2: return False
+            mc = cap_mc.get(sym, 0)
+            if mc < 5000: return False
+            if not rows[0][1] or not rows[1][1] or not rows[0][2] or not rows[1][2]: return False
+            rg = (rows[0][1] / rows[1][1] - 1) * 100
+            eg = (rows[0][2] / rows[1][2] - 1) * 100
+            roe = db_data.get(sym, (0, None, None, None))[1]
+            if roe is None and sym in yahoo_data: roe = yahoo_data[sym][1]
+            if roe is None or roe < 15: return False
+            return rg >= 15 and eg >= 10
+
+        def _five_yr_passes(sym):
+            rows = conn.execute('SELECT financial_year, revenue, eps FROM growth_financials WHERE symbol=? ORDER BY financial_year ASC', (sym,)).fetchall()
+            revs = [(int(r[0]), r[1]) for r in rows if r[1] is not None]
+            epss = [(int(r[0]), r[2]) for r in rows if r[2] is not None and r[2] > 0]
+            if len(revs) < 2 or len(epss) < 2: return False
+            mc = cap_mc.get(sym, 0)
+            if mc < 5000: return False
+            roe = db_data.get(sym, (0, None, None, None))[1]
+            if roe is None and sym in yahoo_data: roe = yahoo_data[sym][1]
+            if roe is None or roe < 15: return False
+            try:
+                rev_cagr = (revs[-1][1] / revs[0][1]) ** (1.0 / (revs[-1][0] - revs[0][0])) - 1
+                eps_cagr = (epss[-1][1] / epss[0][1]) ** (1.0 / (epss[-1][0] - epss[0][0])) - 1
+            except (ZeroDivisionError, ValueError):
+                return False
+            return rev_cagr * 100 >= 15 and eps_cagr * 100 >= 10
+
+        symbols = []
+        for sym in set(list(yahoo_data.keys()) + list(db_data.keys())):
+            if _yahoo_passes(sym) or _db_passes(sym) or _fin_yoy_passes(sym) or _five_yr_passes(sym):
+                symbols.append(sym)
         if args.limit:
             symbols = symbols[:args.limit]
         print(f"Growth-screened symbols: {len(symbols)}")
