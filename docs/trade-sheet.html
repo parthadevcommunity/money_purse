@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trade Sheet — Momentum Strategy</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0b1020; --panel:#111a2e; --line:#26334d; --muted:#9aabc7; --text:#edf3ff; --accent:#7dd3fc; }
+    * { box-sizing:border-box }
+    body { margin:0; background:radial-gradient(ellipse at top,#172746,var(--bg) 55%); color:var(--text); font:14px/1.45 ui-sans-serif,system-ui,-apple-system,sans-serif }
+    main { max-width:1400px; margin:auto; padding:24px }
+    h1 { margin:0 0 4px; font-size:clamp(22px,4vw,34px); letter-spacing:-.04em }
+    .sub { color:var(--muted); margin-bottom:18px }
+    .toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:14px 0 }
+    select,button,input { min-height:40px; border:1px solid var(--line); border-radius:10px; background:#101a2d; color:var(--text); padding:0 13px; font:inherit }
+    button { cursor:pointer } button:hover { border-color:var(--accent) }
+    button.active { border-color:var(--accent); color:var(--accent) }
+    .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:14px 0 }
+    .card { border:1px solid var(--line); border-radius:12px; background:#0e1729ef; padding:12px }
+    .card .label { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em }
+    .card .value { font-size:20px; font-weight:700; margin-top:4px }
+    table { width:100%; border-collapse:collapse; margin:14px 0; font-size:13px }
+    th,td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap }
+    th { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; background:#0e1729; position:sticky; top:0; cursor:pointer }
+    tr:hover { background:#1a2740 }
+    .green { color:#22c55e } .red { color:#ef4444 }
+    .filter-btns { display:flex; gap:6px; flex-wrap:wrap }
+    .win { color:#22c55e; font-weight:700 } .loss { color:#ef4444; font-weight:700 }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Trade Sheet — Momentum Strategy</h1>
+  <div class="sub" id="source">Loading trades…</div>
+  <div class="cards" id="cards"></div>
+  <div class="toolbar">
+    <input type="text" id="search" placeholder="Search symbol…" style="min-width:200px">
+    <select id="symfilter"><option value="">All symbols</option></select>
+    <span id="count" class="sub"></span>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th data-k="symbol">Symbol</th>
+        <th data-k="entry_date">Entry Date</th>
+        <th data-k="entry_price">Entry Price</th>
+        <th data-k="exit_date">Exit Date</th>
+        <th data-k="exit_price">Exit Price</th>
+        <th data-k="return_pct">Return %</th>
+        <th data-k="days_held">Days</th>
+        <th data-k="exit_reason">Exit Reason</th>
+        <th data-k="win">Win/Loss</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</main>
+<script>
+let data=null, sortK='entry_date', sortDir=-1;
+async function load(){
+  try{
+    const res=await fetch('trade-sheet.json');
+    data=await res.json();
+    document.getElementById('source').textContent=`${data.count} trades (combined growth screen, 10yr)`;
+    const syms=[...new Set(data.trades.map(t=>t.symbol))].sort();
+    const sel=document.getElementById('symfilter');
+    syms.forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;sel.appendChild(o);});
+    renderCards(); renderTable();
+  }catch(e){document.getElementById('source').textContent='Failed: '+e.message;}
+}
+function renderCards(){
+  const t=data.trades;
+  const wins=t.filter(r=>r.return_pct>0).length;
+  const avg=t.reduce((a,r)=>a+r.return_pct,0)/t.length;
+  const best=t.reduce((a,r)=>Math.max(a,r.return_pct),-1e9);
+  document.getElementById('cards').innerHTML=`
+    <div class="card"><div class="label">Trades</div><div class="value">${t.length}</div></div>
+    <div class="card"><div class="label">Wins</div><div class="value green">${wins} (${(wins/t.length*100).toFixed(1)}%)</div></div>
+    <div class="card"><div class="label">Avg Return</div><div class="value">${avg.toFixed(2)}%</div></div>
+    <div class="card"><div class="label">Best</div><div class="value green">${best.toFixed(2)}%</div></div>
+  `;
+}
+function renderTable(){
+  const search=document.getElementById('search').value.toLowerCase();
+  const symf=document.getElementById('symfilter').value;
+  let rows=data.trades;
+  if(symf) rows=rows.filter(r=>r.symbol===symf);
+  if(search) rows=rows.filter(r=>r.symbol.toLowerCase().includes(search));
+  rows=[...rows].sort((a,b)=>{
+    let va=a[sortK], vb=b[sortK];
+    if(typeof va==='string') return sortDir*(va<vb?-1:va>vb?1:0);
+    return sortDir*(va-vb);
+  });
+  document.getElementById('count').textContent=`Showing ${rows.length} of ${data.count}`;
+  document.getElementById('tbody').innerHTML=rows.map(r=>`
+    <tr>
+      <td class="signal-col">${r.symbol}</td>
+      <td>${r.entry_date}</td>
+      <td>${r.entry_price}</td>
+      <td>${r.exit_date}</td>
+      <td>${r.exit_price}</td>
+      <td class="${r.return_pct>0?'green':'red'}">${r.return_pct}%</td>
+      <td>${r.days_held}</td>
+      <td>${r.exit_reason}</td>
+      <td class="${r.return_pct>0?'win':'loss'}">${r.return_pct>0?'WIN':'LOSS'}</td>
+    </tr>`).join('');
+}
+document.querySelectorAll('th').forEach(th=>{
+  th.addEventListener('click',()=>{const k=th.dataset.k;if(sortK===k)sortDir*=-1;else{sortK=k;sortDir=-1;}renderTable();});
+});
+document.getElementById('search').addEventListener('input',renderTable);
+document.getElementById('symfilter').addEventListener('change',renderTable);
+load();
+</script>
+</body>
+</html>
