@@ -43,17 +43,7 @@
 
   <div class="toolbar">
     <label for="variant">Variant</label>
-    <select id="variant">
-      <option value="original">Original (published)</option>
-      <option value="base">Base oversold entry/exit</option>
-      <option value="ema50">EMA50 entry filter</option>
-      <option value="strict">Strict entry RSI<40/range<20</option>
-      <option value="ema50_strict">EMA50 + strict entry</option>
-      <option value="trendrev">Trend-reversal early exit</option>
-      <option value="mombad20">Bad-momentum early exit</option>
-      <option value="exit60">Exit RSI>60</option>
-      <option value="ema50_sma200entry">EMA50 + entry above SMA200</option>
-    </select>
+    <select id="variant"></select>
     <div class="filter-btns">
       <button class="active" data-filter="ALL">All</button>
       <button data-filter="BUY">Buy</button>
@@ -93,11 +83,20 @@
 <script>
 let data = null;
 let currentFilter = 'ALL';
+let variantsIndex = null;
+
+async function loadVariants() {
+  const res = await fetch('momentum-variants-index.json');
+  variantsIndex = await res.json();
+  const sel = document.getElementById('variant');
+  sel.innerHTML = variantsIndex.variants.map(v => `<option value="${v.key}">${v.name} — ${v.win}% win</option>`).join('');
+}
 
 async function load() {
   try {
     const variant = document.getElementById('variant').value;
-    const file = variant === 'original' ? 'momentum-signals.json' : `momentum-signals-${variant}.json`;
+    const info = variantsIndex.variants.find(v => v.key === variant);
+    const file = info ? info.file : (variant === 'original' ? 'momentum-signals.json' : `momentum-signals-${variant}.json`);
     const res = await fetch(file);
     data = await res.json();
     document.getElementById('source').textContent =
@@ -156,7 +155,7 @@ document.querySelectorAll('.filter-btns button').forEach(btn => {
 document.getElementById('search').addEventListener('input', renderTable);
 document.getElementById('variant').addEventListener('change', load);
 
-load();
+loadVariants().then(load);
 </script>
 </body>
 </html>
