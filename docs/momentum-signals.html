@@ -90,7 +90,7 @@ async function loadVariants() {
   const res = await fetch('momentum-variants-index.json', {cache:'no-store'});
   variantsIndex = await res.json();
   const sel = document.getElementById('variant');
-  sel.innerHTML = variantsIndex.variants.map(v => `<option value="${v.key}">${v.name} — ${v.win}% win</option>`).join('');
+  sel.innerHTML = variantsIndex.variants.map(v => `<option value="${v.key}">${v.name.replace(/\s*\([\d.]+%\)/,'')} — ${v.win}% win</option>`).join('');
 }
 
 async function load() {
