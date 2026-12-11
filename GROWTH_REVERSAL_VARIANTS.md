@@ -46,3 +46,18 @@ Overbought exit: `RSI(14) > 50` AND `range_pos > 55` AND `5-day momentum > 0`.
 - Stop losses improved worst-case drawdown but reduced win rate.
 - Early trend/momentum exits generally hurt win rate by cutting winners short.
 - For a balance of win rate and sample size, `exp_min180_max540` (76.2% win, 130 trades) or `exp_min252_nostop` (77.6% win, 98 trades) are the most practical candidates.
+
+## Further experiment log (EMA50 entry)
+
+| Experiment | Params | Trades | Win rate | Avg return | Avg hold | Worst | Result |
+|---|---|---:|---:|---:|---:|---:|---|
+| exp_ema50_min378 | min hold 378d | 46 | 84.8% | 60.79% | 337.3 | -48.72% | Better than 252d |
+| exp_ema50_min504 | min hold 504d | 41 | 90.2% | 77.38% | 433.6 | -55.50% | Strong improvement |
+| exp_ema50_min504_max1095 | min 504d, max 1095d | 41 | 90.2% | 77.38% | 433.6 | -55.50% | Same as no max change |
+| exp_ema50_min630_max1095 | min 630d, max 1095d | 38 | 89.5% | 84.43% | 514.9 | -43.26% | Slight win dip, higher avg |
+| exp_ema50_min756_max1095 | min 756d, max 1095d | 31 | 96.8% | 128.58% | 678.7 | -12.89% | Best win rate so far |
+| exp_ema50_min756_nostop | min 756d, no max | 31 | 96.8% | 128.58% | 678.7 | -12.89% | Same; data ends first |
+| exp_ema50_strict2 | EMA50 + RSI<40/range<20 | 3 | 66.7% | 28.62% | 269.7 | -14.66% | Too few trades; failed |
+| exp_ema50_ema20 | EMA20 > EMA50 filter | 59 | 81.4% | 37.24% | 237.6 | -44.85% | No improvement over EMA50 alone |
+| exp_ema50_exit60 | exit RSI>60 | 59 | 79.7% | 39.28% | 244.5 | -39.01% | Lower win, better worst |
+| exp_ema50_entry_sma200 | entry above SMA200 | 58 | 81.0% | 37.39% | 237.2 | -44.85% | No meaningful change |

@@ -78,6 +78,10 @@ def backtest_symbol(frame, args):
                     pd.notna(mom10.iloc[i]) and mom10.iloc[i] < args.mom10_entry):
                 if args.require_ema50 and not (pd.notna(ema50.iloc[i]) and close.iloc[i] > ema50.iloc[i]):
                     i += 1; continue
+                if args.require_ema20 and not (pd.notna(ema50.iloc[i]) and pd.notna(close.ewm(span=20, adjust=False).mean().iloc[i]) and close.ewm(span=20, adjust=False).mean().iloc[i] > ema50.iloc[i]):
+                    i += 1; continue
+                if args.entry_above_sma200 and not (pd.notna(sma200.iloc[i]) and close.iloc[i] > sma200.iloc[i]):
+                    i += 1; continue
                 break
             i += 1
         if i >= n: break
@@ -94,7 +98,7 @@ def backtest_symbol(frame, args):
                 exit_idx = j; exit_reason = "trend_reversal"; break
             if args.early_exit == "mom_bad" and pd.notna(mom5.iloc[j]) and mom5.iloc[j] < args.mom_bad_threshold:
                 exit_idx = j; exit_reason = "bad_momentum"; break
-            if ((j - i) >= args.min_hold and pd.notna(rsi.iloc[j]) and rsi.iloc[j] > 50 and
+            if ((j - i) >= args.min_hold and pd.notna(rsi.iloc[j]) and rsi.iloc[j] > args.exit_rsi and
                     pd.notna(range_pos.iloc[j]) and range_pos.iloc[j] > 55 and
                     pd.notna(mom5.iloc[j]) and mom5.iloc[j] > 0):
                 exit_idx = j; exit_reason = "signal"; break
@@ -123,6 +127,9 @@ def main():
     p.add_argument("--range-pos-entry", type=float, default=30)
     p.add_argument("--mom10-entry", type=float, default=0)
     p.add_argument("--require-ema50", action="store_true")
+    p.add_argument("--require-ema20", action="store_true")
+    p.add_argument("--entry-above-sma200", action="store_true")
+    p.add_argument("--exit-rsi", type=float, default=50)
     p.add_argument("--early-exit", choices=["none", "sma200", "ema50", "mom_bad"], default="none")
     p.add_argument("--mom-bad-threshold", type=float, default=-15)
     p.add_argument("--stop-loss", type=float, default=None)
