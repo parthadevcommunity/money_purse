@@ -47,6 +47,25 @@ def compute_rsi(close, period=14):
     return 100 - 100 / (1 + rs)
 
 
+def _price_momentum_ok(conn, sym):
+    rows = conn.execute(
+        "SELECT close FROM daily_prices WHERE symbol=? ORDER BY trade_date", (sym,)
+    ).fetchall()
+    closes = [r[0] for r in rows if r[0] is not None]
+    if len(closes) < 200:
+        return False
+    s = pd.Series(closes, dtype=float)
+    sma200 = s.rolling(200).mean().iloc[-1]
+    if pd.isna(sma200) or s.iloc[-1] <= sma200:
+        return False
+    if len(closes) < 126:
+        return False
+    mom6 = s.iloc[-1] / s.iloc[-126] - 1
+    if mom6 < 0.10:
+        return False
+    return True
+
+
 def get_growth_screened_symbols(conn):
     """Return symbols passing the growth screen criteria."""
     cap_cats = {r[0]: r[1] for r in conn.execute(
@@ -84,6 +103,9 @@ def get_growth_screened_symbols(conn):
             continue
         # FII filter (enabled): require FII holding increase or no data
         if sym in fii_data and fii_data[sym] < 0:
+            continue
+        # Price momentum filter: price above 200-day SMA and 6-month momentum >= 10%
+        if not _price_momentum_ok(conn, sym):
             continue
         screened.append(sym)
     return screened
@@ -231,6 +253,7 @@ def main():
         for sym in set(list(yahoo_data.keys()) + list(db_data.keys())):
             if _yahoo_passes(sym) or _db_passes(sym) or _fin_yoy_passes(sym) or _five_yr_passes(sym):
                 symbols.append(sym)
+        symbols = [s for s in symbols if _price_momentum_ok(conn, s)]
         if args.limit:
             symbols = symbols[:args.limit]
         print(f"Growth-screened symbols: {len(symbols)}")

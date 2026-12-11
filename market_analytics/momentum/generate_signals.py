@@ -33,6 +33,26 @@ def compute_rsi(close, period=14):
     return 100 - 100 / (1 + rs)
 
 
+def _price_momentum_ok(conn, sym):
+    """Price above 200-day SMA and 6-month momentum >= 10%."""
+    rows = conn.execute(
+        "SELECT close FROM daily_prices WHERE symbol=? ORDER BY trade_date", (sym,)
+    ).fetchall()
+    closes = [r[0] for r in rows if r[0] is not None]
+    if len(closes) < 200:
+        return False
+    s = pd.Series(closes, dtype=float)
+    sma200 = s.rolling(200).mean().iloc[-1]
+    if pd.isna(sma200) or s.iloc[-1] <= sma200:
+        return False
+    if len(closes) < 126:
+        return False
+    mom6 = s.iloc[-1] / s.iloc[-126] - 1
+    if mom6 < 0.10:
+        return False
+    return True
+
+
 def get_growth_screened(conn):
     cap_cats = {r[0]: r[1] for r in conn.execute(
         "SELECT symbol, category FROM market_cap_categories").fetchall()}
@@ -65,6 +85,9 @@ def get_growth_screened(conn):
             continue
         # FII filter (enabled): require FII holding increase or no data
         if sym in fii_change and fii_change[sym] < 0:
+            continue
+        # Price momentum filter: price above 200-day SMA and 6-month momentum >= 10%
+        if not _price_momentum_ok(conn, sym):
             continue
         screened[sym] = {"roe": roe, "eps_growth": eps_g, "revenue_growth": rev_g,
                          "final_score": fs}
@@ -166,6 +189,9 @@ def main():
         all_syms = set(list(yahoo_data.keys()) + list(db_data.keys()))
         for sym in all_syms:
             if not (_yahoo_passes(sym) or _db_passes(sym) or _fin_yoy_passes(sym) or _five_yr_passes(sym)):
+                continue
+            # Price momentum filter: price above 200-day SMA and 6-month momentum >= 10%
+            if not _price_momentum_ok(conn, sym):
                 continue
             # Use Yahoo data for metrics if available, else DB
             if sym in yahoo_data:
