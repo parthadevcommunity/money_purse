@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strategy Variant Trade Sheets</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#111a2e;--line:#26334d;--muted:#9aabc7;--text:#edf3ff;--accent:#7dd3fc}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172746,var(--bg) 55%);color:var(--text);font:14px/1.45 system-ui,-apple-system,sans-serif}
+main{max-width:1500px;margin:auto;padding:24px}h1{margin:0;font-size:clamp(24px,4vw,34px)}.sub{color:var(--muted);margin:6px 0 16px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}select,input{min-height:40px;border:1px solid var(--line);border-radius:10px;background:#101a2d;color:var(--text);padding:0 12px;font:inherit}input{min-width:220px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.card{border:1px solid var(--line);border-radius:12px;background:#0e1729ef;padding:12px}.card .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}.card .value{font-size:20px;font-weight:700;margin-top:4px}
+.panel{overflow:hidden;border:1px solid var(--line);border-radius:14px;background:#0e1729ef}.table-wrap{overflow:auto;max-height:72vh}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px 10px;border-bottom:1px solid #202d43;text-align:left;white-space:nowrap}th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;background:#0e1729;position:sticky;top:0}
+.positive{color:#22c55e}.negative{color:#ef4444}
+.foot{color:var(--muted);font-size:12px;margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+<h1>Strategy Variant Trade Sheets</h1>
+<div class="sub">Select a strategy variant to view its saved trade sheet. Use search to filter symbols.</div>
+<div class="toolbar">
+  <label for="variant">Variant</label>
+  <select id="variant"></select>
+  <input id="search" type="search" placeholder="Search symbol…" aria-label="Search symbol">
+</div>
+<div class="cards" id="cards"></div>
+<section class="panel"><div class="table-wrap"><table>
+<thead><tr><th>Symbol</th><th>Entry</th><th>Exit</th><th>Entry Price</th><th>Exit Price</th><th>Return %</th><th>Days</th><th>Exit Reason</th><th>Win</th></tr></thead>
+<tbody id="tbody"></tbody></table></div></section>
+<div class="foot" id="foot">Loading…</div>
+</main>
+<script>
+const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));
+const variants=[
+ "dynamic_universe_ema50_min756_max1095_trades",
+ "dynamic_universe_ema50_trades",
+ "dynamic_universe_min1y_max3y_trades",
+ "dynamic_universe_min1y_max3y_trendrev_trades",
+ "dynamic_universe_no_time_stop_trades",
+ "dynamic_universe_trades",
+ "growth_reversal_trades",
+ "growth_reversal_notime_trades",
+ "growth_reversal_holdyr_trades",
+ "momentum_reversal_trades",
+ "reverse_engineered_trades",
+ "growth_screen_trades",
+ "tt_trades"
+];
+let current=null;
+function fmt(v){return Number.isFinite(Number(v))?Number(v).toFixed(2):'—'}
+function render(){
+  const q=$('#search').value.trim().toLowerCase();
+  const rows=current.trades.filter(r=>!q||String(r.symbol).toLowerCase().includes(q));
+  $('#tbody').innerHTML=rows.slice(0,1000).map(r=>`<tr>
+    <td>${esc(r.symbol)}</td><td>${esc(r.entry_date)}</td><td>${esc(r.exit_date)}</td>
+    <td>${fmt(r.entry_price)}</td><td>${fmt(r.exit_price)}</td>
+    <td class="${Number(r.return_pct)>0?'positive':'negative'}">${fmt(r.return_pct)}%</td>
+    <td>${r.days_held??'—'}</td><td>${esc(r.exit_reason)}</td>
+    <td class="${r.win==='WIN'?'positive':'negative'}">${esc(r.win)}</td></tr>`).join('');
+  $('#foot').textContent=`Showing ${Math.min(rows.length,1000)} of ${rows.length.toLocaleString()} trades${rows.length>1000?' (first 1000)':''}.`;
+}
+function showSummary(s){
+  $('#cards').innerHTML=`
+    <div class="card"><div class="label">Trades</div><div class="value">${s.trades.toLocaleString()}</div></div>
+    <div class="card"><div class="label">Win Rate</div><div class="value">${s.win_rate}%</div></div>
+    <div class="card"><div class="label">Avg Return</div><div class="value">${s.avg_return}%</div></div>
+    <div class="card"><div class="label">Median Return</div><div class="value">${s.median_return}%</div></div>
+    <div class="card"><div class="label">Avg Hold</div><div class="value">${s.avg_hold_days}d</div></div>
+    <div class="card"><div class="label">Best</div><div class="value">${s.best}%</div></div>
+    <div class="card"><div class="label">Worst</div><div class="value">${s.worst}%</div></div>`;
+}
+async function load(){
+  const v=$('#variant').value;
+  const data=await fetch(`strategy-trades/${v}.json`).then(r=>r.json());
+  current=data; showSummary(data.summary); render();
+}
+$('#variant').innerHTML=variants.map(v=>`<option value="${v}">${v.replaceAll('_',' ')}</option>`).join('');
+$('#variant').addEventListener('change',load);
+$('#search').addEventListener('input',render);
+load();
+</script>
+</body>
+</html>
+PYEOF
+echo created
