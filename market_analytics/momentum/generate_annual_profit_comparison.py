@@ -24,7 +24,6 @@ VARIANTS = [
     "growth_screen",
     "momentum_reversal",
     "reverse_engineered",
-    "tt",
 ]
 
 ANNUAL_INJECTION = 1000000.0
@@ -145,7 +144,7 @@ def main():
     lines.append("Variant profit comparison — Rs 10,00,000 invested at the START of EVERY year (2016-2026)")
     lines.append("Portfolio backtest: max 5 concurrent positions, position size = cumulative_contributed / 5")
     lines.append("Annual contribution: Rs 10,00,000 per calendar year for ALL variants (standardized, incl. gap years)")
-    lines.append("Period: trade sheets span ~2017-03-20 to 2026-12-10 (13 growth-screened symbols)")
+    lines.append("Period: trade sheets span ~2022-2026 (point-in-time growth screening; 2016-2021 too sparse)")
     lines.append("Trades within each variant are sorted by entry date (then symbol).")
     lines.append("=" * 100)
     lines.append("")

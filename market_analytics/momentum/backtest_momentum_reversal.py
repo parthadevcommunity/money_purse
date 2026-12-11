@@ -248,9 +248,13 @@ def main() -> None:
 
     connection = sqlite3.connect(DATABASE, timeout=30)
     try:
-        symbols = [r[0] for r in connection.execute(
-            "SELECT DISTINCT symbol FROM daily_prices ORDER BY symbol"
-        ).fetchall()]
+        import json as _jp
+        _pit = _jp.load(open(str(PROJECT_ROOT / "outputs" / "momentum" / "pit_universe.json")))
+        _elig_pit = set()
+        for _y,_syms in _pit.items():
+            for _s in _syms:
+                _elig_pit.add((_s,int(_y)))
+        symbols = sorted({s for syms in _pit.values() for s in syms})
         if args.limit:
             symbols = symbols[: args.limit]
         frames = _load_frames(connection, symbols, args.min_history)
@@ -266,6 +270,7 @@ def main() -> None:
         all_trades = []
         for symbol, A in prepared.items():
             all_trades.extend(_backtest_arrays(symbol, A, rule))
+        all_trades = [t for t in all_trades if (t.get('symbol'), int(str(t.get('entry_date','0000'))[:4])) in _elig_pit]
         df = pd.DataFrame(all_trades) if all_trades else pd.DataFrame()
         summaries[rule] = (_summarise(df), df)
         if not args.compare:

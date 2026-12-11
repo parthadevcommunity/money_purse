@@ -160,7 +160,14 @@ def backtest_symbol(frame, symbol, min_listing=MIN_LISTING_DAYS):
 
 def main():
     conn = sqlite3.connect(DB)
-    symbols = get_growth_screened_symbols(conn)
+    import json as _json_pit
+    _pit = _json_pit.load(open(str(ROOT / 'outputs' / 'momentum' / 'pit_universe.json')))
+    _elig_pit = set()
+    for _y, _syms in _pit.items():
+        for _s in _syms:
+            _elig_pit.add((_s, int(_y)))
+    symbols = sorted({s for syms in _pit.values() for s in syms})
+    print(f'PIT universe symbols: {len(symbols)}')
     print(f"Growth-screened symbols: {len(symbols)}")
 
     all_trades = []
@@ -186,6 +193,7 @@ def main():
         stock_trade_counts[sym] = len(trades)
 
     conn.close()
+    all_trades = [t for t in all_trades if (t.get('symbol'), int(str(t.get('entry_date','0000'))[:4])) in _elig_pit]
     df = pd.DataFrame(all_trades)
     if df.empty:
         print("No trades.")

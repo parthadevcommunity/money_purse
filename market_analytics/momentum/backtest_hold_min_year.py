@@ -259,7 +259,15 @@ def main():
         symbols = [s for s in symbols if _price_momentum_ok(conn, s)]
         if args.limit:
             symbols = symbols[:args.limit]
-        print(f"Growth-screened symbols: {len(symbols)}")
+        import json as _jp
+        _pit = _jp.load(open(str(ROOT / "outputs" / "momentum" / "pit_universe.json")))
+        _pit_syms = {s for syms in _pit.values() for s in syms}
+        symbols = [s for s in symbols if s in _pit_syms]
+        _elig_pit = set()
+        for _s in symbols:
+            for _y in range(2022, 2027):
+                _elig_pit.add((_s, _y))
+        print(f"PIT-filtered symbols: {len(symbols)}")
 
         all_trades = []
         for idx, sym in enumerate(symbols, 1):
@@ -289,6 +297,7 @@ def main():
         print("No trades generated.")
         return
 
+    all_trades = [t for t in all_trades if (t.get('symbol'), int(str(t.get('entry_date','0000'))[:4])) in _elig_pit]
     df = pd.DataFrame(all_trades)
     OUTPUT_CSV.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(OUTPUT_CSV, index=False)

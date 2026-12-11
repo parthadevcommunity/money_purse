@@ -168,6 +168,15 @@ def main():
         if mom6 < 0.10: continue
         symbols.append(sym)
 
+    import json as _jp
+    _pit = _jp.load(open(str(ROOT / "outputs" / "momentum" / "pit_universe.json")))
+    _pit_syms = {s for syms in _pit.values() for s in syms}
+    symbols = [s for s in symbols if s in _pit_syms]
+    _elig_pit = set()
+    for _s in symbols:
+        for _y in range(2022, 2027):
+            _elig_pit.add((_s, _y))
+
     all_trades = []
     for sym in symbols:
         rows = conn.execute("SELECT trade_date, open, high, low, close, volume FROM daily_prices WHERE symbol=? ORDER BY trade_date", (sym,)).fetchall()
@@ -183,6 +192,7 @@ def main():
             t["symbol"] = sym
         all_trades.extend(ts)
     conn.close()
+    all_trades = [t for t in all_trades if (t.get('symbol'), int(str(t.get('entry_date','0000'))[:4])) in _elig_pit]
     df = pd.DataFrame(all_trades)
     if df.empty:
         print(f"{args.label}: No trades.")
