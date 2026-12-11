@@ -42,6 +42,18 @@
   <div class="cards" id="cards"></div>
 
   <div class="toolbar">
+    <label for="variant">Variant</label>
+    <select id="variant">
+      <option value="original">Original (published)</option>
+      <option value="base">Base oversold entry/exit</option>
+      <option value="ema50">EMA50 entry filter</option>
+      <option value="strict">Strict entry RSI<40/range<20</option>
+      <option value="ema50_strict">EMA50 + strict entry</option>
+      <option value="trendrev">Trend-reversal early exit</option>
+      <option value="mombad20">Bad-momentum early exit</option>
+      <option value="exit60">Exit RSI>60</option>
+      <option value="ema50_sma200entry">EMA50 + entry above SMA200</option>
+    </select>
     <div class="filter-btns">
       <button class="active" data-filter="ALL">All</button>
       <button data-filter="BUY">Buy</button>
@@ -84,10 +96,12 @@ let currentFilter = 'ALL';
 
 async function load() {
   try {
-    const res = await fetch('momentum-signals.json');
+    const variant = document.getElementById('variant').value;
+    const file = variant === 'original' ? 'momentum-signals.json' : `momentum-signals-${variant}.json`;
+    const res = await fetch(file);
     data = await res.json();
     document.getElementById('source').textContent =
-      `As of ${data.as_of} — ${data.summary.total} growth-screened stocks | ` +
+      `${data.strategy || variant} — As of ${data.as_of} — ${data.summary.total} growth-screened stocks | ` +
       `BUY: ${data.summary.buy} | HOLD: ${data.summary.hold} | SELL: ${data.summary.sell}`;
     renderCards();
     renderTable();
@@ -140,6 +154,7 @@ document.querySelectorAll('.filter-btns button').forEach(btn => {
   });
 });
 document.getElementById('search').addEventListener('input', renderTable);
+document.getElementById('variant').addEventListener('change', load);
 
 load();
 </script>

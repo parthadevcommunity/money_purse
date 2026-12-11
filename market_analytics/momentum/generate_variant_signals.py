@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+import json, sqlite3
+from pathlib import Path
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[2]
+DATABASE = ROOT / "docs" / ".." / "nse_stock_prices.sqlite3"
+DATABASE = ROOT / "nse_stock_prices.sqlite3"
+OUTPUT_DIR = ROOT / "docs"
+
+VARIANTS = [
+    {"key":"base","name":"Base oversold entry/exit","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"ema50","name":"EMA50 entry filter","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"strict","name":"Strict entry RSI<40/range<20","rsi_entry":40,"rp_entry":20,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"ema50_strict","name":"EMA50 + strict entry","rsi_entry":40,"rp_entry":20,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"trendrev","name":"Trend-reversal early exit","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":True,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"mombad20","name":"Bad-momentum early exit","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":True,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exit60","name":"Exit RSI>60","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":60,"sell_rp":55,"sell_mom5":0},
+    {"key":"ema50_sma200entry","name":"EMA50 + entry above SMA200","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"entry_above_sma200":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+]
+
+def compute_rsi(close, period=14):
+    delta = close.diff(); gain = delta.clip(lower=0); loss = (-delta).clip(lower=0)
+    ag = gain.ewm(alpha=1/period, min_periods=period, adjust=False).mean()
+    al = loss.ewm(alpha=1/period, min_periods=period, adjust=False).mean()
+    rs = ag / al.replace(0, np.nan)
+    return 100 - 100 / (1 + rs)
+
+def get_growth_screened(conn):
+    cap_cats = {r[0]: r[1] for r in conn.execute("SELECT symbol, category FROM market_cap_categories").fetchall()}
+    snap = conn.execute("SELECT MAX(snapshot_date) FROM growth_scores").fetchone()[0]
+    rows = conn.execute("SELECT symbol, roe, eps_growth, revenue_growth FROM growth_scores WHERE snapshot_date=?", (snap,)).fetchall()
+    fii_available = conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='fii_holdings'").fetchone()[0] > 0
+    fii_change = {}
+    if fii_available:
+        for sym, *_ in rows:
+            fii_rows = conn.execute("SELECT fii_pct FROM fii_holdings WHERE symbol=? ORDER BY period_end DESC LIMIT 4", (sym,)).fetchall()
+            if len(fii_rows) >= 2 and fii_rows[0][0] is not None:
+                base_idx = 2 if (len(fii_rows) >= 3 and fii_rows[2][0] is not None) else 1
+                if fii_rows[base_idx][0] is not None:
+                    fii_change[sym] = fii_rows[0][0] - fii_rows[base_idx][0]
+    screened = {}
+    for sym, roe, eps_g, rev_g in rows:
+        if cap_cats.get(sym, "Small Cap") == "Small Cap": continue
+        if roe is None or roe < 15: continue
+        if eps_g is None or eps_g < 10: continue
+        if rev_g is None or rev_g < 15: continue
+        if sym in fii_change and fii_change[sym] < 0: continue
+        screened[sym] = {"roe": roe, "eps_growth": eps_g, "revenue_growth": rev_g}
+    # price momentum filter
+    out = {}
+    for sym, info in screened.items():
+        rows = conn.execute("SELECT close FROM daily_prices WHERE symbol=? ORDER BY trade_date", (sym,)).fetchall()
+        closes = [r[0] for r in rows if r[0] is not None]
+        if len(closes) < 200: continue
+        s = pd.Series(closes, dtype=float)
+        sma200 = s.rolling(200).mean().iloc[-1]
+        if pd.isna(sma200) or s.iloc[-1] <= sma200: continue
+        if len(closes) < 126: continue
+        mom6 = s.iloc[-1] / s.iloc[-126] - 1
+        if mom6 < 0.10: continue
+        out[sym] = info
+    return out
+
+def gen_signals(conn, v):
+    latest_date = conn.execute("SELECT MAX(trade_date) FROM daily_prices").fetchone()[0]
+    screened = get_growth_screened(conn)
+    signals = []
+    for sym, info in sorted(screened.items()):
+        rows = conn.execute("SELECT trade_date, open, high, low, close, volume FROM daily_prices WHERE symbol=? ORDER BY trade_date", (sym,)).fetchall()
+        if not rows or len(rows) < 30: continue
+        frame = pd.DataFrame(rows, columns=["Date","Open","High","Low","Close","Volume"])
+        frame["Date"] = pd.to_datetime(frame["Date"]); frame = frame.set_index("Date")
+        for c in ("Open","High","Low","Close"): frame[c] = pd.to_numeric(frame[c], errors="coerce")
+        frame["Volume"] = pd.to_numeric(frame["Volume"], errors="coerce").fillna(0)
+        close = frame["Close"].astype(float); high = frame["High"].astype(float); low = frame["Low"].astype(float)
+        rsi = compute_rsi(close,14)
+        range_pos = (close - low.rolling(20).min()) / (high.rolling(20).max() - low.rolling(20).min() + 1e-9) * 100
+        mom5 = close.pct_change(5)*100; mom10 = close.pct_change(10)*100
+        ema50 = close.ewm(span=50, adjust=False).mean()
+        sma200 = close.rolling(200).mean()
+        cur_rsi=float(rsi.iloc[-1]); cur_rp=float(range_pos.iloc[-1]); cur_mom5=float(mom5.iloc[-1]); cur_mom10=float(mom10.iloc[-1]); cur_price=float(close.iloc[-1])
+        cur_ema50=float(ema50.iloc[-1]); cur_sma200=float(sma200.iloc[-1]) if pd.notna(sma200.iloc[-1]) else None
+        entry = (cur_rsi < v["rsi_entry"] and cur_rp < v["rp_entry"] and cur_mom10 < v["mom10_entry"])
+        if v.get("require_ema50") and not (cur_price > cur_ema50): entry = False
+        if v.get("entry_above_sma200") and not (cur_sma200 is not None and cur_price > cur_sma200): entry = False
+        exit_sig = (cur_rsi > v["sell_rsi"] and cur_rp > v["sell_rp"] and cur_mom5 > v["sell_mom5"])
+        trend_exit = v.get("trend_exit") and (cur_sma200 is not None and cur_price < cur_sma200)
+        bad_mom_exit = v.get("bad_mom_exit") and (cur_mom5 < -20)
+        if entry:
+            signal="BUY"; logic=f"Oversold: RSI={cur_rsi:.1f}<{v['rsi_entry']}, range_pos={cur_rp:.1f}<{v['rp_entry']}, mom10={cur_mom10:.1f}%<0"
+        elif exit_sig or trend_exit or bad_mom_exit:
+            signal="SELL"
+            if trend_exit: logic=f"Trend reversal: price below SMA200"
+            elif bad_mom_exit: logic=f"Bad momentum: mom5={cur_mom5:.1f}%<-20"
+            else: logic=f"Overbought: RSI={cur_rsi:.1f}>{v['sell_rsi']}, range_pos={cur_rp:.1f}>{v['sell_rp']}, mom5={cur_mom5:.1f}%>{v['sell_mom5']}"
+        else:
+            signal="HOLD"; logic=f"Neutral: RSI={cur_rsi:.1f}, range_pos={cur_rp:.1f}, mom5={cur_mom5:.1f}%, mom10={cur_mom10:.1f}%"
+        signals.append({"symbol":sym,"signal":signal,"price":round(cur_price,2),"rsi":round(cur_rsi,1),"range_pos":round(cur_rp,1),"mom5":round(cur_mom5,1),"mom10":round(cur_mom10,1),"roe":round(info["roe"],1),"eps_growth":round(info["eps_growth"],1),"revenue_growth":round(info["revenue_growth"],1),"above_sma200":bool(cur_sma200 and cur_price>cur_sma200),"above_ema50":bool(cur_price>cur_ema50),"logic":logic})
+    order={"BUY":0,"HOLD":1,"SELL":2}
+    signals.sort(key=lambda x:(order.get(x["signal"],3),x["symbol"]))
+    output={"as_of":latest_date,"generated_at":pd.Timestamp.now().isoformat(),"strategy":v["name"],"signals":signals,"summary":{"buy":sum(1 for s in signals if s["signal"]=="BUY"),"hold":sum(1 for s in signals if s["signal"]=="HOLD"),"sell":sum(1 for s in signals if s["signal"]=="SELL"),"total":len(signals)}}
+    out = OUTPUT_DIR / f"momentum-signals-{v['key']}.json"
+    with open(out,"w") as f: json.dump(output,f,indent=2)
+    print(v["key"], output["summary"])
+
+def main():
+    conn = sqlite3.connect(DATABASE, timeout=30)
+    try:
+        for v in VARIANTS:
+            gen_signals(conn, v)
+    finally:
+        conn.close()
+
+if __name__=="__main__":
+    main()
