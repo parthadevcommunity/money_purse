@@ -1,0 +1,30 @@
+{
+  "as_of": "2025-12-31",
+  "generated_at": "2026-12-11T19:43:13.404965",
+  "strategy": "exp_ema50_min756_max1095 (96.8%)",
+  "win_rate": 96.8,
+  "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0 AND price>EMA50. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 756d, max 1095d; exit on overbought signal or time stop.",
+  "signals": [
+    {
+      "symbol": "PERSISTENT",
+      "signal": "HOLD",
+      "price": 6227.95,
+      "rsi": 50.1,
+      "range_pos": 44.2,
+      "mom5": -3.3,
+      "mom10": 0.1,
+      "roe": 26.3,
+      "eps_growth": 30.4,
+      "revenue_growth": 23.0,
+      "above_sma200": true,
+      "above_ema50": true,
+      "logic": "Neutral: RSI=50.1, range_pos=44.2, mom5=-3.3%, mom10=0.1%"
+    }
+  ],
+  "summary": {
+    "buy": 0,
+    "hold": 1,
+    "sell": 0,
+    "total": 1
+  }
+}

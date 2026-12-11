@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-import json, sqlite3
+import json, sqlite3, argparse
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -59,10 +59,18 @@ def compute_rsi(close, period=14):
     rs = ag / al.replace(0, np.nan)
     return 100 - 100 / (1 + rs)
 
-def get_growth_screened(conn):
+def get_growth_screened(conn, as_of_date=None, pit_symbols=None):
     cap_cats = {r[0]: r[1] for r in conn.execute("SELECT symbol, category FROM market_cap_categories").fetchall()}
-    snap = conn.execute("SELECT MAX(snapshot_date) FROM growth_scores").fetchone()[0]
+    if as_of_date:
+        snap = conn.execute("SELECT MAX(snapshot_date) FROM growth_scores WHERE snapshot_date <= ?", (as_of_date,)).fetchone()[0]
+    else:
+        snap = conn.execute("SELECT MAX(snapshot_date) FROM growth_scores").fetchone()[0]
+    if snap is None:
+        snap = conn.execute("SELECT MAX(snapshot_date) FROM growth_scores").fetchone()[0]
     rows = conn.execute("SELECT symbol, roe, eps_growth, revenue_growth FROM growth_scores WHERE snapshot_date=?", (snap,)).fetchall()
+    if pit_symbols is not None:
+        pit_set = set(pit_symbols)
+        rows = [r for r in rows if r[0] in pit_set]
     fii_available = conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='fii_holdings'").fetchone()[0] > 0
     fii_change = {}
     if fii_available:
@@ -112,12 +120,18 @@ def describe(v):
     hold=f"Hold min {mn}d" + (f", max {mx}d" if mx else ", no max hold") + "; exit on overbought signal or time stop"
     return f"BUY: {' AND '.join(buy)}. EXIT: {' AND '.join(exitr)}. HOLD: {hold}."
 
-def gen_signals(conn, v):
-    latest_date = conn.execute("SELECT MAX(trade_date) FROM daily_prices").fetchone()[0]
-    screened = get_growth_screened(conn)
+def gen_signals(conn, v, as_of_date=None, pit_symbols=None, year=None):
+    if as_of_date:
+        latest_date = conn.execute("SELECT MAX(trade_date) FROM daily_prices WHERE trade_date <= ?", (as_of_date,)).fetchone()[0]
+    else:
+        latest_date = conn.execute("SELECT MAX(trade_date) FROM daily_prices").fetchone()[0]
+    screened = get_growth_screened(conn, as_of_date, pit_symbols)
     signals = []
     for sym, info in sorted(screened.items()):
-        rows = conn.execute("SELECT trade_date, open, high, low, close, volume FROM daily_prices WHERE symbol=? ORDER BY trade_date", (sym,)).fetchall()
+        if as_of_date:
+            rows = conn.execute("SELECT trade_date, open, high, low, close, volume FROM daily_prices WHERE symbol=? AND trade_date <= ? ORDER BY trade_date", (sym, as_of_date)).fetchall()
+        else:
+            rows = conn.execute("SELECT trade_date, open, high, low, close, volume FROM daily_prices WHERE symbol=? ORDER BY trade_date", (sym,)).fetchall()
         if not rows or len(rows) < 30: continue
         frame = pd.DataFrame(rows, columns=["Date","Open","High","Low","Close","Volume"])
         frame["Date"] = pd.to_datetime(frame["Date"]); frame = frame.set_index("Date")
@@ -152,22 +166,50 @@ def gen_signals(conn, v):
     order={"BUY":0,"HOLD":1,"SELL":2}
     signals.sort(key=lambda x:(order.get(x["signal"],3),x["symbol"]))
     output={"as_of":latest_date,"generated_at":pd.Timestamp.now().isoformat(),"strategy":v["name"],"win_rate":v.get("win"),"description":describe(v),"signals":signals,"summary":{"buy":sum(1 for s in signals if s["signal"]=="BUY"),"hold":sum(1 for s in signals if s["signal"]=="HOLD"),"sell":sum(1 for s in signals if s["signal"]=="SELL"),"total":len(signals)}}
-    out = OUTPUT_DIR / f"momentum-signals-{v['key']}.json"
+    suffix = f"-{year}" if year else ""
+    if year:
+        out = OUTPUT_DIR / f"momentum-signals-{v['key']}{suffix}.json"
+    elif v["key"]=="original":
+        out = OUTPUT_DIR / "momentum-signals.json"
+    else:
+        out = OUTPUT_DIR / f"momentum-signals-{v['key']}.json"
     with open(out,"w") as f: json.dump(output,f,indent=2)
     print(v["key"], output["summary"])
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--year", type=int, default=None)
+    ap.add_argument("--pit", action="store_true")
+    args = ap.parse_args()
+    year = args.year
+    as_of_date = f"{year}-12-31" if year else None
+    pit_symbols = None
+    if args.pit and year is not None:
+        import json as _j
+        pu = _j.load(open(ROOT/"outputs"/"momentum"/"pit_universe.json"))
+        pit_symbols = pu.get(str(year), [])
     conn = sqlite3.connect(DATABASE, timeout=30)
     try:
         for v in VARIANTS:
-            gen_signals(conn, v)
+            gen_signals(conn, v, as_of_date=as_of_date, pit_symbols=pit_symbols, year=year)
     finally:
         conn.close()
-    index = [{"key":v["key"],"name":v["name"],"win":v.get("win"),"description":describe(v),"file": ("momentum-signals.json" if v["key"]=="original" else f"momentum-signals-{v['key']}.json")} for v in VARIANTS]
-    index.insert(0,{"key":"original","name":"Original (published)","win":65.8,"description":"BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: until exit signal.","file":"momentum-signals.json"})
+    suffix = f"-{year}" if year else ""
+    if year:
+        idx_name = f"momentum-variants-index{suffix}.json"
+    else:
+        idx_name = "momentum-variants-index.json"
+    def fpath(key):
+        if year:
+            return f"momentum-signals-{key}{suffix}.json"
+        return "momentum-signals.json" if key=="original" else f"momentum-signals-{key}.json"
+    index = [{"key":v["key"],"name":v["name"],"win":v.get("win"),"description":describe(v),"file": fpath(v["key"])} for v in VARIANTS]
+    if not year:
+        index.insert(0,{"key":"original","name":"Original (published)","win":65.8,"description":"BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: until exit signal.","file":"momentum-signals.json"})
     index.sort(key=lambda x: x["win"], reverse=True)
-    with open(OUTPUT_DIR/"momentum-variants-index.json","w") as f:
+    with open(OUTPUT_DIR/idx_name,"w") as f:
         json.dump({"variants":index}, f, indent=2)
+    print("wrote", idx_name)
 
 if __name__=="__main__":
     main()

@@ -43,6 +43,12 @@
   <div class="cards" id="cards"></div>
 
   <div class="toolbar">
+    <label for="year">Year</label>
+    <select id="year">
+      <option value="">Current (look-ahead)</option>
+      <option value="2025">2025 (PIT)</option>
+      <option value="2026">2026 (PIT)</option>
+    </select>
     <label for="variant">Variant</label>
     <select id="variant"></select>
     <div class="filter-btns">
@@ -86,8 +92,12 @@ let data = null;
 let currentFilter = 'ALL';
 let variantsIndex = null;
 
+async function indexFile() {
+  const y = document.getElementById('year').value;
+  return y ? `momentum-variants-index-${y}.json` : 'momentum-variants-index.json';
+}
 async function loadVariants() {
-  const res = await fetch('momentum-variants-index.json', {cache:'no-store'});
+  const res = await fetch(await indexFile(), {cache:'no-store'});
   variantsIndex = await res.json();
   const sel = document.getElementById('variant');
   sel.innerHTML = variantsIndex.variants.map(v => `<option value="${v.key}">${v.name.replace(/\s*\([\d.]+%\)/,'')} — ${v.win}% win</option>`).join('');
@@ -97,7 +107,9 @@ async function load() {
   try {
     const variant = document.getElementById('variant').value;
     const info = variantsIndex.variants.find(v => v.key === variant);
-    const file = info ? info.file : (variant === 'original' ? 'momentum-signals.json' : `momentum-signals-${variant}.json`);
+    const y = document.getElementById('year').value;
+    let file = info ? info.file : (variant === 'original' ? 'momentum-signals.json' : `momentum-signals-${variant}.json`);
+    if (y && info && !info.file.includes(y)) file = `momentum-signals-${variant}-${y}.json`;
     document.getElementById('desc').textContent = info ? info.description : '';
     const res = await fetch(file, {cache:'no-store'});
     data = await res.json();
@@ -156,6 +168,7 @@ document.querySelectorAll('.filter-btns button').forEach(btn => {
 });
 document.getElementById('search').addEventListener('input', renderTable);
 document.getElementById('variant').addEventListener('change', load);
+document.getElementById('year').addEventListener('change', async () => { await loadVariants(); load(); });
 
 loadVariants().then(load);
 </script>

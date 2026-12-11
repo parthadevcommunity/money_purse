@@ -1,0 +1,30 @@
+{
+  "as_of": "2026-12-11",
+  "generated_at": "2026-12-11T19:43:32.399074",
+  "strategy": "exp_ema50_ema20 (81.4%)",
+  "win_rate": 81.4,
+  "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0 AND price>EMA50 AND EMA20>EMA50. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
+  "signals": [
+    {
+      "symbol": "MCX",
+      "signal": "HOLD",
+      "price": 4106.5,
+      "rsi": 66.2,
+      "range_pos": 90.0,
+      "mom5": -0.1,
+      "mom10": 5.3,
+      "roe": 56.3,
+      "eps_growth": 200.0,
+      "revenue_growth": 101.7,
+      "above_sma200": true,
+      "above_ema50": true,
+      "logic": "Neutral: RSI=66.2, range_pos=90.0, mom5=-0.1%, mom10=5.3%"
+    }
+  ],
+  "summary": {
+    "buy": 0,
+    "hold": 1,
+    "sell": 0,
+    "total": 1
+  }
+}
