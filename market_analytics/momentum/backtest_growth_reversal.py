@@ -31,12 +31,6 @@ import pandas as pd
 
 from market_analytics import PROJECT_ROOT
 
-TT_SCREENED = [
-    "BAJFINANCE", "TITAN", "MCX", "MAHABANK", "RADICO", "WELCORP", "CPPLUS",
-    "ACUTAAS", "RUBICON", "NEULANDLAB", "REDINGTON", "CGCL", "FINEORG",
-    "HAPPYFORGE", "SUDEEPPHRM", "LUMAXTECH", "AVALON", "PGIL", "ASKAUTOLTD",
-    "TIPSMUSIC", "RPEL", "KRISHANA", "KOVAI", "SBCL", "EBGNG",
-]
 
 DATABASE = PROJECT_ROOT / "nse_stock_prices.sqlite3"
 OUTPUT_CSV = PROJECT_ROOT / "outputs" / "momentum" / "growth_reversal_trades.csv"
@@ -153,7 +147,17 @@ def main():
 
     conn = sqlite3.connect(DATABASE, timeout=30)
     try:
-        symbols = [s for s in TT_SCREENED if s in [r[0] for r in conn.execute('SELECT DISTINCT symbol FROM daily_prices').fetchall()]]
+        cap_mc = {r[0]: (r[1] or 0) for r in conn.execute('SELECT symbol, average_market_cap FROM market_cap_categories').fetchall()}
+        snap = conn.execute('SELECT MAX(snapshot_date) FROM growth_scores').fetchone()[0]
+        g_rows = conn.execute('SELECT symbol, roe, eps_growth, revenue_growth FROM growth_scores WHERE snapshot_date=?', (snap,)).fetchall()
+        symbols = []
+        for sym, roe, eps_g, rev_g in g_rows:
+            mc = cap_mc.get(sym, 0)
+            if mc < 5000: continue
+            if roe is None or roe < 15: continue
+            if eps_g is None or eps_g < 10: continue
+            if rev_g is None or rev_g < 15: continue
+            symbols.append(sym)
         if args.limit:
             symbols = symbols[:args.limit]
         print(f"Growth-screened symbols: {len(symbols)}")

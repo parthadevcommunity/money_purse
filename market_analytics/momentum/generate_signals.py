@@ -17,12 +17,6 @@ import pandas as pd
 
 from market_analytics import PROJECT_ROOT
 
-TT_SCREENED = [
-    "BAJFINANCE", "TITAN", "MCX", "MAHABANK", "RADICO", "WELCORP", "CPPLUS",
-    "ACUTAAS", "RUBICON", "NEULANDLAB", "REDINGTON", "CGCL", "FINEORG",
-    "HAPPYFORGE", "SUDEEPPHRM", "LUMAXTECH", "AVALON", "PGIL", "ASKAUTOLTD",
-    "TIPSMUSIC", "RPEL", "KRISHANA", "KOVAI", "SBCL", "EBGNG",
-]
 
 DATABASE = PROJECT_ROOT / "nse_stock_prices.sqlite3"
 OUTPUT_JSON = PROJECT_ROOT / "docs" / "momentum-signals.json"
@@ -65,21 +59,30 @@ def main():
     try:
         latest_date = conn.execute("SELECT MAX(trade_date) FROM daily_prices").fetchone()[0]
 
-        # Load growth metrics for TickerTape-screened symbols
+        # Dynamic growth screen: market cap >= 5000 Cr + ROE>=15 + EPS growth>=10 + Rev growth>=15
+        cap_mc = {r[0]: (r[1] or 0) for r in conn.execute(
+            "SELECT symbol, average_market_cap FROM market_cap_categories").fetchall()}
         snap = conn.execute("SELECT MAX(snapshot_date) FROM growth_scores").fetchone()[0]
         g_rows = conn.execute(
             "SELECT symbol, roe, eps_growth, revenue_growth, final_score FROM growth_scores "
-            "WHERE snapshot_date=? AND symbol IN ({})".format(
-                ",".join("?" * len(TT_SCREENED))), (snap, *TT_SCREENED)).fetchall()
-        gmap = {r[0]: {"roe": r[1], "eps_growth": r[2], "revenue_growth": r[3],
-                       "final_score": r[4]} for r in g_rows}
+            "WHERE snapshot_date=?", (snap,)).fetchall()
+        gmap = {}
+        for sym, roe, eps_g, rev_g, fs in g_rows:
+            mc = cap_mc.get(sym, 0)
+            if mc < 5000:
+                continue
+            if roe is None or roe < 15:
+                continue
+            if eps_g is None or eps_g < 10:
+                continue
+            if rev_g is None or rev_g < 15:
+                continue
+            gmap[sym] = {"roe": roe, "eps_growth": eps_g, "revenue_growth": rev_g,
+                         "final_score": fs}
 
         signals = []
-        for sym in TT_SCREENED:
-            info = gmap.get(sym, {"roe": 0, "eps_growth": 0, "revenue_growth": 0,
-                                 "final_score": None})
-            if sym not in gmap:
-                continue
+        for sym in sorted(gmap.keys()):
+            info = gmap[sym]
             rows = conn.execute(
                 "SELECT trade_date, open, high, low, close, volume FROM daily_prices "
                 "WHERE symbol=? ORDER BY trade_date", (sym,)).fetchall()
