@@ -34,7 +34,8 @@ def run(max_concurrent):
     trades = sorted(csv.DictReader(open(TRADES_CSV)), key=lambda t: t["entry_date"])
     px = load_prices()
     cash = INITIAL_CAPITAL
-    open_pos = OrderedDict()  # key id -> dict
+    open_pos = OrderedDict()
+    equity_curve=[]  # key id -> dict
     executed = []
     skipped = 0
     pid = 0
@@ -96,12 +97,21 @@ def run(max_concurrent):
                 skipped += 1
         else:
             skipped += 1
+        open_val = sum(p["shares"]*p["entry_price"] for p in open_pos.values())
+        equity_curve.append(cash+open_val)
     # close remaining at natural exit
     for k, p in list(open_pos.items()):
         proceeds = p["shares"] * float(p["exit_price"])
         cash += proceeds
         executed.append(p["record"])
     open_pos.clear()
+    # max drawdown
+    peak=equity_curve[0] if equity_curve else INITIAL_CAPITAL
+    maxdd=0.0
+    for e in equity_curve:
+        if e>peak: peak=e
+        dd=(peak-e)/peak*100
+        if dd>maxdd: maxdd=dd
     final = cash
     total_ret = (final / INITIAL_CAPITAL - 1) * 100
     # drawdown using executed equity? approximate with running cash not tracked; use trade-level cumulative not meaningful. Skip DD.
@@ -111,6 +121,7 @@ def run(max_concurrent):
     print(f"Final equity: Rs {final:,.2f} -> total return {total_ret:.2f}%")
     print(f"CAGR: {((1+total_ret/100)**(1/10)-1)*100:.2f}%")
     print(f"Win rate: {wins/len(executed)*100:.1f}%")
+    print(f"Max drawdown (cost-proxy): {maxdd:.2f}%")
     evicted = sum(1 for r in executed if r["exit_reason"]=="evicted")
     print(f"Evicted: {evicted}")
 
