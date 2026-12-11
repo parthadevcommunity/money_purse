@@ -29,6 +29,8 @@ VARIANTS = [
 
 ANNUAL_INJECTION = 1000000.0
 MAX_CONCURRENT = 5
+GLOBAL_START_YEAR = 2016
+GLOBAL_END_YEAR = 2026
 
 
 def load_trades(variant):
@@ -62,14 +64,14 @@ def run_variant(trades):
     taken = 0
     equity_curve = []
     total_contributed = 0.0
-    last_inj_year = None
+    last_inj_year = GLOBAL_START_YEAR - 1
 
     for d in events:
-        yr = d[:4]
-        if yr != last_inj_year:
+        yr = int(d[:4])
+        while last_inj_year < yr:
+            last_inj_year += 1
             cash += ANNUAL_INJECTION
             total_contributed += ANNUAL_INJECTION
-            last_inj_year = yr
 
         still = []
         for p in open_pos:
@@ -140,9 +142,9 @@ def fmt(x):
 def main():
     results = {}
     lines = []
-    lines.append("Variant profit comparison — Rs 10,00,000 invested at the START of EVERY year")
+    lines.append("Variant profit comparison — Rs 10,00,000 invested at the START of EVERY year (2016-2026)")
     lines.append("Portfolio backtest: max 5 concurrent positions, position size = cumulative_contributed / 5")
-    lines.append("Annual contribution: Rs 10,00,000 per calendar year present in the trade data")
+    lines.append("Annual contribution: Rs 10,00,000 per calendar year for ALL variants (standardized, incl. gap years)")
     lines.append("Period: trade sheets span ~2017-03-20 to 2026-12-10 (13 growth-screened symbols)")
     lines.append("Trades within each variant are sorted by entry date (then symbol).")
     lines.append("=" * 100)
@@ -195,8 +197,8 @@ def main():
                  f"Max drawdown: {best_ret[1]['max_drawdown_pct']:.2f}% | Contributed: Rs {fmt(best_ret[1]['total_contributed'])}")
     lines.append("")
     lines.append("Notes:")
-    lines.append("- Annual injection of Rs 10,00,000 is added to cash at the first trading event of each calendar year.")
-    lines.append("- Contributed capital differs by variant because each variant is only active in its own trade years.")
+    lines.append("- Annual injection of Rs 10,00,000 is added for every year 2016-2026 for EVERY variant (standardized contributions).")
+    lines.append("- Total contributed is identical (Rs 1,10,00,000) across all variants for fair comparison.")
     lines.append("- Position size per slot = cumulative contributed capital / 5 (scales as more years are invested).")
     lines.append("- Max drawdown is computed on the cost-proxy equity curve (open positions valued at entry price).")
     lines.append("- A 'Taken' trade opens a position if a slot is free and budget allows; otherwise 'Skipped'.")

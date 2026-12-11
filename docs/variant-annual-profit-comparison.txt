@@ -1,6 +1,6 @@
-Variant profit comparison — Rs 10,00,000 invested at the START of EVERY year
+Variant profit comparison — Rs 10,00,000 invested at the START of EVERY year (2016-2026)
 Portfolio backtest: max 5 concurrent positions, position size = cumulative_contributed / 5
-Annual contribution: Rs 10,00,000 per calendar year present in the trade data
+Annual contribution: Rs 10,00,000 per calendar year for ALL variants (standardized, incl. gap years)
 Period: trade sheets span ~2017-03-20 to 2026-12-10 (13 growth-screened symbols)
 Trades within each variant are sorted by entry date (then symbol).
 ====================================================================================================
@@ -8,7 +8,7 @@ Trades within each variant are sorted by entry date (then symbol).
 ####################################################################################################
 VARIANT: dynamic_universe_ema50_min756_max1095
 Trades in sheet: 31 | Taken: 15 | Skipped: 16
-Total contributed (10L/yr): Rs 9,000,000.00 | Final equity: Rs 28,127,280.61 | Total return: 212.53% | Max drawdown: 0.00%
+Total contributed (10L/yr): Rs 11,000,000.00 | Final equity: Rs 36,092,493.46 | Total return: 228.11% | Max drawdown: 0.00%
 ----------------------------------------------------------------------------------------------------
   # Symbol        Entry          EntryPx Exit            ExitPx   Return% Reason                Days
    1 BHARTIARTL    2017-03-20      295.73 2020-04-17      474.33    60.39% signal                 756
@@ -46,7 +46,7 @@ Total contributed (10L/yr): Rs 9,000,000.00 | Final equity: Rs 28,127,280.61 | T
 ####################################################################################################
 VARIANT: dynamic_universe_ema50
 Trades in sheet: 59 | Taken: 37 | Skipped: 22
-Total contributed (10L/yr): Rs 10,000,000.00 | Final equity: Rs 22,436,187.00 | Total return: 124.36% | Max drawdown: 7.17%
+Total contributed (10L/yr): Rs 11,000,000.00 | Final equity: Rs 26,092,588.52 | Total return: 137.21% | Max drawdown: 7.03%
 ----------------------------------------------------------------------------------------------------
   # Symbol        Entry          EntryPx Exit            ExitPx   Return% Reason                Days
    1 BHARTIARTL    2017-03-20      295.73 2018-04-20      343.32    16.09% signal                 270
@@ -112,7 +112,7 @@ Total contributed (10L/yr): Rs 10,000,000.00 | Final equity: Rs 22,436,187.00 | 
 ####################################################################################################
 VARIANT: dynamic_universe_min1y_max3y
 Trades in sheet: 98 | Taken: 45 | Skipped: 53
-Total contributed (10L/yr): Rs 10,000,000.00 | Final equity: Rs 29,442,017.33 | Total return: 194.42% | Max drawdown: 9.32%
+Total contributed (10L/yr): Rs 11,000,000.00 | Final equity: Rs 34,034,847.20 | Total return: 209.41% | Max drawdown: 9.02%
 ----------------------------------------------------------------------------------------------------
   # Symbol        Entry          EntryPx Exit            ExitPx   Return% Reason                Days
    1 MCX           2017-01-12      216.02 2018-03-15      147.91   -31.53% signal                 290
@@ -217,7 +217,7 @@ Total contributed (10L/yr): Rs 10,000,000.00 | Final equity: Rs 29,442,017.33 | 
 ####################################################################################################
 VARIANT: dynamic_universe_min1y_max3y_trendrev
 Trades in sheet: 1728 | Taken: 1297 | Skipped: 431
-Total contributed (10L/yr): Rs 10,000,000.00 | Final equity: Rs 25,849,231.39 | Total return: 158.49% | Max drawdown: 11.76%
+Total contributed (10L/yr): Rs 11,000,000.00 | Final equity: Rs 29,965,752.06 | Total return: 172.42% | Max drawdown: 11.12%
 ----------------------------------------------------------------------------------------------------
   # Symbol        Entry          EntryPx Exit            ExitPx   Return% Reason                Days
    1 MCX           2017-01-12      216.02 2017-02-10      192.58   -10.85% trend_reversal          20
@@ -1952,7 +1952,7 @@ Total contributed (10L/yr): Rs 10,000,000.00 | Final equity: Rs 25,849,231.39 | 
 ####################################################################################################
 VARIANT: dynamic_universe_no_time_stop
 Trades in sheet: 550 | Taken: 415 | Skipped: 135
-Total contributed (10L/yr): Rs 10,000,000.00 | Final equity: Rs 16,766,241.60 | Total return: 67.66% | Max drawdown: 15.61%
+Total contributed (10L/yr): Rs 11,000,000.00 | Final equity: Rs 19,017,436.69 | Total return: 72.89% | Max drawdown: 15.06%
 ----------------------------------------------------------------------------------------------------
   # Symbol        Entry          EntryPx Exit            ExitPx   Return% Reason                Days
    1 MCX           2017-01-12      216.02 2017-03-20      200.95    -6.98% signal                  44
@@ -2509,7 +2509,7 @@ Total contributed (10L/yr): Rs 10,000,000.00 | Final equity: Rs 16,766,241.60 | 
 ####################################################################################################
 VARIANT: dynamic_universe
 Trades in sheet: 672 | Taken: 532 | Skipped: 140
-Total contributed (10L/yr): Rs 10,000,000.00 | Final equity: Rs 18,632,054.01 | Total return: 86.32% | Max drawdown: 18.02%
+Total contributed (10L/yr): Rs 11,000,000.00 | Final equity: Rs 21,266,358.98 | Total return: 93.33% | Max drawdown: 17.32%
 ----------------------------------------------------------------------------------------------------
   # Symbol        Entry          EntryPx Exit            ExitPx   Return% Reason                Days
    1 MCX           2017-01-12      216.02 2017-02-10      192.58   -10.85% time_stop               20
@@ -15236,7 +15236,7 @@ Total contributed (10L/yr): Rs 11,000,000.00 | Final equity: Rs 28,773,741.07 | 
 ####################################################################################################
 VARIANT: growth_screen
 Trades in sheet: 3 | Taken: 3 | Skipped: 0
-Total contributed (10L/yr): Rs 1,000,000.00 | Final equity: Rs 909,736.84 | Total return: -9.03% | Max drawdown: 9.03%
+Total contributed (10L/yr): Rs 11,000,000.00 | Final equity: Rs 9,992,061.38 | Total return: -9.16% | Max drawdown: 9.16%
 ----------------------------------------------------------------------------------------------------
   # Symbol        Entry          EntryPx Exit            ExitPx   Return% Reason                Days
    1 3MINDIA       2026-04-30    32824.62 2026-12-10    27810.00   -15.28%                        224
@@ -15246,7 +15246,7 @@ Total contributed (10L/yr): Rs 1,000,000.00 | Final equity: Rs 909,736.84 | Tota
 ####################################################################################################
 VARIANT: momentum_reversal
 Trades in sheet: 1155 | Taken: 94 | Skipped: 1061
-Total contributed (10L/yr): Rs 2,000,000.00 | Final equity: Rs 2,460,392.47 | Total return: 23.02% | Max drawdown: 10.68%
+Total contributed (10L/yr): Rs 11,000,000.00 | Final equity: Rs 13,655,439.55 | Total return: 24.14% | Max drawdown: 10.60%
 ----------------------------------------------------------------------------------------------------
   # Symbol        Entry          EntryPx Exit            ExitPx   Return% Reason                Days
    1 AJANTPHARM    2025-12-05     2616.63 2026-01-12     2704.72     3.37% end_of_data_or_rule     25
@@ -16408,7 +16408,7 @@ Total contributed (10L/yr): Rs 2,000,000.00 | Final equity: Rs 2,460,392.47 | To
 ####################################################################################################
 VARIANT: reverse_engineered
 Trades in sheet: 33880 | Taken: 158 | Skipped: 33722
-Total contributed (10L/yr): Rs 3,000,000.00 | Final equity: Rs 2,602,357.96 | Total return: -13.25% | Max drawdown: 26.54%
+Total contributed (10L/yr): Rs 11,000,000.00 | Final equity: Rs 9,512,149.12 | Total return: -13.53% | Max drawdown: 26.85%
 ----------------------------------------------------------------------------------------------------
   # Symbol        Entry          EntryPx Exit            ExitPx   Return% Reason                Days
    1 NAGAFERT      2024-10-24       10.11 2024-11-25        9.34    -7.62% time_stop               20
@@ -50295,7 +50295,7 @@ Total contributed (10L/yr): Rs 3,000,000.00 | Final equity: Rs 2,602,357.96 | To
 ####################################################################################################
 VARIANT: tt
 Trades in sheet: 283 | Taken: 152 | Skipped: 131
-Total contributed (10L/yr): Rs 3,000,000.00 | Final equity: Rs 5,497,498.39 | Total return: 83.25% | Max drawdown: 4.81%
+Total contributed (10L/yr): Rs 11,000,000.00 | Final equity: Rs 21,411,607.14 | Total return: 94.65% | Max drawdown: 4.75%
 ----------------------------------------------------------------------------------------------------
   # Symbol        Entry          EntryPx Exit            ExitPx   Return% Reason                Days
    1 ACUTAAS       2024-12-30     1054.61 2025-01-07     1103.82     4.67% signal                   6
@@ -50585,45 +50585,45 @@ Total contributed (10L/yr): Rs 3,000,000.00 | Final equity: Rs 5,497,498.39 | To
 ####################################################################################################
 RANKING BY FINAL EQUITY (annual 10L investment, max 5 concurrent):
   Rank Variant                                        Contributed         FinalEq   Return%   MaxDD%  Taken  Skipped
-  1    dynamic_universe_min1y_max3y                 10,000,000.00   29,442,017.33   194.42%    9.32%     45       53
-  2    growth_reversal                              11,000,000.00   28,773,741.07   161.58%   29.16%    950     5285
-  3    dynamic_universe_ema50_min756_max1095         9,000,000.00   28,127,280.61   212.53%    0.00%     15       16
-  4    dynamic_universe_min1y_max3y_trendrev        10,000,000.00   25,849,231.39   158.49%   11.76%   1297      431
-  5    growth_reversal_holdyr                       11,000,000.00   25,735,217.74   133.96%   13.68%     51      799
-  6    growth_reversal_notime                       11,000,000.00   25,279,995.36   129.82%   25.00%    662     4280
-  7    dynamic_universe_ema50                       10,000,000.00   22,436,187.00   124.36%    7.17%     37       22
-  8    dynamic_universe                             10,000,000.00   18,632,054.01    86.32%   18.02%    532      140
-  9    dynamic_universe_no_time_stop                10,000,000.00   16,766,241.60    67.66%   15.61%    415      135
-  10   tt                                            3,000,000.00    5,497,498.39    83.25%    4.81%    152      131
-  11   reverse_engineered                            3,000,000.00    2,602,357.96   -13.25%   26.54%    158    33722
-  12   momentum_reversal                             2,000,000.00    2,460,392.47    23.02%   10.68%     94     1061
-  13   growth_screen                                 1,000,000.00      909,736.84    -9.03%    9.03%      3        0
+  1    dynamic_universe_ema50_min756_max1095        11,000,000.00   36,092,493.46   228.11%    0.00%     15       16
+  2    dynamic_universe_min1y_max3y                 11,000,000.00   34,034,847.20   209.41%    9.02%     45       53
+  3    dynamic_universe_min1y_max3y_trendrev        11,000,000.00   29,965,752.06   172.42%   11.12%   1297      431
+  4    growth_reversal                              11,000,000.00   28,773,741.07   161.58%   29.16%    950     5285
+  5    dynamic_universe_ema50                       11,000,000.00   26,092,588.52   137.21%    7.03%     37       22
+  6    growth_reversal_holdyr                       11,000,000.00   25,735,217.74   133.96%   13.68%     51      799
+  7    growth_reversal_notime                       11,000,000.00   25,279,995.36   129.82%   25.00%    662     4280
+  8    tt                                           11,000,000.00   21,411,607.14    94.65%    4.75%    152      131
+  9    dynamic_universe                             11,000,000.00   21,266,358.98    93.33%   17.32%    532      140
+  10   dynamic_universe_no_time_stop                11,000,000.00   19,017,436.69    72.89%   15.06%    415      135
+  11   momentum_reversal                            11,000,000.00   13,655,439.55    24.14%   10.60%     94     1061
+  12   growth_screen                                11,000,000.00    9,992,061.38    -9.16%    9.16%      3        0
+  13   reverse_engineered                           11,000,000.00    9,512,149.12   -13.53%   26.85%    158    33722
 
 ####################################################################################################
 RANKING BY TOTAL RETURN % (annual 10L investment, max 5 concurrent):
   Rank Variant                                        Contributed         FinalEq   Return%   MaxDD%  Taken  Skipped
-  1    dynamic_universe_ema50_min756_max1095         9,000,000.00   28,127,280.61   212.53%    0.00%     15       16
-  2    dynamic_universe_min1y_max3y                 10,000,000.00   29,442,017.33   194.42%    9.32%     45       53
-  3    growth_reversal                              11,000,000.00   28,773,741.07   161.58%   29.16%    950     5285
-  4    dynamic_universe_min1y_max3y_trendrev        10,000,000.00   25,849,231.39   158.49%   11.76%   1297      431
-  5    growth_reversal_holdyr                       11,000,000.00   25,735,217.74   133.96%   13.68%     51      799
-  6    growth_reversal_notime                       11,000,000.00   25,279,995.36   129.82%   25.00%    662     4280
-  7    dynamic_universe_ema50                       10,000,000.00   22,436,187.00   124.36%    7.17%     37       22
-  8    dynamic_universe                             10,000,000.00   18,632,054.01    86.32%   18.02%    532      140
-  9    tt                                            3,000,000.00    5,497,498.39    83.25%    4.81%    152      131
-  10   dynamic_universe_no_time_stop                10,000,000.00   16,766,241.60    67.66%   15.61%    415      135
-  11   momentum_reversal                             2,000,000.00    2,460,392.47    23.02%   10.68%     94     1061
-  12   growth_screen                                 1,000,000.00      909,736.84    -9.03%    9.03%      3        0
-  13   reverse_engineered                            3,000,000.00    2,602,357.96   -13.25%   26.54%    158    33722
+  1    dynamic_universe_ema50_min756_max1095        11,000,000.00   36,092,493.46   228.11%    0.00%     15       16
+  2    dynamic_universe_min1y_max3y                 11,000,000.00   34,034,847.20   209.41%    9.02%     45       53
+  3    dynamic_universe_min1y_max3y_trendrev        11,000,000.00   29,965,752.06   172.42%   11.12%   1297      431
+  4    growth_reversal                              11,000,000.00   28,773,741.07   161.58%   29.16%    950     5285
+  5    dynamic_universe_ema50                       11,000,000.00   26,092,588.52   137.21%    7.03%     37       22
+  6    growth_reversal_holdyr                       11,000,000.00   25,735,217.74   133.96%   13.68%     51      799
+  7    growth_reversal_notime                       11,000,000.00   25,279,995.36   129.82%   25.00%    662     4280
+  8    tt                                           11,000,000.00   21,411,607.14    94.65%    4.75%    152      131
+  9    dynamic_universe                             11,000,000.00   21,266,358.98    93.33%   17.32%    532      140
+  10   dynamic_universe_no_time_stop                11,000,000.00   19,017,436.69    72.89%   15.06%    415      135
+  11   momentum_reversal                            11,000,000.00   13,655,439.55    24.14%   10.60%     94     1061
+  12   growth_screen                                11,000,000.00    9,992,061.38    -9.16%    9.16%      3        0
+  13   reverse_engineered                           11,000,000.00    9,512,149.12   -13.53%   26.85%    158    33722
 
-BEST BY FINAL WEALTH: dynamic_universe_min1y_max3y
-  Final equity: Rs 29,442,017.33 | Total return: 194.42% | Max drawdown: 9.32% | Contributed: Rs 10,000,000.00
+BEST BY FINAL WEALTH: dynamic_universe_ema50_min756_max1095
+  Final equity: Rs 36,092,493.46 | Total return: 228.11% | Max drawdown: 0.00% | Contributed: Rs 11,000,000.00
 BEST BY RETURN %: dynamic_universe_ema50_min756_max1095
-  Final equity: Rs 28,127,280.61 | Total return: 212.53% | Max drawdown: 0.00% | Contributed: Rs 9,000,000.00
+  Final equity: Rs 36,092,493.46 | Total return: 228.11% | Max drawdown: 0.00% | Contributed: Rs 11,000,000.00
 
 Notes:
-- Annual injection of Rs 10,00,000 is added to cash at the first trading event of each calendar year.
-- Contributed capital differs by variant because each variant is only active in its own trade years.
+- Annual injection of Rs 10,00,000 is added for every year 2016-2026 for EVERY variant (standardized contributions).
+- Total contributed is identical (Rs 1,10,00,000) across all variants for fair comparison.
 - Position size per slot = cumulative contributed capital / 5 (scales as more years are invested).
 - Max drawdown is computed on the cost-proxy equity curve (open positions valued at entry price).
 - A 'Taken' trade opens a position if a slot is free and budget allows; otherwise 'Skipped'.
