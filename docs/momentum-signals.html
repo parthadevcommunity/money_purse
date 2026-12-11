@@ -38,6 +38,7 @@
 <main>
   <h1>Momentum Signals</h1>
   <div class="sub" id="source">Loading signals…</div>
+  <div class="sub" id="desc" style="font-size:13px;color:#cbd5e1;max-width:1100px"></div>
 
   <div class="cards" id="cards"></div>
 
@@ -97,6 +98,7 @@ async function load() {
     const variant = document.getElementById('variant').value;
     const info = variantsIndex.variants.find(v => v.key === variant);
     const file = info ? info.file : (variant === 'original' ? 'momentum-signals.json' : `momentum-signals-${variant}.json`);
+    document.getElementById('desc').textContent = info ? info.description : '';
     const res = await fetch(file);
     data = await res.json();
     document.getElementById('source').textContent =

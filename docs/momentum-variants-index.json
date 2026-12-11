@@ -1,244 +1,284 @@
 {
   "variants": [
     {
-      "key": "original",
-      "name": "Original (published)",
-      "win": 65.8,
-      "file": "momentum-signals.json"
-    },
-    {
-      "key": "base",
-      "name": "Base (20-day stop)",
-      "win": 67.2,
-      "file": "momentum-signals-base.json"
-    },
-    {
-      "key": "notime",
-      "name": "No time stop",
-      "win": 71.1,
-      "file": "momentum-signals-notime.json"
-    },
-    {
-      "key": "holdyr",
-      "name": "Hold min year",
-      "win": 74.6,
-      "file": "momentum-signals-holdyr.json"
-    },
-    {
-      "key": "dyn20",
-      "name": "Dynamic universe (20-day stop)",
-      "win": 69.5,
-      "file": "momentum-signals-dyn20.json"
-    },
-    {
-      "key": "dynnotime",
-      "name": "Dynamic universe (no time stop)",
-      "win": 71.1,
-      "file": "momentum-signals-dynnotime.json"
-    },
-    {
-      "key": "dyntrendrev",
-      "name": "Dynamic (1y min / 3y max / trend reversal)",
-      "win": 48.7,
-      "file": "momentum-signals-dyntrendrev.json"
-    },
-    {
-      "key": "dynnoearly",
-      "name": "Dynamic (1y min / 3y max / NO early exit)",
-      "win": 77.6,
-      "file": "momentum-signals-dynnoearly.json"
-    },
-    {
-      "key": "exp_min126_max378",
-      "name": "exp_min126_max378 (70.8%)",
-      "win": 70.8,
-      "file": "momentum-signals-exp_min126_max378.json"
-    },
-    {
-      "key": "exp_min180_max540",
-      "name": "exp_min180_max540 (76.2%)",
-      "win": 76.2,
-      "file": "momentum-signals-exp_min180_max540.json"
-    },
-    {
-      "key": "exp_min252_nostop",
-      "name": "exp_min252_nostop (77.6%)",
-      "win": 77.6,
-      "file": "momentum-signals-exp_min252_nostop.json"
-    },
-    {
-      "key": "exp_strict_entry",
-      "name": "exp_strict_entry (76.9%)",
-      "win": 76.9,
-      "file": "momentum-signals-exp_strict_entry.json"
-    },
-    {
-      "key": "exp_require_ema50",
-      "name": "exp_require_ema50 (81.4%)",
-      "win": 81.4,
-      "file": "momentum-signals-exp_require_ema50.json"
-    },
-    {
-      "key": "exp_stoploss20",
-      "name": "exp_stoploss20 (72.9%)",
-      "win": 72.9,
-      "file": "momentum-signals-exp_stoploss20.json"
-    },
-    {
-      "key": "exp_ema50_strict",
-      "name": "exp_ema50_strict (66.7%)",
-      "win": 66.7,
-      "file": "momentum-signals-exp_ema50_strict.json"
-    },
-    {
-      "key": "exp_ema50_stoploss20",
-      "name": "exp_ema50_stoploss20 (69.4%)",
-      "win": 69.4,
-      "file": "momentum-signals-exp_ema50_stoploss20.json"
-    },
-    {
-      "key": "exp_min180_ema50",
-      "name": "exp_min180_ema50 (78.3%)",
-      "win": 78.3,
-      "file": "momentum-signals-exp_min180_ema50.json"
-    },
-    {
-      "key": "exp_mombad20",
-      "name": "exp_mombad20 (73.5%)",
-      "win": 73.5,
-      "file": "momentum-signals-exp_mombad20.json"
-    },
-    {
-      "key": "exp_ema50_min378",
-      "name": "exp_ema50_min378 (84.8%)",
-      "win": 84.8,
-      "file": "momentum-signals-exp_ema50_min378.json"
-    },
-    {
-      "key": "exp_ema50_min504",
-      "name": "exp_ema50_min504 (90.2%)",
-      "win": 90.2,
-      "file": "momentum-signals-exp_ema50_min504.json"
-    },
-    {
-      "key": "exp_ema50_min504_max1095",
-      "name": "exp_ema50_min504_max1095 (90.2%)",
-      "win": 90.2,
-      "file": "momentum-signals-exp_ema50_min504_max1095.json"
-    },
-    {
-      "key": "exp_ema50_min630_max1095",
-      "name": "exp_ema50_min630_max1095 (89.5%)",
-      "win": 89.5,
-      "file": "momentum-signals-exp_ema50_min630_max1095.json"
-    },
-    {
       "key": "exp_ema50_min756_max1095",
       "name": "exp_ema50_min756_max1095 (96.8%)",
       "win": 96.8,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0 AND price>EMA50. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 756d, max 1095d; exit on overbought signal or time stop.",
       "file": "momentum-signals-exp_ema50_min756_max1095.json"
     },
     {
       "key": "exp_ema50_min756_nostop",
       "name": "exp_ema50_min756_nostop (96.8%)",
       "win": 96.8,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0 AND price>EMA50. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 756d, no max hold; exit on overbought signal or time stop.",
       "file": "momentum-signals-exp_ema50_min756_nostop.json"
     },
     {
-      "key": "exp_ema50_strict2",
-      "name": "exp_ema50_strict2 (66.7%)",
-      "win": 66.7,
-      "file": "momentum-signals-exp_ema50_strict2.json"
+      "key": "exp_ema50_min504",
+      "name": "exp_ema50_min504 (90.2%)",
+      "win": 90.2,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0 AND price>EMA50. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 504d, no max hold; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exp_ema50_min504.json"
+    },
+    {
+      "key": "exp_ema50_min504_max1095",
+      "name": "exp_ema50_min504_max1095 (90.2%)",
+      "win": 90.2,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0 AND price>EMA50. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 504d, max 1095d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exp_ema50_min504_max1095.json"
+    },
+    {
+      "key": "exp_ema50_min630_max1095",
+      "name": "exp_ema50_min630_max1095 (89.5%)",
+      "win": 89.5,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0 AND price>EMA50. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 630d, max 1095d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exp_ema50_min630_max1095.json"
+    },
+    {
+      "key": "exp_ema50_min378",
+      "name": "exp_ema50_min378 (84.8%)",
+      "win": 84.8,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0 AND price>EMA50. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 378d, max 756d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exp_ema50_min378.json"
+    },
+    {
+      "key": "exp_require_ema50",
+      "name": "exp_require_ema50 (81.4%)",
+      "win": 81.4,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0 AND price>EMA50. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exp_require_ema50.json"
     },
     {
       "key": "exp_ema50_ema20",
       "name": "exp_ema50_ema20 (81.4%)",
       "win": 81.4,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0 AND price>EMA50 AND EMA20>EMA50. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
       "file": "momentum-signals-exp_ema50_ema20.json"
-    },
-    {
-      "key": "exp_ema50_exit60",
-      "name": "exp_ema50_exit60 (79.7%)",
-      "win": 79.7,
-      "file": "momentum-signals-exp_ema50_exit60.json"
-    },
-    {
-      "key": "exp_ema50_entry_sma200",
-      "name": "exp_ema50_entry_sma200 (81.0%)",
-      "win": 81.0,
-      "file": "momentum-signals-exp_ema50_entry_sma200.json"
-    },
-    {
-      "key": "exp_ema20_filter",
-      "name": "exp_ema20_filter (69.6%)",
-      "win": 69.6,
-      "file": "momentum-signals-exp_ema20_filter.json"
-    },
-    {
-      "key": "exp_exit70",
-      "name": "exp_exit70 (64.3%)",
-      "win": 64.3,
-      "file": "momentum-signals-exp_exit70.json"
-    },
-    {
-      "key": "exp_bad_mom",
-      "name": "exp_bad_mom (66.9%)",
-      "win": 66.9,
-      "file": "momentum-signals-exp_bad_mom.json"
-    },
-    {
-      "key": "exp_bad_mom_strict",
-      "name": "exp_bad_mom_strict (69.4%)",
-      "win": 69.4,
-      "file": "momentum-signals-exp_bad_mom_strict.json"
-    },
-    {
-      "key": "exp_trend_rev",
-      "name": "exp_trend_rev (64.4%)",
-      "win": 64.4,
-      "file": "momentum-signals-exp_trend_rev.json"
-    },
-    {
-      "key": "exp_trend_rev_strict",
-      "name": "exp_trend_rev_strict (69.4%)",
-      "win": 69.4,
-      "file": "momentum-signals-exp_trend_rev_strict.json"
     },
     {
       "key": "ema50",
       "name": "EMA50 entry filter (81.4%)",
       "win": 81.4,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0 AND price>EMA50. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
       "file": "momentum-signals-ema50.json"
     },
     {
-      "key": "strict",
-      "name": "Strict entry RSI<40/range<20 (76.9%)",
-      "win": 76.9,
-      "file": "momentum-signals-strict.json"
-    },
-    {
-      "key": "mombad20",
-      "name": "Bad-momentum early exit (73.5%)",
-      "win": 73.5,
-      "file": "momentum-signals-mombad20.json"
-    },
-    {
-      "key": "exit60",
-      "name": "Exit RSI>60 (79.7%)",
-      "win": 79.7,
-      "file": "momentum-signals-exit60.json"
+      "key": "exp_ema50_entry_sma200",
+      "name": "exp_ema50_entry_sma200 (81.0%)",
+      "win": 81.0,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0 AND price>EMA50 AND price>SMA200. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exp_ema50_entry_sma200.json"
     },
     {
       "key": "ema50_sma200entry",
       "name": "EMA50 + entry above SMA200 (81.0%)",
       "win": 81.0,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0 AND price>EMA50 AND price>SMA200. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
       "file": "momentum-signals-ema50_sma200entry.json"
+    },
+    {
+      "key": "exp_ema50_exit60",
+      "name": "exp_ema50_exit60 (79.7%)",
+      "win": 79.7,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0 AND price>EMA50. EXIT: RSI>60 AND range_pos>55 AND mom5>0. HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exp_ema50_exit60.json"
+    },
+    {
+      "key": "exit60",
+      "name": "Exit RSI>60 (79.7%)",
+      "win": 79.7,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>60 AND range_pos>55 AND mom5>0. HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exit60.json"
+    },
+    {
+      "key": "exp_min180_ema50",
+      "name": "exp_min180_ema50 (78.3%)",
+      "win": 78.3,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0 AND price>EMA50. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 180d, max 756d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exp_min180_ema50.json"
+    },
+    {
+      "key": "dynnoearly",
+      "name": "Dynamic (1y min / 3y max / NO early exit)",
+      "win": 77.6,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-dynnoearly.json"
+    },
+    {
+      "key": "exp_min252_nostop",
+      "name": "exp_min252_nostop (77.6%)",
+      "win": 77.6,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 252d, no max hold; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exp_min252_nostop.json"
+    },
+    {
+      "key": "exp_strict_entry",
+      "name": "exp_strict_entry (76.9%)",
+      "win": 76.9,
+      "description": "BUY: RSI<40 AND range_pos<20 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 252d, no max hold; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exp_strict_entry.json"
+    },
+    {
+      "key": "strict",
+      "name": "Strict entry RSI<40/range<20 (76.9%)",
+      "win": 76.9,
+      "description": "BUY: RSI<40 AND range_pos<20 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-strict.json"
+    },
+    {
+      "key": "exp_min180_max540",
+      "name": "exp_min180_max540 (76.2%)",
+      "win": 76.2,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 180d, max 540d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exp_min180_max540.json"
+    },
+    {
+      "key": "holdyr",
+      "name": "Hold min year",
+      "win": 74.6,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 252d, no max hold; exit on overbought signal or time stop.",
+      "file": "momentum-signals-holdyr.json"
+    },
+    {
+      "key": "exp_mombad20",
+      "name": "exp_mombad20 (73.5%)",
+      "win": 73.5,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0 AND OR mom5<-20 (bad momentum). HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exp_mombad20.json"
+    },
+    {
+      "key": "mombad20",
+      "name": "Bad-momentum early exit (73.5%)",
+      "win": 73.5,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0 AND OR mom5<-20 (bad momentum). HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-mombad20.json"
+    },
+    {
+      "key": "exp_stoploss20",
+      "name": "exp_stoploss20 (72.9%)",
+      "win": 72.9,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exp_stoploss20.json"
+    },
+    {
+      "key": "notime",
+      "name": "No time stop",
+      "win": 71.1,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 0d, no max hold; exit on overbought signal or time stop.",
+      "file": "momentum-signals-notime.json"
+    },
+    {
+      "key": "dynnotime",
+      "name": "Dynamic universe (no time stop)",
+      "win": 71.1,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 0d, no max hold; exit on overbought signal or time stop.",
+      "file": "momentum-signals-dynnotime.json"
+    },
+    {
+      "key": "exp_min126_max378",
+      "name": "exp_min126_max378 (70.8%)",
+      "win": 70.8,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 126d, max 378d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exp_min126_max378.json"
+    },
+    {
+      "key": "exp_ema20_filter",
+      "name": "exp_ema20_filter (69.6%)",
+      "win": 69.6,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0 AND EMA20>EMA50. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exp_ema20_filter.json"
+    },
+    {
+      "key": "dyn20",
+      "name": "Dynamic universe (20-day stop)",
+      "win": 69.5,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 0d, max 20d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-dyn20.json"
+    },
+    {
+      "key": "exp_ema50_stoploss20",
+      "name": "exp_ema50_stoploss20 (69.4%)",
+      "win": 69.4,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0 AND price>EMA50. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exp_ema50_stoploss20.json"
+    },
+    {
+      "key": "exp_bad_mom_strict",
+      "name": "exp_bad_mom_strict (69.4%)",
+      "win": 69.4,
+      "description": "BUY: RSI<40 AND range_pos<20 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0 AND OR mom5<-20 (bad momentum). HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exp_bad_mom_strict.json"
+    },
+    {
+      "key": "exp_trend_rev_strict",
+      "name": "exp_trend_rev_strict (69.4%)",
+      "win": 69.4,
+      "description": "BUY: RSI<40 AND range_pos<20 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0 AND OR price<SMA200 (trend reversal). HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exp_trend_rev_strict.json"
+    },
+    {
+      "key": "base",
+      "name": "Base (20-day stop)",
+      "win": 67.2,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 0d, max 20d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-base.json"
+    },
+    {
+      "key": "exp_bad_mom",
+      "name": "exp_bad_mom (66.9%)",
+      "win": 66.9,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0 AND OR mom5<-20 (bad momentum). HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exp_bad_mom.json"
+    },
+    {
+      "key": "exp_ema50_strict",
+      "name": "exp_ema50_strict (66.7%)",
+      "win": 66.7,
+      "description": "BUY: RSI<40 AND range_pos<20 AND mom10<0 AND price>EMA50. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exp_ema50_strict.json"
+    },
+    {
+      "key": "exp_ema50_strict2",
+      "name": "exp_ema50_strict2 (66.7%)",
+      "win": 66.7,
+      "description": "BUY: RSI<40 AND range_pos<20 AND mom10<0 AND price>EMA50. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exp_ema50_strict2.json"
+    },
+    {
+      "key": "original",
+      "name": "Original (published)",
+      "win": 65.8,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: until exit signal.",
+      "file": "momentum-signals.json"
+    },
+    {
+      "key": "exp_trend_rev",
+      "name": "exp_trend_rev (64.4%)",
+      "win": 64.4,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0 AND OR price<SMA200 (trend reversal). HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exp_trend_rev.json"
     },
     {
       "key": "trendrev",
       "name": "Trend-reversal early exit (64.4%)",
       "win": 64.4,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0 AND OR price<SMA200 (trend reversal). HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
       "file": "momentum-signals-trendrev.json"
+    },
+    {
+      "key": "exp_exit70",
+      "name": "exp_exit70 (64.3%)",
+      "win": 64.3,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>70 AND range_pos>55 AND mom5>0. HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-exp_exit70.json"
+    },
+    {
+      "key": "dyntrendrev",
+      "name": "Dynamic (1y min / 3y max / trend reversal)",
+      "win": 48.7,
+      "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0 AND OR price<SMA200 (trend reversal). HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
+      "file": "momentum-signals-dyntrendrev.json"
     }
   ]
 }

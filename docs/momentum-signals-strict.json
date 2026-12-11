@@ -1,8 +1,9 @@
 {
   "as_of": "2026-12-10",
-  "generated_at": "2026-12-11T12:32:45.217766",
+  "generated_at": "2026-12-11T12:36:35.248859",
   "strategy": "Strict entry RSI<40/range<20 (76.9%)",
   "win_rate": 76.9,
+  "description": "BUY: RSI<40 AND range_pos<20 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
   "signals": [
     {
       "symbol": "BHARTIARTL",

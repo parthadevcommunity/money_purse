@@ -1,8 +1,9 @@
 {
   "as_of": "2026-12-10",
-  "generated_at": "2026-12-11T12:32:34.467388",
+  "generated_at": "2026-12-11T12:36:24.403948",
   "strategy": "Dynamic universe (20-day stop)",
   "win_rate": 69.5,
+  "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 0d, max 20d; exit on overbought signal or time stop.",
   "signals": [
     {
       "symbol": "BHARTIARTL",
