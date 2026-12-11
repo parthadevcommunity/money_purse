@@ -22,6 +22,7 @@ PROJECT_ROOT = ROOT
 
 DB = PROJECT_ROOT / "nse_stock_prices.sqlite3"
 MIN_LISTING_DAYS = 252  # ~1 year of trading history before eligible
+OUTPUT_CSV = ROOT / "outputs" / "momentum" / "dynamic_universe_no_time_stop_trades.csv"
 
 
 def compute_rsi(close, period=14):
@@ -203,6 +204,9 @@ def main():
     print(f"Worst:         {df['return_pct'].min():.2f}%")
     print(f"Exit reasons:  {df['exit_reason'].value_counts().to_dict()}")
     print(f"Date range:    {df['entry_date'].min()} to {df['exit_date'].max()}")
+    OUTPUT_CSV.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(OUTPUT_CSV, index=False)
+    print(f"Saved:         {OUTPUT_CSV}")
 
 
 if __name__ == "__main__":

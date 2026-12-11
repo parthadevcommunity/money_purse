@@ -20,6 +20,8 @@ DB = ROOT / "nse_stock_prices.sqlite3"
 MIN_LISTING_DAYS = 252
 MIN_HOLD_DAYS = 252
 MAX_HOLD_DAYS = 756
+OUTPUT_CSV = ROOT / "outputs" / "momentum" / "dynamic_universe_ema50_trades.csv"
+OUTPUT_CSV = ROOT / "outputs" / "momentum" / "dynamic_universe_ema50_trades.csv"
 
 
 def compute_rsi(close, period=14):
@@ -141,6 +143,9 @@ def main():
     print(f"Best:          {df['return_pct'].max():.2f}%")
     print(f"Worst:         {df['return_pct'].min():.2f}%")
     print(f"Exit reasons:  {df['exit_reason'].value_counts().to_dict()}")
+    OUTPUT_CSV.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(OUTPUT_CSV, index=False)
+    print(f"Saved:         {OUTPUT_CSV}")
 
 
 if __name__ == "__main__":
