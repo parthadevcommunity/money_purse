@@ -1,8 +1,8 @@
 {
   "as_of": "2026-12-11",
   "generated_at": "2026-12-13T10:22:53.454475",
-  "strategy": "Dynamic (1y min / 3y max / trend reversal)",
-  "win_rate": null,
+  "strategy": "dyntrendrev",
+  "win_rate": 37.8,
   "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0 AND OR price<SMA200 (trend reversal). HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
   "signals": [
     {
@@ -192,5 +192,5 @@
     "sell": 6,
     "total": 12
   },
-  "trade_count": 7
+  "trade_count": 45
 }

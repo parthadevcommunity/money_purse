@@ -1,8 +1,8 @@
 {
   "as_of": "2026-12-11",
   "generated_at": "2026-12-13T10:23:04.723217",
-  "strategy": "Exit RSI>60",
-  "win_rate": null,
+  "strategy": "exit60",
+  "win_rate": 48.8,
   "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>60 AND range_pos>55 AND mom5>0. HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
   "signals": [
     {
@@ -192,5 +192,5 @@
     "sell": 4,
     "total": 12
   },
-  "trade_count": 6
+  "trade_count": 41
 }

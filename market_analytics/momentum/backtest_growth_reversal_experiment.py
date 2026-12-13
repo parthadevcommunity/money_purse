@@ -166,10 +166,11 @@ def pit_eligible_dates(conn, sym, frame, cap_cats):
             continue
         as_of_str = as_of.strftime("%Y-%m-%d")
         eligible_fii = [r for r in fii_rows if r[0] <= as_of_str]
-        if len(eligible_fii) >= 2:
-            if eligible_fii[-1][1] is not None and eligible_fii[-2][1] is not None:
-                if eligible_fii[-1][1] < eligible_fii[-2][1]:
-                    continue
+        if len(eligible_fii) >= 2 and eligible_fii[-1][1] is not None:
+            base_idx = 2 if (len(eligible_fii) >= 3 and eligible_fii[-3][1] is not None) else 1
+            base_value = eligible_fii[-1 - base_idx][1]
+            if base_value is not None and eligible_fii[-1][1] < base_value:
+                continue
         eligible.add(as_of_str)
     return eligible
 

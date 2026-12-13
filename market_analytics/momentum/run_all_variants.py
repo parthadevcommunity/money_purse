@@ -43,45 +43,13 @@ def args_for(v):
     return ns
 
 def get_symbols(conn):
-    cap_cats = {r[0]: r[1] for r in conn.execute("SELECT symbol, category FROM market_cap_categories").fetchall()}
-    snap = conn.execute("SELECT MAX(snapshot_date) FROM growth_scores").fetchone()[0]
-    rows = conn.execute("SELECT symbol, roe, eps_growth, revenue_growth FROM growth_scores WHERE snapshot_date=?", (snap,)).fetchall()
-    fii_available = conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='fii_holdings'").fetchone()[0] > 0
-    fii_change = {}
-    if fii_available:
-        for sym in [r[0] for r in rows]:
-            fii_rows = conn.execute("SELECT fii_pct FROM fii_holdings WHERE symbol=? ORDER BY period_end DESC LIMIT 4", (sym,)).fetchall()
-            if len(fii_rows) >= 2 and fii_rows[0][0] is not None:
-                base_idx = 2 if (len(fii_rows) >= 3 and fii_rows[2][0] is not None) else 1
-                if fii_rows[base_idx][0] is not None:
-                    fii_change[sym] = fii_rows[0][0] - fii_rows[base_idx][0]
-    symbols = []
-    for sym, roe, eps_g, rev_g in rows:
-        if cap_cats.get(sym, "Small Cap") == "Small Cap":
-            continue
-        if roe is None or roe < 15:
-            continue
-        if eps_g is None or eps_g < 10:
-            continue
-        if rev_g is None or rev_g < 15:
-            continue
-        if sym in fii_change and fii_change[sym] < 0:
-            continue
-        rws = conn.execute("SELECT close FROM daily_prices WHERE symbol=? ORDER BY trade_date", (sym,)).fetchall()
-        closes = [r[0] for r in rws if r[0] is not None]
-        if len(closes) < 200:
-            continue
-        s = pd.Series(closes, dtype=float)
-        sma200 = s.rolling(200).mean().iloc[-1]
-        if pd.isna(sma200) or s.iloc[-1] <= sma200:
-            continue
-        if len(closes) < 126:
-            continue
-        mom6 = s.iloc[-1] / s.iloc[-126] - 1
-        if mom6 < 0.10:
-            continue
-        symbols.append(sym)
-    return symbols
+    # Do not pre-screen with the current growth snapshot. That would use
+    # today's fundamentals to pick the past universe (look-ahead bias).
+    # Test every stock and let pit_eligible_dates apply the growth screen
+    # using only data available on each trade date.
+    return [r[0] for r in conn.execute(
+        "SELECT DISTINCT symbol FROM growth_financials ORDER BY symbol"
+    ).fetchall()]
 
 def load_frame(conn, sym):
     rows = conn.execute("SELECT trade_date, open, high, low, close, volume FROM daily_prices WHERE symbol=? ORDER BY trade_date", (sym,)).fetchall()
@@ -124,6 +92,15 @@ def run_variant(v, symbols, conn):
     wr = round(wins / total * 100, 1) if total else 0.0
     returns = [t["return_pct"] for t in all_trades]
     holds = [t["days_held"] for t in all_trades]
+    by_year = {}
+    for year in sorted({t["entry_date"][:4] for t in all_trades}):
+        year_trades = [t for t in all_trades if t["entry_date"][:4] == year]
+        year_wins = sum(1 for t in year_trades if t.get("win") == "WIN")
+        by_year[year] = {
+            "trades": len(year_trades),
+            "wins": year_wins,
+            "win_rate": round(year_wins / len(year_trades) * 100, 1),
+        }
     summary = {
         "trades": total,
         "win_rate": wr,
@@ -134,6 +111,7 @@ def run_variant(v, symbols, conn):
         "worst": round(min(returns), 2) if returns else 0,
         "start": min((t["entry_date"] for t in all_trades), default=None),
         "end": max((t["exit_date"] for t in all_trades), default=None),
+        "by_year": by_year,
     }
     all_trades.sort(key=lambda t: t.get("entry_date") or "")
     data = {"variant": key + "_trades", "trades": all_trades, "summary": summary}

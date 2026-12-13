@@ -15,10 +15,13 @@ Never use current-year growth data for older-year trades. A stock is eligible on
    python3 /tmp/gen_variants_html.py
    ```
    (Or update the generator path if it is moved into the repo.)
-4. Update published win rates in `market_analytics/momentum/generate_variant_signals.py` from the new trade files.
+4. Win rates are read from the trade files. Do not hardcode them.
+   `generate_variant_signals.py` uses `pit_win_stats()` and hides the rate
+   when a variant has fewer than 20 closed trades.
 5. Regenerate variant indexes if needed.
 6. Commit and push.
 
 ## Notes
-- Trades start from the first date growth data is available (about 2025-01-09 with current data).
-- Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero.
+- The backtest tests every stock. It does not pre-screen with the current growth snapshot.
+- PIT growth rule: use the last full financial year before each trade date. ROE at least 15, EPS growth at least 10%, revenue growth at least 15%. FII must not fall when data is available. Price must be above SMA200 and 6-month momentum must be at least 10%.
+- Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. A rate is shown only when there are at least 20 trades.

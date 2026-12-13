@@ -80,12 +80,34 @@ def compute_rsi(close, period=14):
 def get_growth_screened(conn, as_of_date=None, pit_symbols=None):
     cap_cats = {r[0]: r[1] for r in conn.execute("SELECT symbol, category FROM market_cap_categories").fetchall()}
     if as_of_date:
-        snap = conn.execute("SELECT MAX(snapshot_date) FROM growth_scores WHERE snapshot_date <= ?", (as_of_date,)).fetchone()[0]
+        # Point-in-time fundamentals from financial statements. Use the last
+        # full year before the date and the year before it. This is the same
+        # formula as the PIT backtest. Do not fall back to a later snapshot.
+        max_fy = int(as_of_date[:4]) - 1
+        fin = {}
+        for sym, fy, rev, eps, roe in conn.execute(
+            "SELECT symbol, financial_year, revenue, eps, roe FROM growth_financials "
+            "WHERE financial_year IN (?,?)", (str(max_fy), str(max_fy - 1))
+        ).fetchall():
+            fin.setdefault(sym, {})[str(fy)] = (rev, eps, roe)
+        rows = []
+        for sym, years in fin.items():
+            cur = years.get(str(max_fy))
+            prev = years.get(str(max_fy - 1))
+            if not cur or not prev:
+                continue
+            rev_cur, eps_cur, roe = cur
+            rev_prev, eps_prev, _ = prev
+            if rev_cur is None or rev_prev in (None, 0):
+                continue
+            if eps_cur is None or eps_prev in (None, 0):
+                continue
+            rows.append((sym, roe, (eps_cur - eps_prev) / eps_prev * 100, (rev_cur - rev_prev) / rev_prev * 100))
     else:
         snap = conn.execute("SELECT MAX(snapshot_date) FROM growth_scores").fetchone()[0]
-    if snap is None:
-        snap = conn.execute("SELECT MAX(snapshot_date) FROM growth_scores").fetchone()[0]
-    rows = conn.execute("SELECT symbol, roe, eps_growth, revenue_growth FROM growth_scores WHERE snapshot_date=?", (snap,)).fetchall()
+        if snap is None:
+            return {}
+        rows = conn.execute("SELECT symbol, roe, eps_growth, revenue_growth FROM growth_scores WHERE snapshot_date=?", (snap,)).fetchall()
     if pit_symbols is not None:
         pit_set = set(pit_symbols)
         rows = [r for r in rows if r[0] in pit_set]
