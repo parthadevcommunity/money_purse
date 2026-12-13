@@ -57,7 +57,7 @@ def get_growth_screened_symbols(conn):
     return screened
 
 
-def backtest_symbol(frame, args):
+def backtest_symbol(frame, args, eligible_entry_dates=None):
     frame = frame.sort_index()
     if len(frame) < 60: return []
     close = frame["Close"].astype(float); high = frame["High"].astype(float); low = frame["Low"].astype(float)
@@ -70,8 +70,12 @@ def backtest_symbol(frame, args):
     while i < n:
         if i < args.min_listing:
             i += 1; continue
+        if eligible_entry_dates is not None and frame.index[i].strftime("%Y-%m-%d") not in eligible_entry_dates:
+            i += 1; continue
         while i < n:
             if i < args.min_listing:
+                i += 1; continue
+            if eligible_entry_dates is not None and frame.index[i].strftime("%Y-%m-%d") not in eligible_entry_dates:
                 i += 1; continue
             if (pd.notna(rsi.iloc[i]) and rsi.iloc[i] < args.rsi_entry and
                     pd.notna(range_pos.iloc[i]) and range_pos.iloc[i] < args.range_pos_entry and
@@ -117,6 +121,59 @@ def backtest_symbol(frame, args):
     return trades
 
 
+def pit_eligible_dates(conn, sym, frame, cap_cats):
+    """Return set of entry dates (YYYY-MM-DD) where the growth screen holds
+    using only data available on or before each date. Never use current-year
+    growth data for an older trade."""
+    eligible = set()
+    if cap_cats.get(sym, "Small Cap") == "Small Cap":
+        return eligible
+    fin_rows = conn.execute("SELECT financial_year, revenue, eps, roe FROM growth_financials WHERE symbol=? ORDER BY financial_year", (sym,)).fetchall()
+    fin_by_year = {r[0]: r for r in fin_rows}
+    fii_rows = conn.execute("SELECT period_end, fii_pct FROM fii_holdings WHERE symbol=? ORDER BY period_end", (sym,)).fetchall()
+    close = frame["Close"].astype(float)
+    sma200 = close.rolling(200).mean()
+    for i in range(len(frame)):
+        if i < 200:
+            continue
+        as_of = frame.index[i]
+        c = close.iloc[i]
+        s200 = sma200.iloc[i]
+        if pd.isna(s200) or c <= s200:
+            continue
+        if i < 126:
+            continue
+        mom6 = c / close.iloc[i-126] - 1
+        if mom6 < 0.10:
+            continue
+        max_fy = as_of.year - 1
+        cur = fin_by_year.get(str(max_fy))
+        prev = fin_by_year.get(str(max_fy-1))
+        if not cur or not prev:
+            continue
+        roe = cur[3]
+        rev_cur = cur[1]; rev_prev = prev[1]
+        eps_cur = cur[2]; eps_prev = prev[2]
+        if roe is None or roe < 15:
+            continue
+        if rev_prev in (None, 0) or rev_cur is None:
+            continue
+        if (rev_cur - rev_prev) / rev_prev < 0.15:
+            continue
+        if eps_prev in (None, 0) or eps_cur is None:
+            continue
+        if (eps_cur - eps_prev) / eps_prev < 0.10:
+            continue
+        as_of_str = as_of.strftime("%Y-%m-%d")
+        eligible_fii = [r for r in fii_rows if r[0] <= as_of_str]
+        if len(eligible_fii) >= 2:
+            if eligible_fii[-1][1] is not None and eligible_fii[-2][1] is not None:
+                if eligible_fii[-1][1] < eligible_fii[-2][1]:
+                    continue
+        eligible.add(as_of_str)
+    return eligible
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--label", default="experiment")
@@ -136,46 +193,55 @@ def main():
     args = p.parse_args()
 
     conn = sqlite3.connect(DB)
-    # reuse screened symbols via import-like copy
     cap_cats = {r[0]: r[1] for r in conn.execute("SELECT symbol, category FROM market_cap_categories").fetchall()}
     snap = conn.execute("SELECT MAX(snapshot_date) FROM growth_scores").fetchone()[0]
     rows = conn.execute("SELECT symbol, roe, eps_growth, revenue_growth FROM growth_scores WHERE snapshot_date=?", (snap,)).fetchall()
-    fii_available = conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='fii_holdings'").fetchone()[0] > 0
-    fii_change = {}
-    if fii_available:
-        for sym in [r[0] for r in rows]:
-            fii_rows = conn.execute("SELECT fii_pct FROM fii_holdings WHERE symbol=? ORDER BY period_end DESC LIMIT 4", (sym,)).fetchall()
-            if len(fii_rows) >= 2 and fii_rows[0][0] is not None:
-                base_idx = 2 if (len(fii_rows) >= 3 and fii_rows[2][0] is not None) else 1
-                if fii_rows[base_idx][0] is not None:
-                    fii_change[sym] = fii_rows[0][0] - fii_rows[base_idx][0]
     symbols = []
     for sym, roe, eps_g, rev_g in rows:
         if cap_cats.get(sym, "Small Cap") == "Small Cap": continue
         if roe is None or roe < 15: continue
         if eps_g is None or eps_g < 10: continue
         if rev_g is None or rev_g < 15: continue
-        if sym in fii_change and fii_change[sym] < 0: continue
-        # price momentum check
-        rws = conn.execute("SELECT close FROM daily_prices WHERE symbol=? ORDER BY trade_date", (sym,)).fetchall()
-        closes = [r[0] for r in rws if r[0] is not None]
-        if len(closes) < 200: continue
-        s = pd.Series(closes, dtype=float)
-        sma200 = s.rolling(200).mean().iloc[-1]
-        if pd.isna(sma200) or s.iloc[-1] <= sma200: continue
-        if len(closes) < 126: continue
-        mom6 = s.iloc[-1] / s.iloc[-126] - 1
-        if mom6 < 0.10: continue
         symbols.append(sym)
 
-    import json as _jp
-    _pit = _jp.load(open(str(ROOT / "outputs" / "momentum" / "pit_universe.json")))
-    _pit_syms = {s for syms in _pit.values() for s in syms}
-    symbols = [s for s in symbols if s in _pit_syms]
-    _elig_pit = set()
-    for _s in symbols:
-        for _y in range(2022, 2027):
-            _elig_pit.add((_s, _y))
+    def pit_eligible_dates(sym, frame):
+        eligible = set()
+        if cap_cats.get(sym, "Small Cap") == "Small Cap":
+            return eligible
+        fin_rows = conn.execute("SELECT financial_year, revenue, eps, roe FROM growth_financials WHERE symbol=? ORDER BY financial_year", (sym,)).fetchall()
+        fin_by_year = {r[0]: r for r in fin_rows}
+        fii_rows = conn.execute("SELECT period_end, fii_pct FROM fii_holdings WHERE symbol=? ORDER BY period_end", (sym,)).fetchall()
+        close = frame["Close"].astype(float)
+        sma200 = close.rolling(200).mean()
+        for i in range(len(frame)):
+            if i < 200: continue
+            as_of = frame.index[i]
+            c = close.iloc[i]
+            s200 = sma200.iloc[i]
+            if pd.isna(s200) or c <= s200: continue
+            if i < 126: continue
+            mom6 = c / close.iloc[i-126] - 1
+            if mom6 < 0.10: continue
+            max_fy = as_of.year - 1
+            cur = fin_by_year.get(str(max_fy))
+            prev = fin_by_year.get(str(max_fy-1))
+            if not cur or not prev: continue
+            roe = cur[3]
+            rev_cur = cur[1]; rev_prev = prev[1]
+            eps_cur = cur[2]; eps_prev = prev[2]
+            if roe is None or roe < 15: continue
+            if rev_prev in (None, 0) or rev_cur is None: continue
+            if (rev_cur - rev_prev) / rev_prev < 0.15: continue
+            if eps_prev in (None, 0) or eps_cur is None: continue
+            if (eps_cur - eps_prev) / eps_prev < 0.10: continue
+            as_of_str = as_of.strftime("%Y-%m-%d")
+            eligible_fii = [r for r in fii_rows if r[0] <= as_of_str]
+            if len(eligible_fii) >= 2:
+                if eligible_fii[-1][1] is not None and eligible_fii[-2][1] is not None:
+                    if eligible_fii[-1][1] < eligible_fii[-2][1]:
+                        continue
+            eligible.add(as_of_str)
+        return eligible
 
     all_trades = []
     for sym in symbols:
@@ -187,12 +253,12 @@ def main():
         frame["Volume"] = pd.to_numeric(frame["Volume"], errors="coerce").fillna(0)
         frame = frame[frame["Volume"] > 0]
         if len(frame) < 60: continue
-        ts = backtest_symbol(frame, args)
+        eligible = pit_eligible_dates(sym, frame)
+        ts = backtest_symbol(frame, args, eligible_entry_dates=eligible)
         for t in ts:
             t["symbol"] = sym
         all_trades.extend(ts)
     conn.close()
-    all_trades = [t for t in all_trades if (t.get('symbol'), int(str(t.get('entry_date','0000'))[:4])) in _elig_pit]
     df = pd.DataFrame(all_trades)
     if df.empty:
         print(f"{args.label}: No trades.")

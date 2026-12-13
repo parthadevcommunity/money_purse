@@ -1,49 +1,15 @@
 {
   "variant": "exp_ema50_strict2_trades",
-  "trades": [
-    {
-      "symbol": "LAURUSLABS",
-      "entry_date": "2021-07-28",
-      "exit_date": "2022-08-01",
-      "entry_price": 608.93,
-      "exit_price": 519.66,
-      "return_pct": -14.66,
-      "days_held": 252,
-      "exit_reason": "signal",
-      "win": "LOSS"
-    },
-    {
-      "symbol": "TITAN",
-      "entry_date": "2021-07-20",
-      "exit_date": "2022-07-25",
-      "entry_price": 1640.42,
-      "exit_price": 2299.27,
-      "return_pct": 40.16,
-      "days_held": 252,
-      "exit_reason": "signal",
-      "win": "WIN"
-    },
-    {
-      "symbol": "ZYDUSLIFE",
-      "entry_date": "2023-09-01",
-      "exit_date": "2024-12-03",
-      "entry_price": 604.94,
-      "exit_price": 970.11,
-      "return_pct": 60.36,
-      "days_held": 305,
-      "exit_reason": "signal",
-      "win": "WIN"
-    }
-  ],
+  "trades": [],
   "summary": {
-    "trades": 3,
-    "win_rate": 66.7,
-    "avg_return": 28.62,
-    "median_return": 40.16,
-    "avg_hold_days": 269.7,
-    "best": 60.36,
-    "worst": -14.66,
-    "start": "2021-07-20",
-    "end": "2024-12-03"
+    "trades": 0,
+    "win_rate": 0.0,
+    "avg_return": 0,
+    "median_return": 0,
+    "avg_hold_days": 0,
+    "best": 0,
+    "worst": 0,
+    "start": null,
+    "end": null
   }
 }
