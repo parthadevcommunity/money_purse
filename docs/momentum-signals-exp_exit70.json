@@ -1,8 +1,8 @@
 {
   "as_of": "2026-12-11",
-  "generated_at": "2026-12-13T09:39:31.312957",
-  "strategy": "exp_exit70 (64.3%)",
-  "win_rate": 64.3,
+  "generated_at": "2026-12-13T10:23:01.965292",
+  "strategy": "exp_exit70 (80.8%)",
+  "win_rate": 80.8,
   "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>70 AND range_pos>55 AND mom5>0. HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
   "signals": [
     {

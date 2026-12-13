@@ -1,0 +1,583 @@
+{
+  "variant": "exp_min180_ema50_trades",
+  "trades": [
+    {
+      "symbol": "ANTHEM",
+      "entry_date": "2026-09-23",
+      "exit_date": "2026-12-11",
+      "return_pct": 15.89,
+      "days_held": 53,
+      "exit_reason": "time_stop",
+      "win": "WIN"
+    },
+    {
+      "symbol": "APOLLOHOSP",
+      "entry_date": "2019-09-17",
+      "exit_date": "2020-06-12",
+      "return_pct": -0.63,
+      "days_held": 180,
+      "exit_reason": "signal",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "APOLLOHOSP",
+      "entry_date": "2020-09-09",
+      "exit_date": "2021-06-02",
+      "return_pct": 104.11,
+      "days_held": 180,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "APOLLOHOSP",
+      "entry_date": "2021-06-24",
+      "exit_date": "2022-03-15",
+      "return_pct": 50.34,
+      "days_held": 180,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "APOLLOHOSP",
+      "entry_date": "2023-08-01",
+      "exit_date": "2024-06-06",
+      "return_pct": 18.8,
+      "days_held": 206,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "APOLLOHOSP",
+      "entry_date": "2024-10-03",
+      "exit_date": "2025-06-26",
+      "return_pct": 2.98,
+      "days_held": 180,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "APOLLOHOSP",
+      "entry_date": "2025-09-24",
+      "exit_date": "2026-06-22",
+      "return_pct": 10.95,
+      "days_held": 180,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "BHARTIARTL",
+      "entry_date": "2017-03-20",
+      "exit_date": "2017-12-07",
+      "return_pct": 47.68,
+      "days_held": 180,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "BHARTIARTL",
+      "entry_date": "2018-01-10",
+      "exit_date": "2018-11-07",
+      "return_pct": -38.22,
+      "days_held": 203,
+      "exit_reason": "signal",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "BHARTIARTL",
+      "entry_date": "2021-02-23",
+      "exit_date": "2021-11-23",
+      "return_pct": 36.71,
+      "days_held": 183,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "BHARTIARTL",
+      "entry_date": "2022-12-16",
+      "exit_date": "2023-09-07",
+      "return_pct": 6.88,
+      "days_held": 180,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "BHARTIARTL",
+      "entry_date": "2023-10-27",
+      "exit_date": "2024-07-26",
+      "return_pct": 65.58,
+      "days_held": 181,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "BHARTIARTL",
+      "entry_date": "2024-10-29",
+      "exit_date": "2025-08-20",
+      "return_pct": 18.78,
+      "days_held": 200,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "CHOLAFIN",
+      "entry_date": "2018-03-23",
+      "exit_date": "2018-12-19",
+      "return_pct": -7.62,
+      "days_held": 182,
+      "exit_reason": "signal",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "CHOLAFIN",
+      "entry_date": "2019-04-30",
+      "exit_date": "2020-01-27",
+      "return_pct": 19.18,
+      "days_held": 183,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "CHOLAFIN",
+      "entry_date": "2023-08-02",
+      "exit_date": "2024-04-30",
+      "return_pct": 8.66,
+      "days_held": 180,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "CHOLAFIN",
+      "entry_date": "2024-07-25",
+      "exit_date": "2025-04-17",
+      "return_pct": 16.51,
+      "days_held": 180,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "CHOLAFIN",
+      "entry_date": "2026-09-01",
+      "exit_date": "2026-12-11",
+      "return_pct": -1.76,
+      "days_held": 68,
+      "exit_reason": "time_stop",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "COFORGE",
+      "entry_date": "2017-07-20",
+      "exit_date": "2018-04-16",
+      "return_pct": 71.28,
+      "days_held": 182,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "COFORGE",
+      "entry_date": "2018-06-05",
+      "exit_date": "2019-02-26",
+      "return_pct": 30.63,
+      "days_held": 180,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "COFORGE",
+      "entry_date": "2019-04-09",
+      "exit_date": "2020-01-06",
+      "return_pct": 27.71,
+      "days_held": 180,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "COFORGE",
+      "entry_date": "2020-10-28",
+      "exit_date": "2021-07-20",
+      "return_pct": 103.31,
+      "days_held": 180,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "COFORGE",
+      "entry_date": "2023-09-26",
+      "exit_date": "2024-06-25",
+      "return_pct": 4.16,
+      "days_held": 180,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "COFORGE",
+      "entry_date": "2024-10-21",
+      "exit_date": "2025-08-21",
+      "return_pct": 27.48,
+      "days_held": 207,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "COFORGE",
+      "entry_date": "2026-09-15",
+      "exit_date": "2026-12-11",
+      "return_pct": 27.79,
+      "days_held": 59,
+      "exit_reason": "time_stop",
+      "win": "WIN"
+    },
+    {
+      "symbol": "LAURUSLABS",
+      "entry_date": "2020-11-03",
+      "exit_date": "2021-08-02",
+      "return_pct": 125.96,
+      "days_held": 184,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "LAURUSLABS",
+      "entry_date": "2021-08-30",
+      "exit_date": "2022-05-23",
+      "return_pct": -11.47,
+      "days_held": 180,
+      "exit_reason": "signal",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "LAURUSLABS",
+      "entry_date": "2023-07-25",
+      "exit_date": "2024-04-23",
+      "return_pct": 24.99,
+      "days_held": 181,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "LAURUSLABS",
+      "entry_date": "2025-01-13",
+      "exit_date": "2025-10-17",
+      "return_pct": 61.22,
+      "days_held": 189,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "LAURUSLABS",
+      "entry_date": "2026-01-20",
+      "exit_date": "2026-10-15",
+      "return_pct": 95.12,
+      "days_held": 181,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "LODHA",
+      "entry_date": "2023-08-24",
+      "exit_date": "2024-05-24",
+      "return_pct": 96.17,
+      "days_held": 180,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "LODHA",
+      "entry_date": "2025-07-02",
+      "exit_date": "2026-04-10",
+      "return_pct": -40.72,
+      "days_held": 190,
+      "exit_reason": "signal",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "MCX",
+      "entry_date": "2019-12-09",
+      "exit_date": "2020-09-14",
+      "return_pct": 61.38,
+      "days_held": 191,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "MCX",
+      "entry_date": "2022-12-23",
+      "exit_date": "2023-09-20",
+      "return_pct": 12.5,
+      "days_held": 183,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "MCX",
+      "entry_date": "2024-01-23",
+      "exit_date": "2024-10-17",
+      "return_pct": 109.41,
+      "days_held": 180,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "MCX",
+      "entry_date": "2024-11-12",
+      "exit_date": "2025-08-12",
+      "return_pct": 34.05,
+      "days_held": 185,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "MCX",
+      "entry_date": "2026-05-29",
+      "exit_date": "2026-12-11",
+      "return_pct": 39.33,
+      "days_held": 134,
+      "exit_reason": "time_stop",
+      "win": "WIN"
+    },
+    {
+      "symbol": "PERSISTENT",
+      "entry_date": "2018-03-22",
+      "exit_date": "2018-12-14",
+      "return_pct": -21.9,
+      "days_held": 180,
+      "exit_reason": "signal",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "PERSISTENT",
+      "entry_date": "2020-10-28",
+      "exit_date": "2021-07-20",
+      "return_pct": 144.17,
+      "days_held": 180,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "PERSISTENT",
+      "entry_date": "2021-11-26",
+      "exit_date": "2022-08-17",
+      "return_pct": -2.08,
+      "days_held": 180,
+      "exit_reason": "signal",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "PERSISTENT",
+      "entry_date": "2023-03-13",
+      "exit_date": "2023-12-08",
+      "return_pct": 40.51,
+      "days_held": 182,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "PERSISTENT",
+      "entry_date": "2024-03-05",
+      "exit_date": "2024-11-29",
+      "return_pct": 43.51,
+      "days_held": 180,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "PERSISTENT",
+      "entry_date": "2025-01-09",
+      "exit_date": "2025-10-09",
+      "return_pct": -12.98,
+      "days_held": 185,
+      "exit_reason": "signal",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "PERSISTENT",
+      "entry_date": "2025-12-10",
+      "exit_date": "2026-10-05",
+      "return_pct": -7.7,
+      "days_held": 200,
+      "exit_reason": "signal",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "RADICO",
+      "entry_date": "2017-09-22",
+      "exit_date": "2018-06-29",
+      "return_pct": 163.68,
+      "days_held": 191,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "RADICO",
+      "entry_date": "2020-03-05",
+      "exit_date": "2020-11-27",
+      "return_pct": 19.34,
+      "days_held": 183,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "RADICO",
+      "entry_date": "2021-03-17",
+      "exit_date": "2021-12-09",
+      "return_pct": 106.15,
+      "days_held": 180,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "RADICO",
+      "entry_date": "2023-04-06",
+      "exit_date": "2024-01-03",
+      "return_pct": 44.06,
+      "days_held": 183,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "RADICO",
+      "entry_date": "2025-01-08",
+      "exit_date": "2025-10-06",
+      "return_pct": 22.58,
+      "days_held": 183,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "RADICO",
+      "entry_date": "2026-09-09",
+      "exit_date": "2026-12-11",
+      "return_pct": 5.36,
+      "days_held": 62,
+      "exit_reason": "time_stop",
+      "win": "WIN"
+    },
+    {
+      "symbol": "TITAN",
+      "entry_date": "2017-09-22",
+      "exit_date": "2018-07-02",
+      "return_pct": 49.0,
+      "days_held": 192,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "TITAN",
+      "entry_date": "2019-05-08",
+      "exit_date": "2020-02-04",
+      "return_pct": 17.72,
+      "days_held": 184,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "TITAN",
+      "entry_date": "2020-09-25",
+      "exit_date": "2021-06-21",
+      "return_pct": 57.11,
+      "days_held": 181,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "TITAN",
+      "entry_date": "2021-07-19",
+      "exit_date": "2022-04-26",
+      "return_pct": 52.01,
+      "days_held": 190,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "TITAN",
+      "entry_date": "2022-09-29",
+      "exit_date": "2023-06-22",
+      "return_pct": 17.33,
+      "days_held": 180,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "TITAN",
+      "entry_date": "2024-02-01",
+      "exit_date": "2024-11-22",
+      "return_pct": -8.49,
+      "days_held": 198,
+      "exit_reason": "signal",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "TITAN",
+      "entry_date": "2025-06-12",
+      "exit_date": "2026-04-02",
+      "return_pct": 19.02,
+      "days_held": 199,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "TITAN",
+      "entry_date": "2026-09-16",
+      "exit_date": "2026-12-11",
+      "return_pct": -1.97,
+      "days_held": 58,
+      "exit_reason": "time_stop",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "ZYDUSLIFE",
+      "entry_date": "2020-02-03",
+      "exit_date": "2020-11-03",
+      "return_pct": 70.15,
+      "days_held": 187,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "ZYDUSLIFE",
+      "entry_date": "2021-07-20",
+      "exit_date": "2022-05-17",
+      "return_pct": -43.6,
+      "days_held": 202,
+      "exit_reason": "signal",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "ZYDUSLIFE",
+      "entry_date": "2022-11-17",
+      "exit_date": "2023-08-08",
+      "return_pct": 61.96,
+      "days_held": 180,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "ZYDUSLIFE",
+      "entry_date": "2023-09-01",
+      "exit_date": "2024-06-10",
+      "return_pct": 76.9,
+      "days_held": 185,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "ZYDUSLIFE",
+      "entry_date": "2026-07-28",
+      "exit_date": "2026-12-11",
+      "return_pct": 14.16,
+      "days_held": 93,
+      "exit_reason": "time_stop",
+      "win": "WIN"
+    }
+  ],
+  "summary": {
+    "trades": 63,
+    "win_rate": 79.4,
+    "avg_return": 34.94,
+    "median_return": 24.99,
+    "avg_hold_days": 173.1,
+    "best": 163.68,
+    "worst": -43.6,
+    "start": "2017-03-20",
+    "end": "2026-12-11"
+  }
+}

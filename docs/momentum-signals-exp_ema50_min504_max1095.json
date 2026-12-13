@@ -1,8 +1,8 @@
 {
   "as_of": "2026-12-11",
-  "generated_at": "2026-12-13T09:39:27.886988",
-  "strategy": "exp_ema50_min504_max1095 (90.2%)",
-  "win_rate": 90.2,
+  "generated_at": "2026-12-13T10:22:58.452872",
+  "strategy": "exp_ema50_min504_max1095 (91.7%)",
+  "win_rate": 91.7,
   "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0 AND price>EMA50. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 504d, max 1095d; exit on overbought signal or time stop.",
   "signals": [
     {
