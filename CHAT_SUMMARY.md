@@ -1,0 +1,39 @@
+# Chat Summary
+
+Read this file at the start of a new session. It keeps the project context so the user does not need to repeat it.
+
+## Project
+
+- Repo: `/Users/parthagundarpi/Documents/money_purse`
+- Work: NSE stock research, Momentum and Value rankings, Upstox fundamentals, dashboards in `docs/`.
+
+## Latest session (2026-12-13)
+
+- Last git commit: `b3aae36` "Use point-in-time growth screening for all variant backtests".
+- That commit re-ran all variant backtests with point-in-time growth screening and rewrote trade files under `docs/strategy-trades/`.
+- Rule: never use current-year growth data for older-year trades; a stock is eligible only when growth data exists on or before the trade date.
+
+## Upstox load check
+
+- Raw files in `upstox_fundamentals_raw/`: 673 JSON files.
+- DB table `upstox_fundamentals_history`: 3,825 rows, 2,641 distinct symbols.
+- Last refresh run in `upstox_refresh_runs`: run 8, started 2026-12-04 23:07, finished 2026-12-06 09:20, snapshot date 2026-12-04, 1,922 symbols seen, 1,921 inserted, 52 failed.
+
+## Where to look
+
+- Handoff notes: `VALUE_PIPELINE_HANDOFF.md`
+- Upstox commands: `UPSTOX_LOADER_COMMANDS.md`
+- Recalculation rule: `RECALCULATE_TRADES.md`
+
+## Win rate display rule (2026-12-13)
+
+- Win rates now come only from point-in-time trade files in `docs/strategy-trades/`.
+- A win rate is hidden when a variant has fewer than 20 closed trades. Constant `MIN_TRADES_FOR_WIN_RATE` in `market_analytics/momentum/generate_variant_signals.py` sets the limit.
+- The variant index and signal JSON files now carry `win: null` / `win_rate: null` and a `trades` count when the sample is too small.
+- `docs/momentum-signals.html`, `docs/strategy-variants.html` and `docs/variant-calculation-guide.html` show "win rate hidden" instead of a percentage for small samples.
+- Reason: 18 of 39 variants showed 100%, but they shared only 17 unique trade sets and had 3 to 13 trades each.
+
+## Update rule for this file
+
+- Append a new dated section after each chat session.
+- Keep entries short and factual.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-import json, sqlite3, argparse
+import json, sqlite3, argparse, re
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -9,48 +9,66 @@ ROOT = Path(__file__).resolve().parents[2]
 DATABASE = ROOT / "docs" / ".." / "nse_stock_prices.sqlite3"
 DATABASE = ROOT / "nse_stock_prices.sqlite3"
 OUTPUT_DIR = ROOT / "docs"
+MIN_TRADES_FOR_WIN_RATE = 20
 
 VARIANTS = [
-    {"key":"base","name":"Base (20-day stop)","win":69.2,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"notime","name":"No time stop","win":69.2,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"holdyr","name":"Hold min year","win":100.0,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"dyn20","name":"Dynamic universe (20-day stop)","win":69.2,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"dynnotime","name":"Dynamic universe (no time stop)","win":69.2,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"dyntrendrev","name":"Dynamic (1y min / 3y max / trend reversal)","win":57.1,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":True,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"dynnoearly","name":"Dynamic (1y min / 3y max / NO early exit)","win":100.0,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_min126_max378","name":"exp_min126_max378 (75.0%)","win":75.0,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_min180_max540","name":"exp_min180_max540 (71.4%)","win":71.4,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_min252_nostop","name":"exp_min252_nostop (100.0%)","win":100.0,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_strict_entry","name":"exp_strict_entry (75.0%)","win":75.0,"rsi_entry":40,"rp_entry":20,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_require_ema50","name":"exp_require_ema50 (100.0%)","win":100.0,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_stoploss20","name":"exp_stoploss20 (71.4%)","win":71.4,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_ema50_strict","name":"exp_ema50_strict (0.0%)","win":0.0,"rsi_entry":40,"rp_entry":20,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_ema50_stoploss20","name":"exp_ema50_stoploss20 (66.7%)","win":66.7,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_min180_ema50","name":"exp_min180_ema50 (66.7%)","win":66.7,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_mombad20","name":"exp_mombad20 (100.0%)","win":100.0,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":True,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_ema50_min378","name":"exp_ema50_min378 (66.7%)","win":66.7,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_ema50_min504","name":"exp_ema50_min504 (100.0%)","win":100.0,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_ema50_min504_max1095","name":"exp_ema50_min504_max1095 (100.0%)","win":100.0,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_ema50_min630_max1095","name":"exp_ema50_min630_max1095 (100.0%)","win":100.0,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_ema50_min756_max1095","name":"exp_ema50_min756_max1095 (100.0%)","win":100.0,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_ema50_min756_nostop","name":"exp_ema50_min756_nostop (100.0%)","win":100.0,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_ema50_strict2","name":"exp_ema50_strict2 (0.0%)","win":0.0,"rsi_entry":40,"rp_entry":20,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_ema50_ema20","name":"exp_ema50_ema20 (100.0%)","win":100.0,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"require_ema20":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_ema50_exit60","name":"exp_ema50_exit60 (66.7%)","win":66.7,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":60,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_ema50_entry_sma200","name":"exp_ema50_entry_sma200 (100.0%)","win":100.0,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"entry_above_sma200":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_ema20_filter","name":"exp_ema20_filter (100.0%)","win":100.0,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"require_ema20":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_exit70","name":"exp_exit70 (100.0%)","win":100.0,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":70,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_bad_mom","name":"exp_bad_mom (100.0%)","win":100.0,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":True,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_bad_mom_strict","name":"exp_bad_mom_strict (75.0%)","win":75.0,"rsi_entry":40,"rp_entry":20,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":True,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_trend_rev","name":"exp_trend_rev (57.1%)","win":57.1,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":True,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exp_trend_rev_strict","name":"exp_trend_rev_strict (40.0%)","win":40.0,"rsi_entry":40,"rp_entry":20,"mom10_entry":0,"require_ema50":False,"trend_exit":True,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"ema50","name":"EMA50 entry filter (100.0%)","win":100.0,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"strict","name":"Strict entry RSI<40/range<20 (75.0%)","win":75.0,"rsi_entry":40,"rp_entry":20,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"mombad20","name":"Bad-momentum early exit (100.0%)","win":100.0,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":True,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"exit60","name":"Exit RSI>60 (83.3%)","win":83.3,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":60,"sell_rp":55,"sell_mom5":0},
-    {"key":"ema50_sma200entry","name":"EMA50 + entry above SMA200 (100.0%)","win":100.0,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"entry_above_sma200":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
-    {"key":"trendrev","name":"Trend-reversal early exit (57.1%)","win":57.1,"rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":True,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"base","name":"Base (20-day stop)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"notime","name":"No time stop","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"holdyr","name":"Hold min year","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"dyn20","name":"Dynamic universe (20-day stop)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"dynnotime","name":"Dynamic universe (no time stop)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"dyntrendrev","name":"Dynamic (1y min / 3y max / trend reversal)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":True,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"dynnoearly","name":"Dynamic (1y min / 3y max / NO early exit)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_min126_max378","name":"exp_min126_max378 (75.0%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_min180_max540","name":"exp_min180_max540 (71.4%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_min252_nostop","name":"exp_min252_nostop (100.0%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_strict_entry","name":"exp_strict_entry (75.0%)","rsi_entry":40,"rp_entry":20,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_require_ema50","name":"exp_require_ema50 (100.0%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_stoploss20","name":"exp_stoploss20 (71.4%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_ema50_strict","name":"exp_ema50_strict (0.0%)","rsi_entry":40,"rp_entry":20,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_ema50_stoploss20","name":"exp_ema50_stoploss20 (66.7%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_min180_ema50","name":"exp_min180_ema50 (66.7%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_mombad20","name":"exp_mombad20 (100.0%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":True,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_ema50_min378","name":"exp_ema50_min378 (66.7%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_ema50_min504","name":"exp_ema50_min504 (100.0%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_ema50_min504_max1095","name":"exp_ema50_min504_max1095 (100.0%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_ema50_min630_max1095","name":"exp_ema50_min630_max1095 (100.0%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_ema50_min756_max1095","name":"exp_ema50_min756_max1095 (100.0%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_ema50_min756_nostop","name":"exp_ema50_min756_nostop (100.0%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_ema50_strict2","name":"exp_ema50_strict2 (0.0%)","rsi_entry":40,"rp_entry":20,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_ema50_ema20","name":"exp_ema50_ema20 (100.0%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"require_ema20":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_ema50_exit60","name":"exp_ema50_exit60 (66.7%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":60,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_ema50_entry_sma200","name":"exp_ema50_entry_sma200 (100.0%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"entry_above_sma200":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_ema20_filter","name":"exp_ema20_filter (100.0%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"require_ema20":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_exit70","name":"exp_exit70 (100.0%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":70,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_bad_mom","name":"exp_bad_mom (100.0%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":True,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_bad_mom_strict","name":"exp_bad_mom_strict (75.0%)","rsi_entry":40,"rp_entry":20,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":True,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_trend_rev","name":"exp_trend_rev (57.1%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":True,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exp_trend_rev_strict","name":"exp_trend_rev_strict (40.0%)","rsi_entry":40,"rp_entry":20,"mom10_entry":0,"require_ema50":False,"trend_exit":True,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"ema50","name":"EMA50 entry filter (100.0%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"strict","name":"Strict entry RSI<40/range<20 (75.0%)","rsi_entry":40,"rp_entry":20,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"mombad20","name":"Bad-momentum early exit (100.0%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":True,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"exit60","name":"Exit RSI>60 (83.3%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":60,"sell_rp":55,"sell_mom5":0},
+    {"key":"ema50_sma200entry","name":"EMA50 + entry above SMA200 (100.0%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":True,"entry_above_sma200":True,"trend_exit":False,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
+    {"key":"trendrev","name":"Trend-reversal early exit (57.1%)","rsi_entry":45,"rp_entry":30,"mom10_entry":0,"require_ema50":False,"trend_exit":True,"bad_mom_exit":False,"sell_rsi":50,"sell_rp":55,"sell_mom5":0},
 ]
+
+def clean_name(name):
+    return re.sub(r"\s*\([\d.]+%\)", "", name).strip()
+
+def pit_win_stats(key):
+    """Win rate from the point-in-time trade file only. Hide small samples."""
+    path = OUTPUT_DIR / "strategy-trades" / f"{key}_trades.json"
+    if not path.exists():
+        return None, 0
+    trades = json.loads(path.read_text()).get("trades", [])
+    closed = [t for t in trades if t.get("exit_date")]
+    n = len(closed)
+    if n == 0:
+        return None, 0
+    wins = sum(1 for t in closed if float(t.get("return_pct") or 0) > 0)
+    rate = round(wins / n * 100, 1)
+    return (rate if n >= MIN_TRADES_FOR_WIN_RATE else None), n
 
 def compute_rsi(close, period=14):
     delta = close.diff(); gain = delta.clip(lower=0); loss = (-delta).clip(lower=0)
@@ -171,7 +189,10 @@ def gen_signals(conn, v, as_of_date=None, pit_symbols=None, year=None):
         signals.append({"symbol":sym,"signal":signal,"price":round(cur_price,2),"rsi":round(cur_rsi,1),"range_pos":round(cur_rp,1),"mom5":round(cur_mom5,1),"mom10":round(cur_mom10,1),"roe":round(info["roe"],1),"eps_growth":round(info["eps_growth"],1),"revenue_growth":round(info["revenue_growth"],1),"above_sma200":bool(cur_sma200 and cur_price>cur_sma200),"above_ema50":bool(cur_price>cur_ema50),"logic":logic})
     order={"BUY":0,"HOLD":1,"SELL":2}
     signals.sort(key=lambda x:(order.get(x["signal"],3),x["symbol"]))
-    output={"as_of":latest_date,"generated_at":pd.Timestamp.now().isoformat(),"strategy":v["name"],"win_rate":v.get("win"),"description":describe(v),"signals":signals,"summary":{"buy":sum(1 for s in signals if s["signal"]=="BUY"),"hold":sum(1 for s in signals if s["signal"]=="HOLD"),"sell":sum(1 for s in signals if s["signal"]=="SELL"),"total":len(signals)}}
+    # Year files are slices of the full history, so a full-period trade-file
+    # win rate does not apply to them. Keep it hidden.
+    win_rate, trade_count = (None, 0) if year else pit_win_stats(v["key"])
+    output={"as_of":latest_date,"generated_at":pd.Timestamp.now().isoformat(),"strategy":clean_name(v["name"]),"win_rate":win_rate,"trade_count":trade_count,"description":describe(v),"signals":signals,"summary":{"buy":sum(1 for s in signals if s["signal"]=="BUY"),"hold":sum(1 for s in signals if s["signal"]=="HOLD"),"sell":sum(1 for s in signals if s["signal"]=="SELL"),"total":len(signals)}}
     suffix = f"-{year}" if year else ""
     if year:
         out = OUTPUT_DIR / f"momentum-signals-{v['key']}{suffix}.json"
@@ -208,10 +229,13 @@ def main():
         if year:
             return f"momentum-signals-{key}{suffix}.json"
         return "momentum-signals.json" if key=="original" else f"momentum-signals-{key}.json"
-    index = [{"key":v["key"],"name":v["name"],"win":v.get("win"),"description":describe(v),"file": fpath(v["key"])} for v in VARIANTS]
+    index = []
+    for v in VARIANTS:
+        win, trade_count = (None, 0) if year else pit_win_stats(v["key"])
+        index.append({"key":v["key"],"name":clean_name(v["name"]),"win":win,"trades":trade_count,"description":describe(v),"file": fpath(v["key"])})
     if not year:
-        index.insert(0,{"key":"original","name":"Original (published)","win":65.8,"description":"BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: until exit signal.","file":"momentum-signals.json"})
-    index.sort(key=lambda x: x["win"], reverse=True)
+        index.insert(0,{"key":"original","name":"Original (published)","win":None,"trades":0,"description":"BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: until exit signal.","file":"momentum-signals.json"})
+    index.sort(key=lambda x: (x["win"] is None, -(x["win"] or 0), -(x.get("trades") or 0), x["name"]))
     with open(OUTPUT_DIR/idx_name,"w") as f:
         json.dump({"variants":index}, f, indent=2)
     print("wrote", idx_name)

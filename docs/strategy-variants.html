@@ -63,9 +63,12 @@ function render(){
   $('#foot').textContent=`Showing ${Math.min(rows.length,1000)} of ${rows.length.toLocaleString()} trades${rows.length>1000?' (first 1000)':''}.`;
 }
 function showSummary(s){
+  const enough = s.trades >= 20;
+  const winText = enough ? `${s.win_rate}%` : 'Hidden';
+  const winNote = enough ? '' : `Win rate hidden: fewer than 20 point-in-time trades.`;
   $('#cards').innerHTML=`
     <div class="card"><div class="label">Trades</div><div class="value">${s.trades.toLocaleString()}</div></div>
-    <div class="card"><div class="label">Win Rate</div><div class="value">${s.win_rate}%</div></div>
+    <div class="card"><div class="label">Win Rate</div><div class="value">${winText}</div><div class="label">${winNote}</div></div>
     <div class="card"><div class="label">Avg Return</div><div class="value">${s.avg_return}%</div></div>
     <div class="card"><div class="label">Median Return</div><div class="value">${s.median_return}%</div></div>
     <div class="card"><div class="label">Avg Hold</div><div class="value">${s.avg_hold_days}d</div></div>

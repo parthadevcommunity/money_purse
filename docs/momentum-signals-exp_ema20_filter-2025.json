@@ -1,8 +1,8 @@
 {
   "as_of": "2025-12-31",
   "generated_at": "2026-12-13T09:24:52.362681",
-  "strategy": "exp_ema20_filter (69.6%)",
-  "win_rate": 69.6,
+  "strategy": "exp_ema20_filter",
+  "win_rate": null,
   "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0 AND EMA20>EMA50. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
   "signals": [
     {
@@ -86,5 +86,6 @@
     "hold": 2,
     "sell": 3,
     "total": 5
-  }
+  },
+  "trade_count": 0
 }

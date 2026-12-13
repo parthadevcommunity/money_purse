@@ -2,7 +2,7 @@
   "as_of": "2026-12-11",
   "generated_at": "2026-12-13T09:24:21.786641",
   "strategy": "Base (20-day stop)",
-  "win_rate": 67.2,
+  "win_rate": null,
   "description": "BUY: RSI<45 AND range_pos<30 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0. HOLD: Hold min 0d, max 20d; exit on overbought signal or time stop.",
   "signals": [
     {
@@ -191,5 +191,6 @@
     "hold": 6,
     "sell": 6,
     "total": 12
-  }
+  },
+  "trade_count": 0
 }

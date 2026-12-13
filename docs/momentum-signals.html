@@ -86,7 +86,8 @@
   <div class="sub" style="margin-top:24px;font-size:12px">
     Strategy: Dynamic growth screen (multi-source: Yahoo TTM + DB + financials, market cap≥5000 Cr, ROE≥15, EPS growth≥10, Rev growth≥15) +
     reverse-engineered entry (RSI&lt;45, range_pos&lt;30, mom10&lt;0) / exit (RSI&gt;50, range_pos&gt;55, mom5&gt;0).<br>
-    Backtest: 15853 trades (10yr data), 65.8% win rate, +1.17% avg, +3.04% median, 12.8 avg hold days.
+    Backtest: 15853 trades (10yr data), +1.17% avg, +3.04% median, 12.8 avg hold days.
+    The win rate is hidden because this backtest is not point-in-time.
   </div>
 </main>
 
@@ -103,7 +104,12 @@ async function loadVariants() {
   const res = await fetch(await indexFile(), {cache:'no-store'});
   variantsIndex = await res.json();
   const sel = document.getElementById('variant');
-  sel.innerHTML = variantsIndex.variants.map(v => `<option value="${v.key}">${v.name.replace(/\s*\([\d.]+%\)/,'')} — ${v.win}% win</option>`).join('');
+  sel.innerHTML = variantsIndex.variants.map(v => {
+    const stat = (v.win === null || v.win === undefined)
+      ? (v.trades ? `win rate hidden (${v.trades} trades)` : 'win rate hidden')
+      : `${v.win}% win (${v.trades} trades)`;
+    return `<option value="${v.key}">${v.name} — ${stat}</option>`;
+  }).join('');
 }
 
 async function load() {

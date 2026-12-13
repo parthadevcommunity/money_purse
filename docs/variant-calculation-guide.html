@@ -35,12 +35,12 @@ ul{margin:6px 0 6px 20px}
 <p><b>Entry:</b> RSI is below the entry limit, range position is below the entry limit, and 10-day momentum is below the entry limit. Extra filters can require price above EMA50, EMA20 above EMA50, or price above SMA200.</p>
 <p><b>Exit:</b> RSI is above the exit limit, range position is above 55, and 5-day momentum is above the exit limit. Some variants add an early exit for trend reversal or bad momentum.</p>
 <p><b>Hold:</b> a minimum hold period and a maximum hold period. The trade also exits on the overbought signal or the time stop.</p>
-<p><b>Win rate:</b> winning trades / taken trades * 100. A trade is a win when its return is above zero.</p>
+<p><b>Win rate:</b> winning trades / taken trades * 100. A trade is a win when its return is above zero. The win rate uses point-in-time trades only. It is shown only when there are at least 20 trades.</p>
 </section>
 
 <section class="variant-section" id="sec-holdyr" style="display:none">
 <h2>Hold min year</h2>
-<div class="label">Key: holdyr | Published win rate: 100.0%</div>
+<div class="label">Key: holdyr | Win rate: hidden (7 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -62,16 +62,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Without a time stop, a loser can be held too long.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No time stop can lead to deep losses.</li><li>No early exit means losses can grow until the time stop.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 100.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 7 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 7 | Computed win rate: 100.0% (7/7) | Summary win rate: 100.0% | Avg return: 20.56% | Median return: 5.16% | Avg hold: 150.0 days | Best: 77.87% | Worst: 2.89% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 7 | Computed win rate: hidden (7 trades) | Summary win rate: hidden (7 trades) | Avg return: 20.56% | Median return: 5.16% | Avg hold: 150.0 days | Best: 77.87% | Worst: 2.89% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2026-01-19</td><td>6392.79</td><td>4.81%</td><td>signal</td><td>253</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2025-06-04</td><td>1510.3</td><td>2026-06-12</td><td>1567.48</td><td>3.79%</td><td>signal</td><td>252</td><td>WIN</td></tr><tr><td>PERSISTENT</td><td>2026-01-29</td><td>6048.99</td><td>2026-12-11</td><td>6361.0</td><td>5.16%</td><td>end_of_data</td><td>213</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-03-23</td><td>2308.74</td><td>2026-12-11</td><td>4106.5</td><td>77.87%</td><td>end_of_data</td><td>177</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-07-08</td><td>748.45</td><td>2026-12-11</td><td>1022.0</td><td>36.55%</td><td>end_of_data</td><td>107</td><td>WIN</td></tr><tr><td>ZYDUSLIFE</td><td>2026-10-08</td><td>1112.0</td><td>2026-12-11</td><td>1254.9</td><td>12.85%</td><td>end_of_data</td><td>43</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2026-12-04</td><td>1732.7</td><td>2026-12-11</td><td>1782.7</td><td>2.89%</td><td>end_of_data</td><td>5</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-dynnoearly" style="display:none">
 <h2>Dynamic (1y min / 3y max / NO early exit)</h2>
-<div class="label">Key: dynnoearly | Published win rate: 100.0%</div>
+<div class="label">Key: dynnoearly | Win rate: hidden (7 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Dynamic universe: a stock trades only after 252 trading days of price history.</td></tr>
@@ -93,16 +93,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>May miss younger companies with little history.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No early exit means losses can grow until the time stop.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 100.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 7 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 7 | Computed win rate: 100.0% (7/7) | Summary win rate: 100.0% | Avg return: 20.56% | Median return: 5.16% | Avg hold: 150.0 days | Best: 77.87% | Worst: 2.89% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 7 | Computed win rate: hidden (7 trades) | Summary win rate: hidden (7 trades) | Avg return: 20.56% | Median return: 5.16% | Avg hold: 150.0 days | Best: 77.87% | Worst: 2.89% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2026-01-19</td><td>6392.79</td><td>4.81%</td><td>signal</td><td>253</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2025-06-04</td><td>1510.3</td><td>2026-06-12</td><td>1567.48</td><td>3.79%</td><td>signal</td><td>252</td><td>WIN</td></tr><tr><td>PERSISTENT</td><td>2026-01-29</td><td>6048.99</td><td>2026-12-11</td><td>6361.0</td><td>5.16%</td><td>time_stop</td><td>213</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-03-23</td><td>2308.74</td><td>2026-12-11</td><td>4106.5</td><td>77.87%</td><td>time_stop</td><td>177</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-07-08</td><td>748.45</td><td>2026-12-11</td><td>1022.0</td><td>36.55%</td><td>time_stop</td><td>107</td><td>WIN</td></tr><tr><td>ZYDUSLIFE</td><td>2026-10-08</td><td>1112.0</td><td>2026-12-11</td><td>1254.9</td><td>12.85%</td><td>time_stop</td><td>43</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2026-12-04</td><td>1732.7</td><td>2026-12-11</td><td>1782.7</td><td>2.89%</td><td>time_stop</td><td>5</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_min252_nostop" style="display:none">
-<h2>exp_min252_nostop (100.0%)</h2>
-<div class="label">Key: exp_min252_nostop | Published win rate: 100.0%</div>
+<h2>exp_min252_nostop</h2>
+<div class="label">Key: exp_min252_nostop | Win rate: hidden (7 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -124,16 +124,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Without a time stop, a loser can be held too long.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No time stop can lead to deep losses.</li><li>No early exit means losses can grow until the time stop.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 100.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 7 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 7 | Computed win rate: 100.0% (7/7) | Summary win rate: 100.0% | Avg return: 20.56% | Median return: 5.16% | Avg hold: 150.0 days | Best: 77.87% | Worst: 2.89% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 7 | Computed win rate: hidden (7 trades) | Summary win rate: hidden (7 trades) | Avg return: 20.56% | Median return: 5.16% | Avg hold: 150.0 days | Best: 77.87% | Worst: 2.89% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2026-01-19</td><td>6392.79</td><td>4.81%</td><td>signal</td><td>253</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2025-06-04</td><td>1510.3</td><td>2026-06-12</td><td>1567.48</td><td>3.79%</td><td>signal</td><td>252</td><td>WIN</td></tr><tr><td>PERSISTENT</td><td>2026-01-29</td><td>6048.99</td><td>2026-12-11</td><td>6361.0</td><td>5.16%</td><td>end_of_data</td><td>213</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-03-23</td><td>2308.74</td><td>2026-12-11</td><td>4106.5</td><td>77.87%</td><td>end_of_data</td><td>177</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-07-08</td><td>748.45</td><td>2026-12-11</td><td>1022.0</td><td>36.55%</td><td>end_of_data</td><td>107</td><td>WIN</td></tr><tr><td>ZYDUSLIFE</td><td>2026-10-08</td><td>1112.0</td><td>2026-12-11</td><td>1254.9</td><td>12.85%</td><td>end_of_data</td><td>43</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2026-12-04</td><td>1732.7</td><td>2026-12-11</td><td>1782.7</td><td>2.89%</td><td>end_of_data</td><td>5</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_require_ema50" style="display:none">
-<h2>exp_require_ema50 (100.0%)</h2>
-<div class="label">Key: exp_require_ema50 | Published win rate: 100.0%</div>
+<h2>exp_require_ema50</h2>
+<div class="label">Key: exp_require_ema50 | Win rate: hidden (3 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -155,16 +155,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>May miss early recoveries that start below EMA50.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No early exit means losses can grow until the time stop.</li><li>Late entry can reduce upside.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 100.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 3 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 3 | Computed win rate: 100.0% (3/3) | Summary win rate: 100.0% | Avg return: 20.01% | Median return: 15.89% | Avg hold: 146.7 days | Best: 39.33% | Worst: 4.81% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 3 | Computed win rate: hidden (3 trades) | Summary win rate: hidden (3 trades) | Avg return: 20.01% | Median return: 15.89% | Avg hold: 146.7 days | Best: 39.33% | Worst: 4.81% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2026-01-19</td><td>6392.79</td><td>4.81%</td><td>signal</td><td>253</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-05-29</td><td>2947.28</td><td>2026-12-11</td><td>4106.5</td><td>39.33%</td><td>time_stop</td><td>134</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-09-23</td><td>881.9</td><td>2026-12-11</td><td>1022.0</td><td>15.89%</td><td>time_stop</td><td>53</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_mombad20" style="display:none">
-<h2>exp_mombad20 (100.0%)</h2>
-<div class="label">Key: exp_mombad20 | Published win rate: 100.0%</div>
+<h2>exp_mombad20</h2>
+<div class="label">Key: exp_mombad20 | Win rate: hidden (7 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -186,16 +186,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>May exit on a short-term dip.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 100.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 7 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 7 | Computed win rate: 100.0% (7/7) | Summary win rate: 100.0% | Avg return: 20.56% | Median return: 5.16% | Avg hold: 150.0 days | Best: 77.87% | Worst: 2.89% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 7 | Computed win rate: hidden (7 trades) | Summary win rate: hidden (7 trades) | Avg return: 20.56% | Median return: 5.16% | Avg hold: 150.0 days | Best: 77.87% | Worst: 2.89% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2026-01-19</td><td>6392.79</td><td>4.81%</td><td>signal</td><td>253</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2025-06-04</td><td>1510.3</td><td>2026-06-12</td><td>1567.48</td><td>3.79%</td><td>signal</td><td>252</td><td>WIN</td></tr><tr><td>PERSISTENT</td><td>2026-01-29</td><td>6048.99</td><td>2026-12-11</td><td>6361.0</td><td>5.16%</td><td>time_stop</td><td>213</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-03-23</td><td>2308.74</td><td>2026-12-11</td><td>4106.5</td><td>77.87%</td><td>time_stop</td><td>177</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-07-08</td><td>748.45</td><td>2026-12-11</td><td>1022.0</td><td>36.55%</td><td>time_stop</td><td>107</td><td>WIN</td></tr><tr><td>ZYDUSLIFE</td><td>2026-10-08</td><td>1112.0</td><td>2026-12-11</td><td>1254.9</td><td>12.85%</td><td>time_stop</td><td>43</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2026-12-04</td><td>1732.7</td><td>2026-12-11</td><td>1782.7</td><td>2.89%</td><td>time_stop</td><td>5</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_ema50_min504" style="display:none">
-<h2>exp_ema50_min504 (100.0%)</h2>
-<div class="label">Key: exp_ema50_min504 | Published win rate: 100.0%</div>
+<h2>exp_ema50_min504</h2>
+<div class="label">Key: exp_ema50_min504 | Win rate: hidden (3 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -217,16 +217,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>Some capital stays locked for months.</li><li>Without a time stop, a loser can be held too long.</li><li>May miss early recoveries that start below EMA50.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No time stop can lead to deep losses.</li><li>No early exit means losses can grow until the time stop.</li><li>Late entry can reduce upside.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 100.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 3 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 3 | Computed win rate: 100.0% (3/3) | Summary win rate: 100.0% | Avg return: 19.84% | Median return: 15.89% | Avg hold: 220.0 days | Best: 39.33% | Worst: 4.29% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 3 | Computed win rate: hidden (3 trades) | Summary win rate: hidden (3 trades) | Avg return: 19.84% | Median return: 15.89% | Avg hold: 220.0 days | Best: 39.33% | Worst: 4.29% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2026-12-11</td><td>6361.0</td><td>4.29%</td><td>end_of_data</td><td>473</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-05-29</td><td>2947.28</td><td>2026-12-11</td><td>4106.5</td><td>39.33%</td><td>end_of_data</td><td>134</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-09-23</td><td>881.9</td><td>2026-12-11</td><td>1022.0</td><td>15.89%</td><td>end_of_data</td><td>53</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_ema50_min504_max1095" style="display:none">
-<h2>exp_ema50_min504_max1095 (100.0%)</h2>
-<div class="label">Key: exp_ema50_min504_max1095 | Published win rate: 100.0%</div>
+<h2>exp_ema50_min504_max1095</h2>
+<div class="label">Key: exp_ema50_min504_max1095 | Win rate: hidden (3 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -248,16 +248,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>Some capital stays locked for months.</li><li>Maximum hold of 1095 days may exit a stock that is still rising.</li><li>May miss early recoveries that start below EMA50.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No early exit means losses can grow until the time stop.</li><li>Late entry can reduce upside.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 100.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 3 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 3 | Computed win rate: 100.0% (3/3) | Summary win rate: 100.0% | Avg return: 19.84% | Median return: 15.89% | Avg hold: 220.0 days | Best: 39.33% | Worst: 4.29% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 3 | Computed win rate: hidden (3 trades) | Summary win rate: hidden (3 trades) | Avg return: 19.84% | Median return: 15.89% | Avg hold: 220.0 days | Best: 39.33% | Worst: 4.29% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2026-12-11</td><td>6361.0</td><td>4.29%</td><td>time_stop</td><td>473</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-05-29</td><td>2947.28</td><td>2026-12-11</td><td>4106.5</td><td>39.33%</td><td>time_stop</td><td>134</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-09-23</td><td>881.9</td><td>2026-12-11</td><td>1022.0</td><td>15.89%</td><td>time_stop</td><td>53</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_ema50_min630_max1095" style="display:none">
-<h2>exp_ema50_min630_max1095 (100.0%)</h2>
-<div class="label">Key: exp_ema50_min630_max1095 | Published win rate: 100.0%</div>
+<h2>exp_ema50_min630_max1095</h2>
+<div class="label">Key: exp_ema50_min630_max1095 | Win rate: hidden (3 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -279,16 +279,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>Some capital stays locked for months.</li><li>Maximum hold of 1095 days may exit a stock that is still rising.</li><li>May miss early recoveries that start below EMA50.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No early exit means losses can grow until the time stop.</li><li>Late entry can reduce upside.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 100.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 3 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 3 | Computed win rate: 100.0% (3/3) | Summary win rate: 100.0% | Avg return: 19.84% | Median return: 15.89% | Avg hold: 220.0 days | Best: 39.33% | Worst: 4.29% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 3 | Computed win rate: hidden (3 trades) | Summary win rate: hidden (3 trades) | Avg return: 19.84% | Median return: 15.89% | Avg hold: 220.0 days | Best: 39.33% | Worst: 4.29% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2026-12-11</td><td>6361.0</td><td>4.29%</td><td>time_stop</td><td>473</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-05-29</td><td>2947.28</td><td>2026-12-11</td><td>4106.5</td><td>39.33%</td><td>time_stop</td><td>134</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-09-23</td><td>881.9</td><td>2026-12-11</td><td>1022.0</td><td>15.89%</td><td>time_stop</td><td>53</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_ema50_min756_max1095" style="display:none">
-<h2>exp_ema50_min756_max1095 (100.0%)</h2>
-<div class="label">Key: exp_ema50_min756_max1095 | Published win rate: 100.0%</div>
+<h2>exp_ema50_min756_max1095</h2>
+<div class="label">Key: exp_ema50_min756_max1095 | Win rate: hidden (3 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -310,16 +310,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>Capital can stay locked for a long time.</li><li>Maximum hold of 1095 days may exit a stock that is still rising.</li><li>May miss early recoveries that start below EMA50.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>Long holds can see large drawdowns before any exit.</li><li>No early exit means losses can grow until the time stop.</li><li>Late entry can reduce upside.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 100.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 3 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 3 | Computed win rate: 100.0% (3/3) | Summary win rate: 100.0% | Avg return: 19.84% | Median return: 15.89% | Avg hold: 220.0 days | Best: 39.33% | Worst: 4.29% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 3 | Computed win rate: hidden (3 trades) | Summary win rate: hidden (3 trades) | Avg return: 19.84% | Median return: 15.89% | Avg hold: 220.0 days | Best: 39.33% | Worst: 4.29% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2026-12-11</td><td>6361.0</td><td>4.29%</td><td>time_stop</td><td>473</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-05-29</td><td>2947.28</td><td>2026-12-11</td><td>4106.5</td><td>39.33%</td><td>time_stop</td><td>134</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-09-23</td><td>881.9</td><td>2026-12-11</td><td>1022.0</td><td>15.89%</td><td>time_stop</td><td>53</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_ema50_min756_nostop" style="display:none">
-<h2>exp_ema50_min756_nostop (100.0%)</h2>
-<div class="label">Key: exp_ema50_min756_nostop | Published win rate: 100.0%</div>
+<h2>exp_ema50_min756_nostop</h2>
+<div class="label">Key: exp_ema50_min756_nostop | Win rate: hidden (3 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -341,16 +341,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>Capital can stay locked for a long time.</li><li>Without a time stop, a loser can be held too long.</li><li>May miss early recoveries that start below EMA50.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>Long holds can see large drawdowns before any exit.</li><li>No time stop can lead to deep losses.</li><li>No early exit means losses can grow until the time stop.</li><li>Late entry can reduce upside.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 100.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 3 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 3 | Computed win rate: 100.0% (3/3) | Summary win rate: 100.0% | Avg return: 19.84% | Median return: 15.89% | Avg hold: 220.0 days | Best: 39.33% | Worst: 4.29% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 3 | Computed win rate: hidden (3 trades) | Summary win rate: hidden (3 trades) | Avg return: 19.84% | Median return: 15.89% | Avg hold: 220.0 days | Best: 39.33% | Worst: 4.29% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2026-12-11</td><td>6361.0</td><td>4.29%</td><td>end_of_data</td><td>473</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-05-29</td><td>2947.28</td><td>2026-12-11</td><td>4106.5</td><td>39.33%</td><td>end_of_data</td><td>134</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-09-23</td><td>881.9</td><td>2026-12-11</td><td>1022.0</td><td>15.89%</td><td>end_of_data</td><td>53</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_ema50_ema20" style="display:none">
-<h2>exp_ema50_ema20 (100.0%)</h2>
-<div class="label">Key: exp_ema50_ema20 | Published win rate: 100.0%</div>
+<h2>exp_ema50_ema20</h2>
+<div class="label">Key: exp_ema50_ema20 | Win rate: hidden (3 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -372,16 +372,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>May miss early recoveries that start below EMA50.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No early exit means losses can grow until the time stop.</li><li>Late entry can reduce upside.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 100.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 3 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 3 | Computed win rate: 100.0% (3/3) | Summary win rate: 100.0% | Avg return: 20.01% | Median return: 15.89% | Avg hold: 146.7 days | Best: 39.33% | Worst: 4.81% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 3 | Computed win rate: hidden (3 trades) | Summary win rate: hidden (3 trades) | Avg return: 20.01% | Median return: 15.89% | Avg hold: 146.7 days | Best: 39.33% | Worst: 4.81% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2026-01-19</td><td>6392.79</td><td>4.81%</td><td>signal</td><td>253</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-05-29</td><td>2947.28</td><td>2026-12-11</td><td>4106.5</td><td>39.33%</td><td>time_stop</td><td>134</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-09-23</td><td>881.9</td><td>2026-12-11</td><td>1022.0</td><td>15.89%</td><td>time_stop</td><td>53</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_ema50_entry_sma200" style="display:none">
-<h2>exp_ema50_entry_sma200 (100.0%)</h2>
-<div class="label">Key: exp_ema50_entry_sma200 | Published win rate: 100.0%</div>
+<h2>exp_ema50_entry_sma200</h2>
+<div class="label">Key: exp_ema50_entry_sma200 | Win rate: hidden (3 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -403,16 +403,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>May miss early recoveries that start below EMA50.</li><li>May miss early turnarounds below SMA200.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No early exit means losses can grow until the time stop.</li><li>Late entry can reduce upside.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 100.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 3 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 3 | Computed win rate: 100.0% (3/3) | Summary win rate: 100.0% | Avg return: 20.01% | Median return: 15.89% | Avg hold: 146.7 days | Best: 39.33% | Worst: 4.81% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 3 | Computed win rate: hidden (3 trades) | Summary win rate: hidden (3 trades) | Avg return: 20.01% | Median return: 15.89% | Avg hold: 146.7 days | Best: 39.33% | Worst: 4.81% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2026-01-19</td><td>6392.79</td><td>4.81%</td><td>signal</td><td>253</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-05-29</td><td>2947.28</td><td>2026-12-11</td><td>4106.5</td><td>39.33%</td><td>time_stop</td><td>134</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-09-23</td><td>881.9</td><td>2026-12-11</td><td>1022.0</td><td>15.89%</td><td>time_stop</td><td>53</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_ema20_filter" style="display:none">
-<h2>exp_ema20_filter (100.0%)</h2>
-<div class="label">Key: exp_ema20_filter | Published win rate: 100.0%</div>
+<h2>exp_ema20_filter</h2>
+<div class="label">Key: exp_ema20_filter | Win rate: hidden (7 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -434,16 +434,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No early exit means losses can grow until the time stop.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 100.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 7 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 7 | Computed win rate: 100.0% (7/7) | Summary win rate: 100.0% | Avg return: 20.56% | Median return: 5.16% | Avg hold: 150.0 days | Best: 77.87% | Worst: 2.89% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 7 | Computed win rate: hidden (7 trades) | Summary win rate: hidden (7 trades) | Avg return: 20.56% | Median return: 5.16% | Avg hold: 150.0 days | Best: 77.87% | Worst: 2.89% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2026-01-19</td><td>6392.79</td><td>4.81%</td><td>signal</td><td>253</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2025-06-04</td><td>1510.3</td><td>2026-06-12</td><td>1567.48</td><td>3.79%</td><td>signal</td><td>252</td><td>WIN</td></tr><tr><td>PERSISTENT</td><td>2026-01-29</td><td>6048.99</td><td>2026-12-11</td><td>6361.0</td><td>5.16%</td><td>time_stop</td><td>213</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-03-23</td><td>2308.74</td><td>2026-12-11</td><td>4106.5</td><td>77.87%</td><td>time_stop</td><td>177</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-07-08</td><td>748.45</td><td>2026-12-11</td><td>1022.0</td><td>36.55%</td><td>time_stop</td><td>107</td><td>WIN</td></tr><tr><td>ZYDUSLIFE</td><td>2026-10-08</td><td>1112.0</td><td>2026-12-11</td><td>1254.9</td><td>12.85%</td><td>time_stop</td><td>43</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2026-12-04</td><td>1732.7</td><td>2026-12-11</td><td>1782.7</td><td>2.89%</td><td>time_stop</td><td>5</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_exit70" style="display:none">
-<h2>exp_exit70 (100.0%)</h2>
-<div class="label">Key: exp_exit70 | Published win rate: 100.0%</div>
+<h2>exp_exit70</h2>
+<div class="label">Key: exp_exit70 | Win rate: hidden (6 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -465,16 +465,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>May give back gains before exit.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No early exit means losses can grow until the time stop.</li><li>Late exit can reduce profit.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 100.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 6 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 6 | Computed win rate: 100.0% (6/6) | Summary win rate: 100.0% | Avg return: 25.52% | Median return: 18.67% | Avg hold: 177.5 days | Best: 77.87% | Worst: 2.89% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 6 | Computed win rate: hidden (6 trades) | Summary win rate: hidden (6 trades) | Avg return: 25.52% | Median return: 18.67% | Avg hold: 177.5 days | Best: 77.87% | Worst: 2.89% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2026-12-11</td><td>6361.0</td><td>4.29%</td><td>time_stop</td><td>473</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2025-06-04</td><td>1510.3</td><td>2026-06-24</td><td>1792.2</td><td>18.67%</td><td>signal</td><td>260</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-03-23</td><td>2308.74</td><td>2026-12-11</td><td>4106.5</td><td>77.87%</td><td>time_stop</td><td>177</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-07-08</td><td>748.45</td><td>2026-12-11</td><td>1022.0</td><td>36.55%</td><td>time_stop</td><td>107</td><td>WIN</td></tr><tr><td>ZYDUSLIFE</td><td>2026-10-08</td><td>1112.0</td><td>2026-12-11</td><td>1254.9</td><td>12.85%</td><td>time_stop</td><td>43</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2026-12-04</td><td>1732.7</td><td>2026-12-11</td><td>1782.7</td><td>2.89%</td><td>time_stop</td><td>5</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_bad_mom" style="display:none">
-<h2>exp_bad_mom (100.0%)</h2>
-<div class="label">Key: exp_bad_mom | Published win rate: 100.0%</div>
+<h2>exp_bad_mom</h2>
+<div class="label">Key: exp_bad_mom | Win rate: hidden (7 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -496,16 +496,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>May exit on a short-term dip.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 100.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 7 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 7 | Computed win rate: 100.0% (7/7) | Summary win rate: 100.0% | Avg return: 20.56% | Median return: 5.16% | Avg hold: 150.0 days | Best: 77.87% | Worst: 2.89% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 7 | Computed win rate: hidden (7 trades) | Summary win rate: hidden (7 trades) | Avg return: 20.56% | Median return: 5.16% | Avg hold: 150.0 days | Best: 77.87% | Worst: 2.89% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2026-01-19</td><td>6392.79</td><td>4.81%</td><td>signal</td><td>253</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2025-06-04</td><td>1510.3</td><td>2026-06-12</td><td>1567.48</td><td>3.79%</td><td>signal</td><td>252</td><td>WIN</td></tr><tr><td>PERSISTENT</td><td>2026-01-29</td><td>6048.99</td><td>2026-12-11</td><td>6361.0</td><td>5.16%</td><td>time_stop</td><td>213</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-03-23</td><td>2308.74</td><td>2026-12-11</td><td>4106.5</td><td>77.87%</td><td>time_stop</td><td>177</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-07-08</td><td>748.45</td><td>2026-12-11</td><td>1022.0</td><td>36.55%</td><td>time_stop</td><td>107</td><td>WIN</td></tr><tr><td>ZYDUSLIFE</td><td>2026-10-08</td><td>1112.0</td><td>2026-12-11</td><td>1254.9</td><td>12.85%</td><td>time_stop</td><td>43</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2026-12-04</td><td>1732.7</td><td>2026-12-11</td><td>1782.7</td><td>2.89%</td><td>time_stop</td><td>5</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-ema50" style="display:none">
-<h2>EMA50 entry filter (100.0%)</h2>
-<div class="label">Key: ema50 | Published win rate: 100.0%</div>
+<h2>EMA50 entry filter</h2>
+<div class="label">Key: ema50 | Win rate: hidden (3 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -527,16 +527,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>May miss early recoveries that start below EMA50.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No early exit means losses can grow until the time stop.</li><li>Late entry can reduce upside.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 100.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 3 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 3 | Computed win rate: 100.0% (3/3) | Summary win rate: 100.0% | Avg return: 20.01% | Median return: 15.89% | Avg hold: 146.7 days | Best: 39.33% | Worst: 4.81% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 3 | Computed win rate: hidden (3 trades) | Summary win rate: hidden (3 trades) | Avg return: 20.01% | Median return: 15.89% | Avg hold: 146.7 days | Best: 39.33% | Worst: 4.81% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2026-01-19</td><td>6392.79</td><td>4.81%</td><td>signal</td><td>253</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-05-29</td><td>2947.28</td><td>2026-12-11</td><td>4106.5</td><td>39.33%</td><td>time_stop</td><td>134</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-09-23</td><td>881.9</td><td>2026-12-11</td><td>1022.0</td><td>15.89%</td><td>time_stop</td><td>53</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-mombad20" style="display:none">
-<h2>Bad-momentum early exit (100.0%)</h2>
-<div class="label">Key: mombad20 | Published win rate: 100.0%</div>
+<h2>Bad-momentum early exit</h2>
+<div class="label">Key: mombad20 | Win rate: hidden (7 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -558,16 +558,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>May exit on a short-term dip.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 100.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 7 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 7 | Computed win rate: 100.0% (7/7) | Summary win rate: 100.0% | Avg return: 20.56% | Median return: 5.16% | Avg hold: 150.0 days | Best: 77.87% | Worst: 2.89% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 7 | Computed win rate: hidden (7 trades) | Summary win rate: hidden (7 trades) | Avg return: 20.56% | Median return: 5.16% | Avg hold: 150.0 days | Best: 77.87% | Worst: 2.89% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2026-01-19</td><td>6392.79</td><td>4.81%</td><td>signal</td><td>253</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2025-06-04</td><td>1510.3</td><td>2026-06-12</td><td>1567.48</td><td>3.79%</td><td>signal</td><td>252</td><td>WIN</td></tr><tr><td>PERSISTENT</td><td>2026-01-29</td><td>6048.99</td><td>2026-12-11</td><td>6361.0</td><td>5.16%</td><td>time_stop</td><td>213</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-03-23</td><td>2308.74</td><td>2026-12-11</td><td>4106.5</td><td>77.87%</td><td>time_stop</td><td>177</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-07-08</td><td>748.45</td><td>2026-12-11</td><td>1022.0</td><td>36.55%</td><td>time_stop</td><td>107</td><td>WIN</td></tr><tr><td>ZYDUSLIFE</td><td>2026-10-08</td><td>1112.0</td><td>2026-12-11</td><td>1254.9</td><td>12.85%</td><td>time_stop</td><td>43</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2026-12-04</td><td>1732.7</td><td>2026-12-11</td><td>1782.7</td><td>2.89%</td><td>time_stop</td><td>5</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-ema50_sma200entry" style="display:none">
-<h2>EMA50 + entry above SMA200 (100.0%)</h2>
-<div class="label">Key: ema50_sma200entry | Published win rate: 100.0%</div>
+<h2>EMA50 + entry above SMA200</h2>
+<div class="label">Key: ema50_sma200entry | Win rate: hidden (3 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -589,16 +589,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>May miss early recoveries that start below EMA50.</li><li>May miss early turnarounds below SMA200.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No early exit means losses can grow until the time stop.</li><li>Late entry can reduce upside.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 100.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 3 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 3 | Computed win rate: 100.0% (3/3) | Summary win rate: 100.0% | Avg return: 20.01% | Median return: 15.89% | Avg hold: 146.7 days | Best: 39.33% | Worst: 4.81% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 3 | Computed win rate: hidden (3 trades) | Summary win rate: hidden (3 trades) | Avg return: 20.01% | Median return: 15.89% | Avg hold: 146.7 days | Best: 39.33% | Worst: 4.81% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2026-01-19</td><td>6392.79</td><td>4.81%</td><td>signal</td><td>253</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-05-29</td><td>2947.28</td><td>2026-12-11</td><td>4106.5</td><td>39.33%</td><td>time_stop</td><td>134</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-09-23</td><td>881.9</td><td>2026-12-11</td><td>1022.0</td><td>15.89%</td><td>time_stop</td><td>53</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exit60" style="display:none">
-<h2>Exit RSI>60 (83.3%)</h2>
-<div class="label">Key: exit60 | Published win rate: 83.3%</div>
+<h2>Exit RSI>60</h2>
+<div class="label">Key: exit60 | Win rate: hidden (6 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -620,16 +620,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No early exit means losses can grow until the time stop.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 83.3% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 6 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 6 | Computed win rate: 83.3% (5/6) | Summary win rate: 83.3% | Avg return: 20.84% | Median return: 12.85% | Avg hold: 147.8 days | Best: 77.87% | Worst: -14.59% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 6 | Computed win rate: hidden (6 trades) | Summary win rate: hidden (6 trades) | Avg return: 20.84% | Median return: 12.85% | Avg hold: 147.8 days | Best: 77.87% | Worst: -14.59% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2026-04-02</td><td>5209.61</td><td>-14.59%</td><td>signal</td><td>302</td><td>LOSS</td></tr><tr><td>CHOLAFIN</td><td>2025-06-04</td><td>1510.3</td><td>2026-06-15</td><td>1652.95</td><td>9.45%</td><td>signal</td><td>253</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-03-23</td><td>2308.74</td><td>2026-12-11</td><td>4106.5</td><td>77.87%</td><td>time_stop</td><td>177</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-07-08</td><td>748.45</td><td>2026-12-11</td><td>1022.0</td><td>36.55%</td><td>time_stop</td><td>107</td><td>WIN</td></tr><tr><td>ZYDUSLIFE</td><td>2026-10-08</td><td>1112.0</td><td>2026-12-11</td><td>1254.9</td><td>12.85%</td><td>time_stop</td><td>43</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2026-12-04</td><td>1732.7</td><td>2026-12-11</td><td>1782.7</td><td>2.89%</td><td>time_stop</td><td>5</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_min126_max378" style="display:none">
-<h2>exp_min126_max378 (75.0%)</h2>
-<div class="label">Key: exp_min126_max378 | Published win rate: 75.0%</div>
+<h2>exp_min126_max378</h2>
+<div class="label">Key: exp_min126_max378 | Win rate: hidden (8 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -651,16 +651,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 378 days may exit a stock that is still rising.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No early exit means losses can grow until the time stop.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 75.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 8 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 8 | Computed win rate: 75.0% (6/8) | Summary win rate: 75.0% | Avg return: 14.87% | Median return: 14.5% | Avg hold: 90.6 days | Best: 44.01% | Worst: -12.94% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 8 | Computed win rate: hidden (8 trades) | Summary win rate: hidden (8 trades) | Avg return: 14.87% | Median return: 14.5% | Avg hold: 90.6 days | Best: 44.01% | Worst: -12.94% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2025-08-21</td><td>5309.94</td><td>-12.94%</td><td>signal</td><td>152</td><td>LOSS</td></tr><tr><td>CHOLAFIN</td><td>2025-06-04</td><td>1510.3</td><td>2025-12-09</td><td>1729.23</td><td>14.5%</td><td>signal</td><td>129</td><td>WIN</td></tr><tr><td>PERSISTENT</td><td>2026-01-29</td><td>6048.99</td><td>2026-08-05</td><td>5520.0</td><td>-8.75%</td><td>signal</td><td>126</td><td>LOSS</td></tr><tr><td>MCX</td><td>2026-03-23</td><td>2308.74</td><td>2026-09-25</td><td>3324.9</td><td>44.01%</td><td>signal</td><td>126</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-07-08</td><td>748.45</td><td>2026-12-11</td><td>1022.0</td><td>36.55%</td><td>time_stop</td><td>107</td><td>WIN</td></tr><tr><td>ZYDUSLIFE</td><td>2026-10-08</td><td>1112.0</td><td>2026-12-11</td><td>1254.9</td><td>12.85%</td><td>time_stop</td><td>43</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-10-16</td><td>3162.0</td><td>2026-12-11</td><td>4106.5</td><td>29.87%</td><td>time_stop</td><td>37</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2026-12-04</td><td>1732.7</td><td>2026-12-11</td><td>1782.7</td><td>2.89%</td><td>time_stop</td><td>5</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_strict_entry" style="display:none">
-<h2>exp_strict_entry (75.0%)</h2>
-<div class="label">Key: exp_strict_entry | Published win rate: 75.0%</div>
+<h2>exp_strict_entry</h2>
+<div class="label">Key: exp_strict_entry | Win rate: hidden (4 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -682,16 +682,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Without a time stop, a loser can be held too long.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No time stop can lead to deep losses.</li><li>No early exit means losses can grow until the time stop.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 75.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 4 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 4 | Computed win rate: 75.0% (3/4) | Summary win rate: 75.0% | Avg return: 21.66% | Median return: 20.08% | Avg hold: 194.5 days | Best: 77.87% | Worst: -15.09% | Period: 2025-01-13 to 2026-12-11.</p>
+<p>Trades: 4 | Computed win rate: hidden (4 trades) | Summary win rate: hidden (4 trades) | Avg return: 21.66% | Median return: 20.08% | Avg hold: 194.5 days | Best: 77.87% | Worst: -15.09% | Period: 2025-01-13 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-13</td><td>5925.58</td><td>2026-04-01</td><td>5031.62</td><td>-15.09%</td><td>signal</td><td>299</td><td>LOSS</td></tr><tr><td>CHOLAFIN</td><td>2025-06-04</td><td>1510.3</td><td>2026-06-12</td><td>1567.48</td><td>3.79%</td><td>signal</td><td>252</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-03-23</td><td>2308.74</td><td>2026-12-11</td><td>4106.5</td><td>77.87%</td><td>end_of_data</td><td>177</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-09-28</td><td>851.1</td><td>2026-12-11</td><td>1022.0</td><td>20.08%</td><td>end_of_data</td><td>50</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_bad_mom_strict" style="display:none">
-<h2>exp_bad_mom_strict (75.0%)</h2>
-<div class="label">Key: exp_bad_mom_strict | Published win rate: 75.0%</div>
+<h2>exp_bad_mom_strict</h2>
+<div class="label">Key: exp_bad_mom_strict | Win rate: hidden (4 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -713,16 +713,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>May exit on a short-term dip.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 75.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 4 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 4 | Computed win rate: 75.0% (3/4) | Summary win rate: 75.0% | Avg return: 21.66% | Median return: 20.08% | Avg hold: 194.5 days | Best: 77.87% | Worst: -15.09% | Period: 2025-01-13 to 2026-12-11.</p>
+<p>Trades: 4 | Computed win rate: hidden (4 trades) | Summary win rate: hidden (4 trades) | Avg return: 21.66% | Median return: 20.08% | Avg hold: 194.5 days | Best: 77.87% | Worst: -15.09% | Period: 2025-01-13 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-13</td><td>5925.58</td><td>2026-04-01</td><td>5031.62</td><td>-15.09%</td><td>signal</td><td>299</td><td>LOSS</td></tr><tr><td>CHOLAFIN</td><td>2025-06-04</td><td>1510.3</td><td>2026-06-12</td><td>1567.48</td><td>3.79%</td><td>signal</td><td>252</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-03-23</td><td>2308.74</td><td>2026-12-11</td><td>4106.5</td><td>77.87%</td><td>time_stop</td><td>177</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-09-28</td><td>851.1</td><td>2026-12-11</td><td>1022.0</td><td>20.08%</td><td>time_stop</td><td>50</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-strict" style="display:none">
 <h2>Strict entry RSI<40/range<20 (75.0%)</h2>
-<div class="label">Key: strict | Published win rate: 75.0%</div>
+<div class="label">Key: strict | Win rate: hidden (4 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -744,16 +744,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No early exit means losses can grow until the time stop.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 75.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 4 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 4 | Computed win rate: 75.0% (3/4) | Summary win rate: 75.0% | Avg return: 21.66% | Median return: 20.08% | Avg hold: 194.5 days | Best: 77.87% | Worst: -15.09% | Period: 2025-01-13 to 2026-12-11.</p>
+<p>Trades: 4 | Computed win rate: hidden (4 trades) | Summary win rate: hidden (4 trades) | Avg return: 21.66% | Median return: 20.08% | Avg hold: 194.5 days | Best: 77.87% | Worst: -15.09% | Period: 2025-01-13 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-13</td><td>5925.58</td><td>2026-04-01</td><td>5031.62</td><td>-15.09%</td><td>signal</td><td>299</td><td>LOSS</td></tr><tr><td>CHOLAFIN</td><td>2025-06-04</td><td>1510.3</td><td>2026-06-12</td><td>1567.48</td><td>3.79%</td><td>signal</td><td>252</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-03-23</td><td>2308.74</td><td>2026-12-11</td><td>4106.5</td><td>77.87%</td><td>time_stop</td><td>177</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-09-28</td><td>851.1</td><td>2026-12-11</td><td>1022.0</td><td>20.08%</td><td>time_stop</td><td>50</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_min180_max540" style="display:none">
-<h2>exp_min180_max540 (71.4%)</h2>
-<div class="label">Key: exp_min180_max540 | Published win rate: 71.4%</div>
+<h2>exp_min180_max540</h2>
+<div class="label">Key: exp_min180_max540 | Win rate: hidden (7 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -775,16 +775,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 540 days may exit a stock that is still rising.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No early exit means losses can grow until the time stop.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 71.4% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 7 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 7 | Computed win rate: 71.4% (5/7) | Summary win rate: 71.4% | Avg return: 18.39% | Median return: 12.85% | Avg hold: 125.6 days | Best: 77.87% | Worst: -12.98% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 7 | Computed win rate: hidden (7 trades) | Summary win rate: hidden (7 trades) | Avg return: 18.39% | Median return: 12.85% | Avg hold: 125.6 days | Best: 77.87% | Worst: -12.98% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2025-10-09</td><td>5307.76</td><td>-12.98%</td><td>signal</td><td>185</td><td>LOSS</td></tr><tr><td>CHOLAFIN</td><td>2025-06-04</td><td>1510.3</td><td>2026-02-24</td><td>1734.42</td><td>14.84%</td><td>signal</td><td>181</td><td>WIN</td></tr><tr><td>PERSISTENT</td><td>2026-01-29</td><td>6048.99</td><td>2026-10-26</td><td>5850.0</td><td>-3.29%</td><td>signal</td><td>181</td><td>LOSS</td></tr><tr><td>MCX</td><td>2026-03-23</td><td>2308.74</td><td>2026-12-11</td><td>4106.5</td><td>77.87%</td><td>time_stop</td><td>177</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-07-08</td><td>748.45</td><td>2026-12-11</td><td>1022.0</td><td>36.55%</td><td>time_stop</td><td>107</td><td>WIN</td></tr><tr><td>ZYDUSLIFE</td><td>2026-10-08</td><td>1112.0</td><td>2026-12-11</td><td>1254.9</td><td>12.85%</td><td>time_stop</td><td>43</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2026-12-04</td><td>1732.7</td><td>2026-12-11</td><td>1782.7</td><td>2.89%</td><td>time_stop</td><td>5</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_stoploss20" style="display:none">
-<h2>exp_stoploss20 (71.4%)</h2>
-<div class="label">Key: exp_stoploss20 | Published win rate: 71.4%</div>
+<h2>exp_stoploss20</h2>
+<div class="label">Key: exp_stoploss20 | Win rate: hidden (7 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -806,16 +806,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No early exit means losses can grow until the time stop.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 71.4% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 7 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 7 | Computed win rate: 71.4% (5/7) | Summary win rate: 71.4% | Avg return: 12.65% | Median return: 3.79% | Avg hold: 94.1 days | Best: 77.87% | Worst: -23.2% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 7 | Computed win rate: hidden (7 trades) | Summary win rate: hidden (7 trades) | Avg return: 12.65% | Median return: 3.79% | Avg hold: 94.1 days | Best: 77.87% | Worst: -23.2% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2025-04-03</td><td>4746.89</td><td>-22.17%</td><td>stop_loss</td><td>57</td><td>LOSS</td></tr><tr><td>CHOLAFIN</td><td>2025-06-04</td><td>1510.3</td><td>2026-06-12</td><td>1567.48</td><td>3.79%</td><td>signal</td><td>252</td><td>WIN</td></tr><tr><td>PERSISTENT</td><td>2026-01-29</td><td>6048.99</td><td>2026-02-24</td><td>4645.86</td><td>-23.2%</td><td>stop_loss</td><td>18</td><td>LOSS</td></tr><tr><td>MCX</td><td>2026-03-23</td><td>2308.74</td><td>2026-12-11</td><td>4106.5</td><td>77.87%</td><td>time_stop</td><td>177</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-07-08</td><td>748.45</td><td>2026-12-11</td><td>1022.0</td><td>36.55%</td><td>time_stop</td><td>107</td><td>WIN</td></tr><tr><td>ZYDUSLIFE</td><td>2026-10-08</td><td>1112.0</td><td>2026-12-11</td><td>1254.9</td><td>12.85%</td><td>time_stop</td><td>43</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2026-12-04</td><td>1732.7</td><td>2026-12-11</td><td>1782.7</td><td>2.89%</td><td>time_stop</td><td>5</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-base" style="display:none">
 <h2>Base (20-day stop)</h2>
-<div class="label">Key: base | Published win rate: 69.2%</div>
+<div class="label">Key: base | Win rate: hidden (13 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -837,16 +837,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 20 days may exit a stock that is still rising.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No early exit means losses can grow until the time stop.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 69.2% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 13 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 13 | Computed win rate: 69.2% (9/13) | Summary win rate: 69.2% | Avg return: 0.71% | Median return: 2.89% | Avg hold: 11.5 days | Best: 10.14% | Worst: -21.23% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 13 | Computed win rate: hidden (13 trades) | Summary win rate: hidden (13 trades) | Avg return: 0.71% | Median return: 2.89% | Avg hold: 11.5 days | Best: 10.14% | Worst: -21.23% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2025-01-23</td><td>6206.19</td><td>1.75%</td><td>signal</td><td>10</td><td>WIN</td></tr><tr><td>PERSISTENT</td><td>2025-02-12</td><td>5649.9</td><td>2025-03-13</td><td>5076.07</td><td>-10.16%</td><td>time_stop</td><td>20</td><td>LOSS</td></tr><tr><td>CHOLAFIN</td><td>2025-06-04</td><td>1510.3</td><td>2025-06-09</td><td>1641.99</td><td>8.72%</td><td>signal</td><td>3</td><td>WIN</td></tr><tr><td>PERSISTENT</td><td>2026-01-29</td><td>6048.99</td><td>2026-02-26</td><td>4764.95</td><td>-21.23%</td><td>time_stop</td><td>20</td><td>LOSS</td></tr><tr><td>MCX</td><td>2026-03-23</td><td>2308.74</td><td>2026-04-06</td><td>2542.77</td><td>10.14%</td><td>signal</td><td>7</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-05-29</td><td>2947.28</td><td>2026-06-29</td><td>2907.38</td><td>-1.35%</td><td>signal</td><td>20</td><td>LOSS</td></tr><tr><td>MCX</td><td>2026-07-06</td><td>2716.44</td><td>2026-07-14</td><td>2884.23</td><td>6.18%</td><td>signal</td><td>6</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-07-08</td><td>748.45</td><td>2026-07-20</td><td>791.55</td><td>5.76%</td><td>signal</td><td>8</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-07-28</td><td>2706.77</td><td>2026-08-11</td><td>2887.92</td><td>6.69%</td><td>signal</td><td>10</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-09-23</td><td>881.9</td><td>2026-10-23</td><td>812.8</td><td>-7.84%</td><td>time_stop</td><td>20</td><td>LOSS</td></tr><tr><td>ZYDUSLIFE</td><td>2026-10-08</td><td>1112.0</td><td>2026-10-27</td><td>1172.9</td><td>5.48%</td><td>signal</td><td>12</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-10-16</td><td>3162.0</td><td>2026-10-29</td><td>3231.0</td><td>2.18%</td><td>signal</td><td>8</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2026-12-04</td><td>1732.7</td><td>2026-12-11</td><td>1782.7</td><td>2.89%</td><td>time_stop</td><td>5</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-notime" style="display:none">
 <h2>No time stop</h2>
-<div class="label">Key: notime | Published win rate: 69.2%</div>
+<div class="label">Key: notime | Win rate: hidden (13 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -868,16 +868,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Without a time stop, a loser can be held too long.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No time stop can lead to deep losses.</li><li>No early exit means losses can grow until the time stop.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 69.2% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 13 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 13 | Computed win rate: 69.2% (9/13) | Summary win rate: 69.2% | Avg return: 2.0% | Median return: 2.89% | Avg hold: 14.1 days | Best: 10.14% | Worst: -16.82% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 13 | Computed win rate: hidden (13 trades) | Summary win rate: hidden (13 trades) | Avg return: 2.0% | Median return: 2.89% | Avg hold: 14.1 days | Best: 10.14% | Worst: -16.82% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2025-01-23</td><td>6206.19</td><td>1.75%</td><td>signal</td><td>10</td><td>WIN</td></tr><tr><td>PERSISTENT</td><td>2025-02-12</td><td>5649.9</td><td>2025-03-25</td><td>5504.42</td><td>-2.57%</td><td>signal</td><td>26</td><td>LOSS</td></tr><tr><td>CHOLAFIN</td><td>2025-06-04</td><td>1510.3</td><td>2025-06-09</td><td>1641.99</td><td>8.72%</td><td>signal</td><td>3</td><td>WIN</td></tr><tr><td>PERSISTENT</td><td>2026-01-29</td><td>6048.99</td><td>2026-04-01</td><td>5031.62</td><td>-16.82%</td><td>signal</td><td>41</td><td>LOSS</td></tr><tr><td>MCX</td><td>2026-03-23</td><td>2308.74</td><td>2026-04-06</td><td>2542.77</td><td>10.14%</td><td>signal</td><td>7</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-05-29</td><td>2947.28</td><td>2026-06-29</td><td>2907.38</td><td>-1.35%</td><td>signal</td><td>20</td><td>LOSS</td></tr><tr><td>MCX</td><td>2026-07-06</td><td>2716.44</td><td>2026-07-14</td><td>2884.23</td><td>6.18%</td><td>signal</td><td>6</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-07-08</td><td>748.45</td><td>2026-07-20</td><td>791.55</td><td>5.76%</td><td>signal</td><td>8</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-07-28</td><td>2706.77</td><td>2026-08-11</td><td>2887.92</td><td>6.69%</td><td>signal</td><td>10</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-09-23</td><td>881.9</td><td>2026-11-03</td><td>854.45</td><td>-3.11%</td><td>signal</td><td>27</td><td>LOSS</td></tr><tr><td>ZYDUSLIFE</td><td>2026-10-08</td><td>1112.0</td><td>2026-10-27</td><td>1172.9</td><td>5.48%</td><td>signal</td><td>12</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-10-16</td><td>3162.0</td><td>2026-10-29</td><td>3231.0</td><td>2.18%</td><td>signal</td><td>8</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2026-12-04</td><td>1732.7</td><td>2026-12-11</td><td>1782.7</td><td>2.89%</td><td>end_of_data</td><td>5</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-dyn20" style="display:none">
 <h2>Dynamic universe (20-day stop)</h2>
-<div class="label">Key: dyn20 | Published win rate: 69.2%</div>
+<div class="label">Key: dyn20 | Win rate: hidden (13 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Dynamic universe: a stock trades only after 252 trading days of price history.</td></tr>
@@ -899,16 +899,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 20 days may exit a stock that is still rising.</li><li>May miss younger companies with little history.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No early exit means losses can grow until the time stop.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 69.2% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 13 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 13 | Computed win rate: 69.2% (9/13) | Summary win rate: 69.2% | Avg return: 0.71% | Median return: 2.89% | Avg hold: 11.5 days | Best: 10.14% | Worst: -21.23% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 13 | Computed win rate: hidden (13 trades) | Summary win rate: hidden (13 trades) | Avg return: 0.71% | Median return: 2.89% | Avg hold: 11.5 days | Best: 10.14% | Worst: -21.23% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2025-01-23</td><td>6206.19</td><td>1.75%</td><td>signal</td><td>10</td><td>WIN</td></tr><tr><td>PERSISTENT</td><td>2025-02-12</td><td>5649.9</td><td>2025-03-13</td><td>5076.07</td><td>-10.16%</td><td>time_stop</td><td>20</td><td>LOSS</td></tr><tr><td>CHOLAFIN</td><td>2025-06-04</td><td>1510.3</td><td>2025-06-09</td><td>1641.99</td><td>8.72%</td><td>signal</td><td>3</td><td>WIN</td></tr><tr><td>PERSISTENT</td><td>2026-01-29</td><td>6048.99</td><td>2026-02-26</td><td>4764.95</td><td>-21.23%</td><td>time_stop</td><td>20</td><td>LOSS</td></tr><tr><td>MCX</td><td>2026-03-23</td><td>2308.74</td><td>2026-04-06</td><td>2542.77</td><td>10.14%</td><td>signal</td><td>7</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-05-29</td><td>2947.28</td><td>2026-06-29</td><td>2907.38</td><td>-1.35%</td><td>signal</td><td>20</td><td>LOSS</td></tr><tr><td>MCX</td><td>2026-07-06</td><td>2716.44</td><td>2026-07-14</td><td>2884.23</td><td>6.18%</td><td>signal</td><td>6</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-07-08</td><td>748.45</td><td>2026-07-20</td><td>791.55</td><td>5.76%</td><td>signal</td><td>8</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-07-28</td><td>2706.77</td><td>2026-08-11</td><td>2887.92</td><td>6.69%</td><td>signal</td><td>10</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-09-23</td><td>881.9</td><td>2026-10-23</td><td>812.8</td><td>-7.84%</td><td>time_stop</td><td>20</td><td>LOSS</td></tr><tr><td>ZYDUSLIFE</td><td>2026-10-08</td><td>1112.0</td><td>2026-10-27</td><td>1172.9</td><td>5.48%</td><td>signal</td><td>12</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-10-16</td><td>3162.0</td><td>2026-10-29</td><td>3231.0</td><td>2.18%</td><td>signal</td><td>8</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2026-12-04</td><td>1732.7</td><td>2026-12-11</td><td>1782.7</td><td>2.89%</td><td>time_stop</td><td>5</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-dynnotime" style="display:none">
 <h2>Dynamic universe (no time stop)</h2>
-<div class="label">Key: dynnotime | Published win rate: 69.2%</div>
+<div class="label">Key: dynnotime | Win rate: hidden (13 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Dynamic universe: a stock trades only after 252 trading days of price history.</td></tr>
@@ -930,16 +930,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Without a time stop, a loser can be held too long.</li><li>May miss younger companies with little history.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No time stop can lead to deep losses.</li><li>No early exit means losses can grow until the time stop.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 69.2% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 13 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 13 | Computed win rate: 69.2% (9/13) | Summary win rate: 69.2% | Avg return: 2.0% | Median return: 2.89% | Avg hold: 14.1 days | Best: 10.14% | Worst: -16.82% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 13 | Computed win rate: hidden (13 trades) | Summary win rate: hidden (13 trades) | Avg return: 2.0% | Median return: 2.89% | Avg hold: 14.1 days | Best: 10.14% | Worst: -16.82% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2025-01-23</td><td>6206.19</td><td>1.75%</td><td>signal</td><td>10</td><td>WIN</td></tr><tr><td>PERSISTENT</td><td>2025-02-12</td><td>5649.9</td><td>2025-03-25</td><td>5504.42</td><td>-2.57%</td><td>signal</td><td>26</td><td>LOSS</td></tr><tr><td>CHOLAFIN</td><td>2025-06-04</td><td>1510.3</td><td>2025-06-09</td><td>1641.99</td><td>8.72%</td><td>signal</td><td>3</td><td>WIN</td></tr><tr><td>PERSISTENT</td><td>2026-01-29</td><td>6048.99</td><td>2026-04-01</td><td>5031.62</td><td>-16.82%</td><td>signal</td><td>41</td><td>LOSS</td></tr><tr><td>MCX</td><td>2026-03-23</td><td>2308.74</td><td>2026-04-06</td><td>2542.77</td><td>10.14%</td><td>signal</td><td>7</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-05-29</td><td>2947.28</td><td>2026-06-29</td><td>2907.38</td><td>-1.35%</td><td>signal</td><td>20</td><td>LOSS</td></tr><tr><td>MCX</td><td>2026-07-06</td><td>2716.44</td><td>2026-07-14</td><td>2884.23</td><td>6.18%</td><td>signal</td><td>6</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-07-08</td><td>748.45</td><td>2026-07-20</td><td>791.55</td><td>5.76%</td><td>signal</td><td>8</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-07-28</td><td>2706.77</td><td>2026-08-11</td><td>2887.92</td><td>6.69%</td><td>signal</td><td>10</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-09-23</td><td>881.9</td><td>2026-11-03</td><td>854.45</td><td>-3.11%</td><td>signal</td><td>27</td><td>LOSS</td></tr><tr><td>ZYDUSLIFE</td><td>2026-10-08</td><td>1112.0</td><td>2026-10-27</td><td>1172.9</td><td>5.48%</td><td>signal</td><td>12</td><td>WIN</td></tr><tr><td>MCX</td><td>2026-10-16</td><td>3162.0</td><td>2026-10-29</td><td>3231.0</td><td>2.18%</td><td>signal</td><td>8</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2026-12-04</td><td>1732.7</td><td>2026-12-11</td><td>1782.7</td><td>2.89%</td><td>end_of_data</td><td>5</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_ema50_stoploss20" style="display:none">
-<h2>exp_ema50_stoploss20 (66.7%)</h2>
-<div class="label">Key: exp_ema50_stoploss20 | Published win rate: 66.7%</div>
+<h2>exp_ema50_stoploss20</h2>
+<div class="label">Key: exp_ema50_stoploss20 | Win rate: hidden (3 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -961,16 +961,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>May miss early recoveries that start below EMA50.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No early exit means losses can grow until the time stop.</li><li>Late entry can reduce upside.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 66.7% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 3 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 3 | Computed win rate: 66.7% (2/3) | Summary win rate: 66.7% | Avg return: 11.02% | Median return: 15.89% | Avg hold: 81.3 days | Best: 39.33% | Worst: -22.17% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 3 | Computed win rate: hidden (3 trades) | Summary win rate: hidden (3 trades) | Avg return: 11.02% | Median return: 15.89% | Avg hold: 81.3 days | Best: 39.33% | Worst: -22.17% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2025-04-03</td><td>4746.89</td><td>-22.17%</td><td>stop_loss</td><td>57</td><td>LOSS</td></tr><tr><td>MCX</td><td>2026-05-29</td><td>2947.28</td><td>2026-12-11</td><td>4106.5</td><td>39.33%</td><td>time_stop</td><td>134</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-09-23</td><td>881.9</td><td>2026-12-11</td><td>1022.0</td><td>15.89%</td><td>time_stop</td><td>53</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_min180_ema50" style="display:none">
-<h2>exp_min180_ema50 (66.7%)</h2>
-<div class="label">Key: exp_min180_ema50 | Published win rate: 66.7%</div>
+<h2>exp_min180_ema50</h2>
+<div class="label">Key: exp_min180_ema50 | Win rate: hidden (3 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -992,16 +992,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>May miss early recoveries that start below EMA50.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No early exit means losses can grow until the time stop.</li><li>Late entry can reduce upside.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 66.7% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 3 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 3 | Computed win rate: 66.7% (2/3) | Summary win rate: 66.7% | Avg return: 14.08% | Median return: 15.89% | Avg hold: 124.0 days | Best: 39.33% | Worst: -12.98% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 3 | Computed win rate: hidden (3 trades) | Summary win rate: hidden (3 trades) | Avg return: 14.08% | Median return: 15.89% | Avg hold: 124.0 days | Best: 39.33% | Worst: -12.98% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2025-10-09</td><td>5307.76</td><td>-12.98%</td><td>signal</td><td>185</td><td>LOSS</td></tr><tr><td>MCX</td><td>2026-05-29</td><td>2947.28</td><td>2026-12-11</td><td>4106.5</td><td>39.33%</td><td>time_stop</td><td>134</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-09-23</td><td>881.9</td><td>2026-12-11</td><td>1022.0</td><td>15.89%</td><td>time_stop</td><td>53</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_ema50_min378" style="display:none">
-<h2>exp_ema50_min378 (66.7%)</h2>
-<div class="label">Key: exp_ema50_min378 | Published win rate: 66.7%</div>
+<h2>exp_ema50_min378</h2>
+<div class="label">Key: exp_ema50_min378 | Win rate: hidden (3 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -1023,16 +1023,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>Some capital stays locked for months.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>May miss early recoveries that start below EMA50.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No early exit means losses can grow until the time stop.</li><li>Late entry can reduce upside.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 66.7% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 3 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 3 | Computed win rate: 66.7% (2/3) | Summary win rate: 66.7% | Avg return: 13.4% | Median return: 15.89% | Avg hold: 188.3 days | Best: 39.33% | Worst: -15.03% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 3 | Computed win rate: hidden (3 trades) | Summary win rate: hidden (3 trades) | Avg return: 13.4% | Median return: 15.89% | Avg hold: 188.3 days | Best: 39.33% | Worst: -15.03% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2026-07-24</td><td>5182.5</td><td>-15.03%</td><td>signal</td><td>378</td><td>LOSS</td></tr><tr><td>MCX</td><td>2026-05-29</td><td>2947.28</td><td>2026-12-11</td><td>4106.5</td><td>39.33%</td><td>time_stop</td><td>134</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-09-23</td><td>881.9</td><td>2026-12-11</td><td>1022.0</td><td>15.89%</td><td>time_stop</td><td>53</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_ema50_exit60" style="display:none">
-<h2>exp_ema50_exit60 (66.7%)</h2>
-<div class="label">Key: exp_ema50_exit60 | Published win rate: 66.7%</div>
+<h2>exp_ema50_exit60</h2>
+<div class="label">Key: exp_ema50_exit60 | Win rate: hidden (3 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -1054,16 +1054,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>May miss early recoveries that start below EMA50.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No early exit means losses can grow until the time stop.</li><li>Late entry can reduce upside.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 66.7% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 3 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 3 | Computed win rate: 66.7% (2/3) | Summary win rate: 66.7% | Avg return: 13.54% | Median return: 15.89% | Avg hold: 163.0 days | Best: 39.33% | Worst: -14.59% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 3 | Computed win rate: hidden (3 trades) | Summary win rate: hidden (3 trades) | Avg return: 13.54% | Median return: 15.89% | Avg hold: 163.0 days | Best: 39.33% | Worst: -14.59% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2026-04-02</td><td>5209.61</td><td>-14.59%</td><td>signal</td><td>302</td><td>LOSS</td></tr><tr><td>MCX</td><td>2026-05-29</td><td>2947.28</td><td>2026-12-11</td><td>4106.5</td><td>39.33%</td><td>time_stop</td><td>134</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-09-23</td><td>881.9</td><td>2026-12-11</td><td>1022.0</td><td>15.89%</td><td>time_stop</td><td>53</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-dyntrendrev" style="display:none">
 <h2>Dynamic (1y min / 3y max / trend reversal)</h2>
-<div class="label">Key: dyntrendrev | Published win rate: 57.1%</div>
+<div class="label">Key: dyntrendrev | Win rate: hidden (7 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Dynamic universe: a stock trades only after 252 trading days of price history.</td></tr>
@@ -1085,16 +1085,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>May exit during a normal pullback.</li><li>May miss younger companies with little history.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 57.1% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 7 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 7 | Computed win rate: 57.1% (4/7) | Summary win rate: 57.1% | Avg return: 14.6% | Median return: 2.89% | Avg hold: 60.1 days | Best: 77.87% | Worst: -16.33% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 7 | Computed win rate: hidden (7 trades) | Summary win rate: hidden (7 trades) | Avg return: 14.6% | Median return: 2.89% | Avg hold: 60.1 days | Best: 77.87% | Worst: -16.33% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2025-03-04</td><td>5103.05</td><td>-16.33%</td><td>trend_reversal</td><td>38</td><td>LOSS</td></tr><tr><td>CHOLAFIN</td><td>2025-06-04</td><td>1510.3</td><td>2025-08-01</td><td>1420.88</td><td>-5.92%</td><td>trend_reversal</td><td>42</td><td>LOSS</td></tr><tr><td>PERSISTENT</td><td>2026-01-29</td><td>6048.99</td><td>2026-02-11</td><td>5704.19</td><td>-5.7%</td><td>trend_reversal</td><td>9</td><td>LOSS</td></tr><tr><td>MCX</td><td>2026-03-23</td><td>2308.74</td><td>2026-12-11</td><td>4106.5</td><td>77.87%</td><td>time_stop</td><td>177</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-07-08</td><td>748.45</td><td>2026-12-11</td><td>1022.0</td><td>36.55%</td><td>time_stop</td><td>107</td><td>WIN</td></tr><tr><td>ZYDUSLIFE</td><td>2026-10-08</td><td>1112.0</td><td>2026-12-11</td><td>1254.9</td><td>12.85%</td><td>time_stop</td><td>43</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2026-12-04</td><td>1732.7</td><td>2026-12-11</td><td>1782.7</td><td>2.89%</td><td>time_stop</td><td>5</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_trend_rev" style="display:none">
-<h2>exp_trend_rev (57.1%)</h2>
-<div class="label">Key: exp_trend_rev | Published win rate: 57.1%</div>
+<h2>exp_trend_rev</h2>
+<div class="label">Key: exp_trend_rev | Win rate: hidden (7 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -1116,16 +1116,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>May exit during a normal pullback.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 57.1% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 7 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 7 | Computed win rate: 57.1% (4/7) | Summary win rate: 57.1% | Avg return: 14.6% | Median return: 2.89% | Avg hold: 60.1 days | Best: 77.87% | Worst: -16.33% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 7 | Computed win rate: hidden (7 trades) | Summary win rate: hidden (7 trades) | Avg return: 14.6% | Median return: 2.89% | Avg hold: 60.1 days | Best: 77.87% | Worst: -16.33% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2025-03-04</td><td>5103.05</td><td>-16.33%</td><td>trend_reversal</td><td>38</td><td>LOSS</td></tr><tr><td>CHOLAFIN</td><td>2025-06-04</td><td>1510.3</td><td>2025-08-01</td><td>1420.88</td><td>-5.92%</td><td>trend_reversal</td><td>42</td><td>LOSS</td></tr><tr><td>PERSISTENT</td><td>2026-01-29</td><td>6048.99</td><td>2026-02-11</td><td>5704.19</td><td>-5.7%</td><td>trend_reversal</td><td>9</td><td>LOSS</td></tr><tr><td>MCX</td><td>2026-03-23</td><td>2308.74</td><td>2026-12-11</td><td>4106.5</td><td>77.87%</td><td>time_stop</td><td>177</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-07-08</td><td>748.45</td><td>2026-12-11</td><td>1022.0</td><td>36.55%</td><td>time_stop</td><td>107</td><td>WIN</td></tr><tr><td>ZYDUSLIFE</td><td>2026-10-08</td><td>1112.0</td><td>2026-12-11</td><td>1254.9</td><td>12.85%</td><td>time_stop</td><td>43</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2026-12-04</td><td>1732.7</td><td>2026-12-11</td><td>1782.7</td><td>2.89%</td><td>time_stop</td><td>5</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-trendrev" style="display:none">
-<h2>Trend-reversal early exit (57.1%)</h2>
-<div class="label">Key: trendrev | Published win rate: 57.1%</div>
+<h2>Trend-reversal early exit</h2>
+<div class="label">Key: trendrev | Win rate: hidden (7 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -1147,16 +1147,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>May exit during a normal pullback.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 57.1% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 7 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 7 | Computed win rate: 57.1% (4/7) | Summary win rate: 57.1% | Avg return: 14.6% | Median return: 2.89% | Avg hold: 60.1 days | Best: 77.87% | Worst: -16.33% | Period: 2025-01-09 to 2026-12-11.</p>
+<p>Trades: 7 | Computed win rate: hidden (7 trades) | Summary win rate: hidden (7 trades) | Avg return: 14.6% | Median return: 2.89% | Avg hold: 60.1 days | Best: 77.87% | Worst: -16.33% | Period: 2025-01-09 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-09</td><td>6099.25</td><td>2025-03-04</td><td>5103.05</td><td>-16.33%</td><td>trend_reversal</td><td>38</td><td>LOSS</td></tr><tr><td>CHOLAFIN</td><td>2025-06-04</td><td>1510.3</td><td>2025-08-01</td><td>1420.88</td><td>-5.92%</td><td>trend_reversal</td><td>42</td><td>LOSS</td></tr><tr><td>PERSISTENT</td><td>2026-01-29</td><td>6048.99</td><td>2026-02-11</td><td>5704.19</td><td>-5.7%</td><td>trend_reversal</td><td>9</td><td>LOSS</td></tr><tr><td>MCX</td><td>2026-03-23</td><td>2308.74</td><td>2026-12-11</td><td>4106.5</td><td>77.87%</td><td>time_stop</td><td>177</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-07-08</td><td>748.45</td><td>2026-12-11</td><td>1022.0</td><td>36.55%</td><td>time_stop</td><td>107</td><td>WIN</td></tr><tr><td>ZYDUSLIFE</td><td>2026-10-08</td><td>1112.0</td><td>2026-12-11</td><td>1254.9</td><td>12.85%</td><td>time_stop</td><td>43</td><td>WIN</td></tr><tr><td>CHOLAFIN</td><td>2026-12-04</td><td>1732.7</td><td>2026-12-11</td><td>1782.7</td><td>2.89%</td><td>time_stop</td><td>5</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_trend_rev_strict" style="display:none">
-<h2>exp_trend_rev_strict (40.0%)</h2>
-<div class="label">Key: exp_trend_rev_strict | Published win rate: 40.0%</div>
+<h2>exp_trend_rev_strict</h2>
+<div class="label">Key: exp_trend_rev_strict | Win rate: hidden (5 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -1178,16 +1178,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>May exit during a normal pullback.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 40.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 5 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 5 | Computed win rate: 40.0% (2/5) | Summary win rate: 40.0% | Avg return: 15.19% | Median return: -2.19% | Avg hold: 61.6 days | Best: 77.87% | Worst: -13.88% | Period: 2025-01-13 to 2026-12-11.</p>
+<p>Trades: 5 | Computed win rate: hidden (5 trades) | Summary win rate: hidden (5 trades) | Avg return: 15.19% | Median return: -2.19% | Avg hold: 61.6 days | Best: 77.87% | Worst: -13.88% | Period: 2025-01-13 to 2026-12-11.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody><tr><td>PERSISTENT</td><td>2025-01-13</td><td>5925.58</td><td>2025-03-04</td><td>5103.05</td><td>-13.88%</td><td>trend_reversal</td><td>36</td><td>LOSS</td></tr><tr><td>CHOLAFIN</td><td>2025-06-04</td><td>1510.3</td><td>2025-08-01</td><td>1420.88</td><td>-5.92%</td><td>trend_reversal</td><td>42</td><td>LOSS</td></tr><tr><td>PERSISTENT</td><td>2026-02-06</td><td>5831.75</td><td>2026-02-11</td><td>5704.19</td><td>-2.19%</td><td>trend_reversal</td><td>3</td><td>LOSS</td></tr><tr><td>MCX</td><td>2026-03-23</td><td>2308.74</td><td>2026-12-11</td><td>4106.5</td><td>77.87%</td><td>time_stop</td><td>177</td><td>WIN</td></tr><tr><td>ANTHEM</td><td>2026-09-28</td><td>851.1</td><td>2026-12-11</td><td>1022.0</td><td>20.08%</td><td>time_stop</td><td>50</td><td>WIN</td></tr></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_ema50_strict" style="display:none">
-<h2>exp_ema50_strict (0.0%)</h2>
-<div class="label">Key: exp_ema50_strict | Published win rate: 0.0%</div>
+<h2>exp_ema50_strict</h2>
+<div class="label">Key: exp_ema50_strict | Win rate: hidden (0 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -1209,16 +1209,16 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>May miss early recoveries that start below EMA50.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No early exit means losses can grow until the time stop.</li><li>Late entry can reduce upside.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 0.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 0 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 0 | Computed win rate: 0% (0/0) | Summary win rate: 0.0% | Avg return: 0% | Median return: 0% | Avg hold: 0 days | Best: 0% | Worst: 0% | Period: None to None.</p>
+<p>Trades: 0 | Computed win rate: hidden (0 trades) | Summary win rate: hidden (0 trades) | Avg return: 0% | Median return: 0% | Avg hold: 0 days | Best: 0% | Worst: 0% | Period: None to None.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
 
 <section class="variant-section" id="sec-exp_ema50_strict2" style="display:none">
-<h2>exp_ema50_strict2 (0.0%)</h2>
-<div class="label">Key: exp_ema50_strict2 | Published win rate: 0.0%</div>
+<h2>exp_ema50_strict2</h2>
+<div class="label">Key: exp_ema50_strict2 | Win rate: hidden (0 PIT trades; minimum 20)</div>
 <table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Universe</td><td>Point-in-time universe: a stock is eligible only when growth data is available on or before the trade date.</td></tr>
@@ -1240,10 +1240,10 @@ ul{margin:6px 0 6px 20px}
 <h3>Disadvantages</h3><ul><li>More trades can mean more costs and noise.</li><li>Maximum hold of 756 days may exit a stock that is still rising.</li><li>May miss early recoveries that start below EMA50.</li><li>Growth screen may exclude fast growers with weak current profitability.</li><li>Some years may have no qualifying trade.</li></ul>
 <h3>Risk</h3><ul><li>Past win rates come from historical data and may not repeat.</li><li>No early exit means losses can grow until the time stop.</li><li>Late entry can reduce upside.</li><li>Small number of trades can make the win rate unstable.</li><li>Ignores taxes, slippage, and liquidity costs.</li></ul>
 <h3>Win rate calculation</h3>
-<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Published win rate: 0.0% (historical backtest).</p>
+<p>Win rate = winning trades / taken trades * 100. A trade is a win when its return is above zero. Win rate is hidden because there are only 0 point-in-time trades. The minimum is 20.</p>
 <h3>Trades (full history)</h3>
-<p>Trades: 0 | Computed win rate: 0% (0/0) | Summary win rate: 0.0% | Avg return: 0% | Median return: 0% | Avg hold: 0 days | Best: 0% | Worst: 0% | Period: None to None.</p>
+<p>Trades: 0 | Computed win rate: hidden (0 trades) | Summary win rate: hidden (0 trades) | Avg return: 0% | Median return: 0% | Avg hold: 0 days | Best: 0% | Worst: 0% | Period: None to None.</p>
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
-<script>const sel=document.getElementById("variant-select"); sel.innerHTML='<option value="shared">Shared calculation steps</option><option value="sec-holdyr">Hold min year</option><option value="sec-dynnoearly">Dynamic (1y min / 3y max / NO early exit)</option><option value="sec-exp_min252_nostop">exp_min252_nostop (100.0%)</option><option value="sec-exp_require_ema50">exp_require_ema50 (100.0%)</option><option value="sec-exp_mombad20">exp_mombad20 (100.0%)</option><option value="sec-exp_ema50_min504">exp_ema50_min504 (100.0%)</option><option value="sec-exp_ema50_min504_max1095">exp_ema50_min504_max1095 (100.0%)</option><option value="sec-exp_ema50_min630_max1095">exp_ema50_min630_max1095 (100.0%)</option><option value="sec-exp_ema50_min756_max1095">exp_ema50_min756_max1095 (100.0%)</option><option value="sec-exp_ema50_min756_nostop">exp_ema50_min756_nostop (100.0%)</option><option value="sec-exp_ema50_ema20">exp_ema50_ema20 (100.0%)</option><option value="sec-exp_ema50_entry_sma200">exp_ema50_entry_sma200 (100.0%)</option><option value="sec-exp_ema20_filter">exp_ema20_filter (100.0%)</option><option value="sec-exp_exit70">exp_exit70 (100.0%)</option><option value="sec-exp_bad_mom">exp_bad_mom (100.0%)</option><option value="sec-ema50">EMA50 entry filter (100.0%)</option><option value="sec-mombad20">Bad-momentum early exit (100.0%)</option><option value="sec-ema50_sma200entry">EMA50 + entry above SMA200 (100.0%)</option><option value="sec-exit60">Exit RSI>60 (83.3%)</option><option value="sec-exp_min126_max378">exp_min126_max378 (75.0%)</option><option value="sec-exp_strict_entry">exp_strict_entry (75.0%)</option><option value="sec-exp_bad_mom_strict">exp_bad_mom_strict (75.0%)</option><option value="sec-strict">Strict entry RSI<40/range<20 (75.0%)</option><option value="sec-exp_min180_max540">exp_min180_max540 (71.4%)</option><option value="sec-exp_stoploss20">exp_stoploss20 (71.4%)</option><option value="sec-base">Base (20-day stop)</option><option value="sec-notime">No time stop</option><option value="sec-dyn20">Dynamic universe (20-day stop)</option><option value="sec-dynnotime">Dynamic universe (no time stop)</option><option value="sec-exp_ema50_stoploss20">exp_ema50_stoploss20 (66.7%)</option><option value="sec-exp_min180_ema50">exp_min180_ema50 (66.7%)</option><option value="sec-exp_ema50_min378">exp_ema50_min378 (66.7%)</option><option value="sec-exp_ema50_exit60">exp_ema50_exit60 (66.7%)</option><option value="sec-dyntrendrev">Dynamic (1y min / 3y max / trend reversal)</option><option value="sec-exp_trend_rev">exp_trend_rev (57.1%)</option><option value="sec-trendrev">Trend-reversal early exit (57.1%)</option><option value="sec-exp_trend_rev_strict">exp_trend_rev_strict (40.0%)</option><option value="sec-exp_ema50_strict">exp_ema50_strict (0.0%)</option><option value="sec-exp_ema50_strict2">exp_ema50_strict2 (0.0%)</option>'; function show(){const val=sel.value; document.querySelectorAll(".variant-section").forEach(s=>{s.style.display = (s.id===val)?"block":"none";});} sel.addEventListener("change",show); if(sel.options.length) { sel.selectedIndex=1; show(); } </script></main></body></html>
+<script>const sel=document.getElementById("variant-select"); sel.innerHTML='<option value="shared">Shared calculation steps</option><option value="sec-holdyr">Hold min year</option><option value="sec-dynnoearly">Dynamic (1y min / 3y max / NO early exit)</option><option value="sec-exp_min252_nostop">exp_min252_nostop</option><option value="sec-exp_require_ema50">exp_require_ema50</option><option value="sec-exp_mombad20">exp_mombad20</option><option value="sec-exp_ema50_min504">exp_ema50_min504</option><option value="sec-exp_ema50_min504_max1095">exp_ema50_min504_max1095</option><option value="sec-exp_ema50_min630_max1095">exp_ema50_min630_max1095</option><option value="sec-exp_ema50_min756_max1095">exp_ema50_min756_max1095</option><option value="sec-exp_ema50_min756_nostop">exp_ema50_min756_nostop</option><option value="sec-exp_ema50_ema20">exp_ema50_ema20</option><option value="sec-exp_ema50_entry_sma200">exp_ema50_entry_sma200</option><option value="sec-exp_ema20_filter">exp_ema20_filter</option><option value="sec-exp_exit70">exp_exit70</option><option value="sec-exp_bad_mom">exp_bad_mom</option><option value="sec-ema50">EMA50 entry filter</option><option value="sec-mombad20">Bad-momentum early exit</option><option value="sec-ema50_sma200entry">EMA50 + entry above SMA200</option><option value="sec-exit60">Exit RSI>60</option><option value="sec-exp_min126_max378">exp_min126_max378</option><option value="sec-exp_strict_entry">exp_strict_entry</option><option value="sec-exp_bad_mom_strict">exp_bad_mom_strict</option><option value="sec-strict">Strict entry RSI<40/range<20 (75.0%)</option><option value="sec-exp_min180_max540">exp_min180_max540</option><option value="sec-exp_stoploss20">exp_stoploss20</option><option value="sec-base">Base (20-day stop)</option><option value="sec-notime">No time stop</option><option value="sec-dyn20">Dynamic universe (20-day stop)</option><option value="sec-dynnotime">Dynamic universe (no time stop)</option><option value="sec-exp_ema50_stoploss20">exp_ema50_stoploss20</option><option value="sec-exp_min180_ema50">exp_min180_ema50</option><option value="sec-exp_ema50_min378">exp_ema50_min378</option><option value="sec-exp_ema50_exit60">exp_ema50_exit60</option><option value="sec-dyntrendrev">Dynamic (1y min / 3y max / trend reversal)</option><option value="sec-exp_trend_rev">exp_trend_rev</option><option value="sec-trendrev">Trend-reversal early exit</option><option value="sec-exp_trend_rev_strict">exp_trend_rev_strict</option><option value="sec-exp_ema50_strict">exp_ema50_strict</option><option value="sec-exp_ema50_strict2">exp_ema50_strict2</option>'; function show(){const val=sel.value; document.querySelectorAll(".variant-section").forEach(s=>{s.style.display = (s.id===val)?"block":"none";});} sel.addEventListener("change",show); if(sel.options.length) { sel.selectedIndex=1; show(); } </script></main></body></html>
