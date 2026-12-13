@@ -311,6 +311,14 @@
       "description": "BUY: RSI<40 AND range_pos<20 AND mom10<0. EXIT: RSI>50 AND range_pos>55 AND mom5>0 AND OR price<SMA200 (trend reversal). HOLD: Hold min 252d, max 756d; exit on overbought signal or time stop.",
       "file": "momentum-signals-exp_trend_rev_strict-2026.json",
       "trades": 0
+    },
+    {
+      "key": "original",
+      "name": "Old Base (30-day stop)",
+      "win": null,
+      "description": "Old rule.",
+      "file": "momentum-signals-original-2026.json",
+      "trades": 0
     }
   ]
 }
