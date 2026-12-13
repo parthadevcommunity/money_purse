@@ -1,11 +1,13 @@
 {
   "as_of": "2026-12-11",
-  "generated_at": "2026-12-11T18:43:41.872511",
+  "generated_at": "2026-12-13T13:49:01.704364",
   "strategy": "Growth screen + reverse-engineered oversold entry/exit",
   "signals": [
     {
       "symbol": "AEROFLEX",
       "signal": "BUY",
+      "prev_signal": "BUY",
+      "changed": false,
       "price": 469.4,
       "rsi": 41.4,
       "range_pos": 24.5,
@@ -21,6 +23,8 @@
     {
       "symbol": "ALIVUS",
       "signal": "BUY",
+      "prev_signal": "BUY",
+      "changed": false,
       "price": 1390.7,
       "rsi": 44.3,
       "range_pos": 13.1,
@@ -36,6 +40,8 @@
     {
       "symbol": "GRWRHITECH",
       "signal": "BUY",
+      "prev_signal": "BUY",
+      "changed": false,
       "price": 7174.5,
       "rsi": 43.8,
       "range_pos": 26.1,
@@ -51,6 +57,8 @@
     {
       "symbol": "KARURVYSYA",
       "signal": "BUY",
+      "prev_signal": "BUY",
+      "changed": false,
       "price": 325.75,
       "rsi": 36.8,
       "range_pos": 16.3,
@@ -66,6 +74,8 @@
     {
       "symbol": "MANORAMA",
       "signal": "BUY",
+      "prev_signal": "BUY",
+      "changed": false,
       "price": 1810.1,
       "rsi": 43.9,
       "range_pos": 18.2,
@@ -81,6 +91,8 @@
     {
       "symbol": "NUVAMA",
       "signal": "BUY",
+      "prev_signal": "BUY",
+      "changed": false,
       "price": 1760.1,
       "rsi": 44.7,
       "range_pos": 21.7,
@@ -96,6 +108,8 @@
     {
       "symbol": "REDINGTON",
       "signal": "BUY",
+      "prev_signal": "BUY",
+      "changed": false,
       "price": 310.8,
       "rsi": 40.2,
       "range_pos": 6.0,
@@ -111,6 +125,8 @@
     {
       "symbol": "SSWL",
       "signal": "BUY",
+      "prev_signal": "BUY",
+      "changed": false,
       "price": 439.55,
       "rsi": 40.9,
       "range_pos": 13.9,
@@ -126,6 +142,8 @@
     {
       "symbol": "AEGISLOG",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 1398.2,
       "rsi": 63.8,
       "range_pos": 87.4,
@@ -141,6 +159,8 @@
     {
       "symbol": "ANGELONE",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 387.7,
       "rsi": 68.4,
       "range_pos": 80.9,
@@ -156,6 +176,8 @@
     {
       "symbol": "ANTHEM",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 1022.0,
       "rsi": 58.1,
       "range_pos": 56.8,
@@ -171,6 +193,8 @@
     {
       "symbol": "ASKAUTOLTD",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 629.2,
       "rsi": 53.5,
       "range_pos": 53.6,
@@ -186,6 +210,8 @@
     {
       "symbol": "BAJAJFINSV",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 1865.0,
       "rsi": 55.8,
       "range_pos": 48.8,
@@ -201,6 +227,8 @@
     {
       "symbol": "BAJFINANCE",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 1096.0,
       "rsi": 55.4,
       "range_pos": 46.9,
@@ -216,6 +244,8 @@
     {
       "symbol": "BALUFORGE",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 513.4,
       "rsi": 50.1,
       "range_pos": 37.4,
@@ -231,6 +261,8 @@
     {
       "symbol": "BHARTIARTL",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 2024.0,
       "rsi": 46.2,
       "range_pos": 22.5,
@@ -246,6 +278,8 @@
     {
       "symbol": "BLUESTARCO",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 1755.0,
       "rsi": 57.6,
       "range_pos": 67.9,
@@ -261,6 +295,8 @@
     {
       "symbol": "CDSL",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 1391.2,
       "rsi": 48.1,
       "range_pos": 22.2,
@@ -276,6 +312,8 @@
     {
       "symbol": "CHALET",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 877.8,
       "rsi": 57.9,
       "range_pos": 72.4,
@@ -291,6 +329,8 @@
     {
       "symbol": "CHOICEIN",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 769.4,
       "rsi": 60.8,
       "range_pos": 79.3,
@@ -306,6 +346,8 @@
     {
       "symbol": "CHOLAFIN",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 1782.7,
       "rsi": 53.0,
       "range_pos": 40.8,
@@ -321,6 +363,8 @@
     {
       "symbol": "CPPLUS",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 4309.3,
       "rsi": 54.8,
       "range_pos": 52.5,
@@ -336,6 +380,8 @@
     {
       "symbol": "DIVISLAB",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 12721.0,
       "rsi": 74.7,
       "range_pos": 86.8,
@@ -351,6 +397,8 @@
     {
       "symbol": "EMCURE",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 2173.6,
       "rsi": 45.9,
       "range_pos": 3.1,
@@ -366,6 +414,8 @@
     {
       "symbol": "FCL",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 45.54,
       "rsi": 44.6,
       "range_pos": 34.5,
@@ -381,6 +431,8 @@
     {
       "symbol": "GABRIEL",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 1460.9,
       "rsi": 48.6,
       "range_pos": 29.6,
@@ -396,6 +448,8 @@
     {
       "symbol": "GESHIP",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 1582.9,
       "rsi": 49.7,
       "range_pos": 47.8,
@@ -411,6 +465,8 @@
     {
       "symbol": "GLAXO",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 2884.8,
       "rsi": 58.3,
       "range_pos": 68.1,
@@ -426,6 +482,8 @@
     {
       "symbol": "GROWW",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 236.11,
       "rsi": 64.9,
       "range_pos": 75.9,
@@ -441,6 +499,8 @@
     {
       "symbol": "GULFOILLUB",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 1113.7,
       "rsi": 51.0,
       "range_pos": 36.5,
@@ -456,6 +516,8 @@
     {
       "symbol": "HAPPYFORGE",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 1862.6,
       "rsi": 49.3,
       "range_pos": 44.4,
@@ -471,6 +533,8 @@
     {
       "symbol": "HEROMOTOCO",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 5502.5,
       "rsi": 52.9,
       "range_pos": 43.8,
@@ -486,6 +550,8 @@
     {
       "symbol": "HFCL",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 182.55,
       "rsi": 43.2,
       "range_pos": 45.1,
@@ -501,6 +567,8 @@
     {
       "symbol": "HONASA",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 526.35,
       "rsi": 52.9,
       "range_pos": 49.8,
@@ -516,6 +584,8 @@
     {
       "symbol": "IPCALAB",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 1813.8,
       "rsi": 45.3,
       "range_pos": 74.5,
@@ -531,6 +601,8 @@
     {
       "symbol": "KINGFA",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 6148.5,
       "rsi": 46.4,
       "range_pos": 44.2,
@@ -546,6 +618,8 @@
     {
       "symbol": "KMEW",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 708.05,
       "rsi": 53.5,
       "range_pos": 30.1,
@@ -561,6 +635,8 @@
     {
       "symbol": "KSHINTL",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 1102.7,
       "rsi": 61.0,
       "range_pos": 60.7,
@@ -576,6 +652,8 @@
     {
       "symbol": "LALPATHLAB",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 1999.5,
       "rsi": 51.9,
       "range_pos": 43.5,
@@ -591,6 +669,8 @@
     {
       "symbol": "LEMONTREE",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 124.12,
       "rsi": 56.7,
       "range_pos": 39.6,
@@ -606,6 +686,8 @@
     {
       "symbol": "LGEINDIA",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 1757.3,
       "rsi": 52.8,
       "range_pos": 52.8,
@@ -621,6 +703,8 @@
     {
       "symbol": "LLOYDSENGG",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 79.84,
       "rsi": 40.7,
       "range_pos": 14.6,
@@ -636,6 +720,8 @@
     {
       "symbol": "LODHA",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 1205.7,
       "rsi": 52.3,
       "range_pos": 32.2,
@@ -651,6 +737,8 @@
     {
       "symbol": "LUMAXTECH",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 2399.6,
       "rsi": 59.0,
       "range_pos": 51.8,
@@ -666,6 +754,8 @@
     {
       "symbol": "MANYAVAR",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 483.15,
       "rsi": 49.7,
       "range_pos": 57.4,
@@ -681,6 +771,8 @@
     {
       "symbol": "MARKSANS",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 289.25,
       "rsi": 49.6,
       "range_pos": 32.4,
@@ -696,6 +788,8 @@
     {
       "symbol": "MBAPL",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 193.38,
       "rsi": 54.7,
       "range_pos": 29.2,
@@ -711,6 +805,8 @@
     {
       "symbol": "MCX",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 4106.5,
       "rsi": 66.2,
       "range_pos": 90.0,
@@ -726,6 +822,8 @@
     {
       "symbol": "MEDANTA",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 1481.6,
       "rsi": 56.8,
       "range_pos": 54.4,
@@ -741,6 +839,8 @@
     {
       "symbol": "MINDACORP",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 723.8,
       "rsi": 57.1,
       "range_pos": 41.6,
@@ -756,6 +856,8 @@
     {
       "symbol": "PARADEEP",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 137.91,
       "rsi": 46.2,
       "range_pos": 26.9,
@@ -771,6 +873,8 @@
     {
       "symbol": "QPOWER",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 1709.1,
       "rsi": 60.9,
       "range_pos": 79.4,
@@ -786,6 +890,8 @@
     {
       "symbol": "RADICO",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 4650.4,
       "rsi": 53.5,
       "range_pos": 48.7,
@@ -801,6 +907,8 @@
     {
       "symbol": "RUBICON",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 1979.8,
       "rsi": 67.7,
       "range_pos": 86.8,
@@ -816,6 +924,8 @@
     {
       "symbol": "SIGMAADV",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 1011.0,
       "rsi": 55.2,
       "range_pos": 74.4,
@@ -831,6 +941,8 @@
     {
       "symbol": "SKYGOLD",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 886.8,
       "rsi": 47.3,
       "range_pos": 35.5,
@@ -846,6 +958,8 @@
     {
       "symbol": "SOLARINDS",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 20025.0,
       "rsi": 55.8,
       "range_pos": 72.7,
@@ -861,6 +975,8 @@
     {
       "symbol": "SPECTRUM",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 3725.4,
       "rsi": 37.1,
       "range_pos": 10.8,
@@ -876,6 +992,8 @@
     {
       "symbol": "TANLA",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 642.4,
       "rsi": 49.4,
       "range_pos": 26.8,
@@ -891,6 +1009,8 @@
     {
       "symbol": "TBOTEK",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 1519.8,
       "rsi": 45.1,
       "range_pos": 33.6,
@@ -906,6 +1026,8 @@
     {
       "symbol": "TDPOWERSYS",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 654.45,
       "rsi": 48.0,
       "range_pos": 57.7,
@@ -921,6 +1043,8 @@
     {
       "symbol": "TIIL",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 2873.2,
       "rsi": 58.5,
       "range_pos": 51.5,
@@ -936,6 +1060,8 @@
     {
       "symbol": "TIPSMUSIC",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 765.5,
       "rsi": 45.8,
       "range_pos": 23.9,
@@ -951,6 +1077,8 @@
     {
       "symbol": "TRENT",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 3225.0,
       "rsi": 50.8,
       "range_pos": 25.4,
@@ -966,6 +1094,8 @@
     {
       "symbol": "VADILALIND",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 7164.5,
       "rsi": 48.5,
       "range_pos": 29.4,
@@ -981,6 +1111,8 @@
     {
       "symbol": "VIJAYA",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 1611.6,
       "rsi": 59.2,
       "range_pos": 80.8,
@@ -996,6 +1128,8 @@
     {
       "symbol": "VRLLOG",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 320.05,
       "rsi": 49.3,
       "range_pos": 18.8,
@@ -1011,6 +1145,8 @@
     {
       "symbol": "WABAG",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 1853.1,
       "rsi": 48.3,
       "range_pos": 28.8,
@@ -1026,6 +1162,8 @@
     {
       "symbol": "WELCORP",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 2202.6,
       "rsi": 41.0,
       "range_pos": 31.7,
@@ -1041,6 +1179,8 @@
     {
       "symbol": "WELENT",
       "signal": "HOLD",
+      "prev_signal": "HOLD",
+      "changed": false,
       "price": 676.15,
       "rsi": 45.2,
       "range_pos": 23.3,
@@ -1056,6 +1196,8 @@
     {
       "symbol": "ACE",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 1329.2,
       "rsi": 67.2,
       "range_pos": 81.7,
@@ -1071,6 +1213,8 @@
     {
       "symbol": "ACUTAAS",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 4250.0,
       "rsi": 64.1,
       "range_pos": 80.0,
@@ -1086,6 +1230,8 @@
     {
       "symbol": "AJAXENGG",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 609.05,
       "rsi": 59.4,
       "range_pos": 65.1,
@@ -1101,6 +1247,8 @@
     {
       "symbol": "ANANDRATHI",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 2440.0,
       "rsi": 68.5,
       "range_pos": 71.4,
@@ -1116,6 +1264,8 @@
     {
       "symbol": "APOLLOHOSP",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 9360.0,
       "rsi": 65.4,
       "range_pos": 92.4,
@@ -1131,6 +1281,8 @@
     {
       "symbol": "ASTRAMICRO",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 1784.4,
       "rsi": 60.5,
       "range_pos": 80.6,
@@ -1146,6 +1298,8 @@
     {
       "symbol": "AVALON",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 2120.4,
       "rsi": 56.6,
       "range_pos": 79.0,
@@ -1161,6 +1315,8 @@
     {
       "symbol": "BANCOINDIA",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 798.1,
       "rsi": 79.2,
       "range_pos": 78.7,
@@ -1176,6 +1332,8 @@
     {
       "symbol": "BOSCHLTD",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 56900.0,
       "rsi": 77.4,
       "range_pos": 92.1,
@@ -1191,6 +1349,8 @@
     {
       "symbol": "CGCL",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 247.25,
       "rsi": 63.8,
       "range_pos": 92.2,
@@ -1206,6 +1366,8 @@
     {
       "symbol": "COFORGE",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 2269.0,
       "rsi": 67.2,
       "range_pos": 96.1,
@@ -1221,6 +1383,8 @@
     {
       "symbol": "CORONA",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 2686.4,
       "rsi": 67.8,
       "range_pos": 91.3,
@@ -1236,6 +1400,8 @@
     {
       "symbol": "CUPID",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 465.2,
       "rsi": 76.4,
       "range_pos": 92.0,
@@ -1251,6 +1417,8 @@
     {
       "symbol": "DATAPATTNS",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 4693.0,
       "rsi": 63.4,
       "range_pos": 68.6,
@@ -1266,6 +1434,8 @@
     {
       "symbol": "DIACABS",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 417.15,
       "rsi": 69.3,
       "range_pos": 97.0,
@@ -1281,6 +1451,8 @@
     {
       "symbol": "EICHERMOT",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 8301.0,
       "rsi": 66.5,
       "range_pos": 89.6,
@@ -1296,6 +1468,8 @@
     {
       "symbol": "ENDURANCE",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 2757.8,
       "rsi": 66.9,
       "range_pos": 96.6,
@@ -1311,6 +1485,8 @@
     {
       "symbol": "ENGINERSIN",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 307.1,
       "rsi": 54.4,
       "range_pos": 57.0,
@@ -1326,6 +1502,8 @@
     {
       "symbol": "FINEORG",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 6622.0,
       "rsi": 83.6,
       "range_pos": 92.9,
@@ -1341,6 +1519,8 @@
     {
       "symbol": "FORCEMOT",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 24620.0,
       "rsi": 83.4,
       "range_pos": 92.9,
@@ -1356,6 +1536,8 @@
     {
       "symbol": "FSL",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 295.35,
       "rsi": 56.3,
       "range_pos": 77.3,
@@ -1371,6 +1553,8 @@
     {
       "symbol": "HDFCAMC",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 2682.5,
       "rsi": 58.8,
       "range_pos": 58.3,
@@ -1386,6 +1570,8 @@
     {
       "symbol": "ICICIBANK",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 1674.0,
       "rsi": 64.8,
       "range_pos": 90.7,
@@ -1401,6 +1587,8 @@
     {
       "symbol": "INDHOTEL",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 920.25,
       "rsi": 62.5,
       "range_pos": 77.0,
@@ -1416,6 +1604,8 @@
     {
       "symbol": "INOXINDIA",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 2339.0,
       "rsi": 65.1,
       "range_pos": 88.5,
@@ -1431,6 +1621,8 @@
     {
       "symbol": "IOC",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 146.87,
       "rsi": 57.0,
       "range_pos": 56.1,
@@ -1446,6 +1638,8 @@
     {
       "symbol": "JYOTICNC",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 1193.8,
       "rsi": 68.1,
       "range_pos": 86.3,
@@ -1461,6 +1655,8 @@
     {
       "symbol": "KALYANKJIL",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 689.4,
       "rsi": 58.0,
       "range_pos": 64.4,
@@ -1476,6 +1672,8 @@
     {
       "symbol": "KFINTECH",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 986.9,
       "rsi": 61.3,
       "range_pos": 77.4,
@@ -1491,6 +1689,8 @@
     {
       "symbol": "KOVAI",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 7281.5,
       "rsi": 71.3,
       "range_pos": 84.5,
@@ -1506,6 +1706,8 @@
     {
       "symbol": "KPRMILL",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 1241.2,
       "rsi": 64.3,
       "range_pos": 74.3,
@@ -1521,6 +1723,8 @@
     {
       "symbol": "KRISHANA",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 248.28,
       "rsi": 60.0,
       "range_pos": 56.4,
@@ -1536,6 +1740,8 @@
     {
       "symbol": "LAURUSLABS",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 2724.0,
       "rsi": 69.3,
       "range_pos": 91.0,
@@ -1551,6 +1757,8 @@
     {
       "symbol": "LOTUSDEV",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 235.33,
       "rsi": 55.0,
       "range_pos": 78.6,
@@ -1566,6 +1774,8 @@
     {
       "symbol": "M&M",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 3480.0,
       "rsi": 62.1,
       "range_pos": 65.0,
@@ -1581,6 +1791,8 @@
     {
       "symbol": "MAHABANK",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 107.16,
       "rsi": 73.4,
       "range_pos": 100.0,
@@ -1596,6 +1808,8 @@
     {
       "symbol": "MARINE",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 461.7,
       "rsi": 58.8,
       "range_pos": 82.5,
@@ -1611,6 +1825,8 @@
     {
       "symbol": "MOTILALOFS",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 1295.4,
       "rsi": 72.1,
       "range_pos": 95.2,
@@ -1626,6 +1842,8 @@
     {
       "symbol": "MSUMI",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 41.12,
       "rsi": 58.1,
       "range_pos": 59.4,
@@ -1641,6 +1859,8 @@
     {
       "symbol": "MTARTECH",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 7118.5,
       "rsi": 64.3,
       "range_pos": 81.3,
@@ -1656,6 +1876,8 @@
     {
       "symbol": "NAVINFLUOR",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 11406.0,
       "rsi": 74.1,
       "range_pos": 78.4,
@@ -1671,6 +1893,8 @@
     {
       "symbol": "NEULANDLAB",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 21985.0,
       "rsi": 60.6,
       "range_pos": 68.7,
@@ -1686,6 +1910,8 @@
     {
       "symbol": "NH",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 2103.4,
       "rsi": 72.2,
       "range_pos": 89.8,
@@ -1701,6 +1927,8 @@
     {
       "symbol": "NYKAA",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 376.5,
       "rsi": 60.3,
       "range_pos": 77.2,
@@ -1716,6 +1944,8 @@
     {
       "symbol": "PERSISTENT",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 6361.0,
       "rsi": 59.1,
       "range_pos": 80.5,
@@ -1731,6 +1961,8 @@
     {
       "symbol": "PGIL",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 1565.4,
       "rsi": 69.5,
       "range_pos": 96.5,
@@ -1746,6 +1978,8 @@
     {
       "symbol": "PRIVISCL",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 3876.9,
       "rsi": 72.4,
       "range_pos": 92.0,
@@ -1761,6 +1995,8 @@
     {
       "symbol": "ROSSTECH",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 1638.8,
       "rsi": 59.6,
       "range_pos": 65.7,
@@ -1776,6 +2012,8 @@
     {
       "symbol": "RPEL",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 2137.7,
       "rsi": 69.8,
       "range_pos": 96.3,
@@ -1791,6 +2029,8 @@
     {
       "symbol": "SAILIFE",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 2014.2,
       "rsi": 73.4,
       "range_pos": 88.5,
@@ -1806,6 +2046,8 @@
     {
       "symbol": "SAMBHV",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 181.89,
       "rsi": 59.8,
       "range_pos": 78.0,
@@ -1821,6 +2063,8 @@
     {
       "symbol": "SBCL",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 1263.2,
       "rsi": 73.8,
       "range_pos": 94.4,
@@ -1836,6 +2080,8 @@
     {
       "symbol": "SHAILY",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 3525.8,
       "rsi": 63.6,
       "range_pos": 89.7,
@@ -1851,6 +2097,8 @@
     {
       "symbol": "SHARDAMOTR",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 1151.0,
       "rsi": 70.2,
       "range_pos": 89.9,
@@ -1866,6 +2114,8 @@
     {
       "symbol": "SHRIPISTON",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 4337.9,
       "rsi": 54.2,
       "range_pos": 79.6,
@@ -1881,6 +2131,8 @@
     {
       "symbol": "SIGNATURE",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 873.8,
       "rsi": 62.1,
       "range_pos": 70.5,
@@ -1896,6 +2148,8 @@
     {
       "symbol": "SKFINDUS",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 2761.7,
       "rsi": 64.6,
       "range_pos": 91.6,
@@ -1911,6 +2165,8 @@
     {
       "symbol": "SUDEEPPHRM",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 1524.5,
       "rsi": 69.3,
       "range_pos": 76.7,
@@ -1926,6 +2182,8 @@
     {
       "symbol": "TECHM",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 955.5,
       "rsi": 61.3,
       "range_pos": 86.0,
@@ -1941,6 +2199,8 @@
     {
       "symbol": "TITAN",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 4811.8,
       "rsi": 56.7,
       "range_pos": 67.9,
@@ -1956,6 +2216,8 @@
     {
       "symbol": "TVSMOTOR",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 4480.0,
       "rsi": 54.7,
       "range_pos": 57.2,
@@ -1971,6 +2233,8 @@
     {
       "symbol": "UNIONBANK",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 213.34,
       "rsi": 61.1,
       "range_pos": 65.5,
@@ -1986,6 +2250,8 @@
     {
       "symbol": "UNOMINDA",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 1436.0,
       "rsi": 64.8,
       "range_pos": 83.1,
@@ -2001,6 +2267,8 @@
     {
       "symbol": "ZYDUSLIFE",
       "signal": "SELL",
+      "prev_signal": "SELL",
+      "changed": false,
       "price": 1254.9,
       "rsi": 63.6,
       "range_pos": 92.3,

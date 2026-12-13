@@ -99,6 +99,19 @@ def get_growth_screened(conn):
 
 def main():
     conn = sqlite3.connect(DATABASE, timeout=30)
+    # Load previous signals before overwrite so we can mark changed rows.
+    previous_signals = {}
+    try:
+        if OUTPUT_JSON.exists():
+            with open(OUTPUT_JSON) as prev_file:
+                previous_data = json.load(prev_file)
+            previous_signals = {
+                row["symbol"]: row.get("signal")
+                for row in previous_data.get("signals", [])
+                if "symbol" in row
+            }
+    except Exception:
+        previous_signals = {}
     try:
         latest_date = conn.execute("SELECT MAX(trade_date) FROM daily_prices").fetchone()[0]
 
@@ -259,9 +272,12 @@ def main():
                 logic = (f"Neutral: RSI={cur_rsi:.1f}, range_pos={cur_rp:.1f}, "
                          f"mom5={cur_mom5:.1f}%, mom10={cur_mom10:.1f}%")
 
+            prev_signal = previous_signals.get(sym)
             signals.append({
                 "symbol": sym,
                 "signal": signal,
+                "prev_signal": prev_signal,
+                "changed": prev_signal is None or prev_signal != signal,
                 "price": round(cur_price, 2),
                 "rsi": round(cur_rsi, 1),
                 "range_pos": round(cur_rp, 1),

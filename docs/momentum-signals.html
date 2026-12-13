@@ -65,6 +65,8 @@
     <thead>
       <tr>
         <th>Signal</th>
+        <th>Previous</th>
+        <th>Changed</th>
         <th>Symbol</th>
         <th>Price</th>
         <th>RSI</th>
@@ -144,6 +146,8 @@ function renderTable() {
   tbody.innerHTML = rows.map(r => `
     <tr>
       <td><span class="badge ${r.signal}">${r.signal}</span></td>
+      <td>${r.prev_signal || '—'}</td>
+      <td>${r.changed ? (r.prev_signal ? 'Yes' : 'NEW') : '—'}</td>
       <td class="signal-col">${r.symbol}</td>
       <td>${r.price.toLocaleString()}</td>
       <td>${r.rsi}</td>
