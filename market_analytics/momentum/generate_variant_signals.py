@@ -75,7 +75,10 @@ def get_growth_screened(conn, as_of_date=None, pit_symbols=None):
     fii_change = {}
     if fii_available:
         for sym, *_ in rows:
-            fii_rows = conn.execute("SELECT fii_pct FROM fii_holdings WHERE symbol=? ORDER BY period_end DESC LIMIT 4", (sym,)).fetchall()
+            if as_of_date:
+                fii_rows = conn.execute("SELECT fii_pct FROM fii_holdings WHERE symbol=? AND period_end <= ? ORDER BY period_end DESC LIMIT 4", (sym, as_of_date)).fetchall()
+            else:
+                fii_rows = conn.execute("SELECT fii_pct FROM fii_holdings WHERE symbol=? ORDER BY period_end DESC LIMIT 4", (sym,)).fetchall()
             if len(fii_rows) >= 2 and fii_rows[0][0] is not None:
                 base_idx = 2 if (len(fii_rows) >= 3 and fii_rows[2][0] is not None) else 1
                 if fii_rows[base_idx][0] is not None:
@@ -91,7 +94,10 @@ def get_growth_screened(conn, as_of_date=None, pit_symbols=None):
     # price momentum filter
     out = {}
     for sym, info in screened.items():
-        rows = conn.execute("SELECT close FROM daily_prices WHERE symbol=? ORDER BY trade_date", (sym,)).fetchall()
+        if as_of_date:
+            rows = conn.execute("SELECT close, trade_date FROM daily_prices WHERE symbol=? AND trade_date <= ? ORDER BY trade_date", (sym, as_of_date)).fetchall()
+        else:
+            rows = conn.execute("SELECT close, trade_date FROM daily_prices WHERE symbol=? ORDER BY trade_date", (sym,)).fetchall()
         closes = [r[0] for r in rows if r[0] is not None]
         if len(closes) < 200: continue
         s = pd.Series(closes, dtype=float)
@@ -183,11 +189,10 @@ def main():
     args = ap.parse_args()
     year = args.year
     as_of_date = f"{year}-12-31" if year else None
+    # PIT mode is fully point-in-time as of as_of_date: use every growth score,
+    # FII holding and price series available on or before as_of_date. Do not
+    # restrict the universe to a fixed start-of-year list.
     pit_symbols = None
-    if args.pit and year is not None:
-        import json as _j
-        pu = _j.load(open(ROOT/"outputs"/"momentum"/"pit_universe.json"))
-        pit_symbols = pu.get(str(year), [])
     conn = sqlite3.connect(DATABASE, timeout=30)
     try:
         for v in VARIANTS:
