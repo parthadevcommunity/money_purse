@@ -2,6 +2,72 @@
   "variant": "strict_trades",
   "trades": [
     {
+      "symbol": "KALYANKJIL",
+      "entry_date": "2025-01-09",
+      "exit_date": "2026-02-12",
+      "entry_price": 657.93,
+      "exit_price": 430.74,
+      "return_pct": -34.53,
+      "days_held": 270,
+      "exit_reason": "signal",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "TRENT",
+      "entry_date": "2025-01-09",
+      "exit_date": "2026-04-06",
+      "entry_price": 6608.11,
+      "exit_price": 2551.96,
+      "return_pct": -61.38,
+      "days_held": 303,
+      "exit_reason": "signal",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "360ONE",
+      "entry_date": "2025-01-10",
+      "exit_date": "2026-02-03",
+      "entry_price": 1102.14,
+      "exit_price": 1152.55,
+      "return_pct": 4.57,
+      "days_held": 262,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "MOTILALOFS",
+      "entry_date": "2025-01-10",
+      "exit_date": "2026-02-10",
+      "entry_price": 864.33,
+      "exit_price": 820.95,
+      "return_pct": -5.02,
+      "days_held": 267,
+      "exit_reason": "signal",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "DIXON",
+      "entry_date": "2025-01-13",
+      "exit_date": "2026-02-04",
+      "entry_price": 15815.94,
+      "exit_price": 11669.02,
+      "return_pct": -26.22,
+      "days_held": 262,
+      "exit_reason": "signal",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "MANKIND",
+      "entry_date": "2025-01-13",
+      "exit_date": "2026-02-25",
+      "entry_price": 2594.93,
+      "exit_price": 2155.7,
+      "return_pct": -16.93,
+      "days_held": 277,
+      "exit_reason": "signal",
+      "win": "LOSS"
+    },
+    {
       "symbol": "PERSISTENT",
       "entry_date": "2025-01-13",
       "exit_date": "2026-04-01",
@@ -9,6 +75,28 @@
       "exit_price": 5031.62,
       "return_pct": -15.09,
       "days_held": 299,
+      "exit_reason": "signal",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "BSE",
+      "entry_date": "2025-02-28",
+      "exit_date": "2026-03-16",
+      "entry_price": 1535.66,
+      "exit_price": 2855.08,
+      "return_pct": 85.92,
+      "days_held": 255,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "KOTAKBANK",
+      "entry_date": "2025-06-03",
+      "exit_date": "2026-06-11",
+      "entry_price": 407.73,
+      "exit_price": 392.67,
+      "return_pct": -3.69,
+      "days_held": 252,
       "exit_reason": "signal",
       "win": "LOSS"
     },
@@ -24,6 +112,61 @@
       "win": "WIN"
     },
     {
+      "symbol": "TVSMOTOR",
+      "entry_date": "2025-07-11",
+      "exit_date": "2026-07-22",
+      "entry_price": 2744.91,
+      "exit_price": 3907.6,
+      "return_pct": 42.36,
+      "days_held": 252,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "POONAWALLA",
+      "entry_date": "2025-07-25",
+      "exit_date": "2026-08-06",
+      "entry_price": 413.3,
+      "exit_price": 490.85,
+      "return_pct": 18.76,
+      "days_held": 253,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "UNIONBANK",
+      "entry_date": "2025-07-28",
+      "exit_date": "2026-08-06",
+      "entry_price": 129.61,
+      "exit_price": 182.5,
+      "return_pct": 40.8,
+      "days_held": 252,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "UNOMINDA",
+      "entry_date": "2025-10-10",
+      "exit_date": "2026-11-02",
+      "entry_price": 1217.02,
+      "exit_price": 1118.7,
+      "return_pct": -8.08,
+      "days_held": 260,
+      "exit_reason": "signal",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "WAAREEENER",
+      "entry_date": "2025-11-07",
+      "exit_date": "2026-12-11",
+      "entry_price": 3273.63,
+      "exit_price": 2379.3,
+      "return_pct": -27.32,
+      "days_held": 269,
+      "exit_reason": "time_stop",
+      "win": "LOSS"
+    },
+    {
       "symbol": "MCX",
       "entry_date": "2026-03-23",
       "exit_date": "2026-12-11",
@@ -35,6 +178,127 @@
       "win": "WIN"
     },
     {
+      "symbol": "SHRIRAMFIN",
+      "entry_date": "2026-05-13",
+      "exit_date": "2026-12-11",
+      "entry_price": 908.23,
+      "exit_price": 905.85,
+      "return_pct": -0.26,
+      "days_held": 145,
+      "exit_reason": "time_stop",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "PFC",
+      "entry_date": "2026-06-01",
+      "exit_date": "2026-12-11",
+      "entry_price": 407.64,
+      "exit_price": 317.05,
+      "return_pct": -22.22,
+      "days_held": 133,
+      "exit_reason": "time_stop",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "HINDZINC",
+      "entry_date": "2026-06-05",
+      "exit_date": "2026-12-11",
+      "entry_price": 566.8,
+      "exit_price": 540.95,
+      "return_pct": -4.56,
+      "days_held": 129,
+      "exit_reason": "time_stop",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "HINDCOPPER",
+      "entry_date": "2026-06-08",
+      "exit_date": "2026-12-11",
+      "entry_price": 504.24,
+      "exit_price": 397.55,
+      "return_pct": -21.16,
+      "days_held": 128,
+      "exit_reason": "time_stop",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "NATIONALUM",
+      "entry_date": "2026-06-08",
+      "exit_date": "2026-12-11",
+      "entry_price": 372.11,
+      "exit_price": 296.3,
+      "return_pct": -20.37,
+      "days_held": 128,
+      "exit_reason": "time_stop",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "GVT&D",
+      "entry_date": "2026-07-03",
+      "exit_date": "2026-12-11",
+      "entry_price": 4390.63,
+      "exit_price": 4156.0,
+      "return_pct": -5.34,
+      "days_held": 110,
+      "exit_reason": "time_stop",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "BSE",
+      "entry_date": "2026-07-07",
+      "exit_date": "2026-12-11",
+      "entry_price": 3673.72,
+      "exit_price": 4085.0,
+      "return_pct": 11.2,
+      "days_held": 108,
+      "exit_reason": "time_stop",
+      "win": "WIN"
+    },
+    {
+      "symbol": "KEI",
+      "entry_date": "2026-07-08",
+      "exit_date": "2026-12-11",
+      "entry_price": 5030.5,
+      "exit_price": 3765.0,
+      "return_pct": -25.16,
+      "days_held": 107,
+      "exit_reason": "time_stop",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "POLYCAB",
+      "entry_date": "2026-07-09",
+      "exit_date": "2026-12-11",
+      "entry_price": 9074.0,
+      "exit_price": 7428.0,
+      "return_pct": -18.14,
+      "days_held": 106,
+      "exit_reason": "time_stop",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "PREMIERENE",
+      "entry_date": "2026-07-22",
+      "exit_date": "2026-12-11",
+      "entry_price": 1021.32,
+      "exit_price": 815.5,
+      "return_pct": -20.15,
+      "days_held": 97,
+      "exit_reason": "time_stop",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "CUMMINSIND",
+      "entry_date": "2026-08-19",
+      "exit_date": "2026-12-11",
+      "entry_price": 5220.0,
+      "exit_price": 4251.0,
+      "return_pct": -18.56,
+      "days_held": 77,
+      "exit_reason": "time_stop",
+      "win": "LOSS"
+    },
+    {
       "symbol": "ANTHEM",
       "entry_date": "2026-09-28",
       "exit_date": "2026-12-11",
@@ -44,17 +308,51 @@
       "days_held": 50,
       "exit_reason": "time_stop",
       "win": "WIN"
+    },
+    {
+      "symbol": "DIXON",
+      "entry_date": "2026-09-30",
+      "exit_date": "2026-12-11",
+      "entry_price": 13100.0,
+      "exit_price": 12421.0,
+      "return_pct": -5.18,
+      "days_held": 48,
+      "exit_reason": "time_stop",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "JSWINFRA",
+      "entry_date": "2026-10-21",
+      "exit_date": "2026-12-11",
+      "entry_price": 320.55,
+      "exit_price": 331.85,
+      "return_pct": 3.53,
+      "days_held": 35,
+      "exit_reason": "time_stop",
+      "win": "WIN"
     }
   ],
   "summary": {
-    "trades": 4,
-    "win_rate": 75.0,
-    "avg_return": 21.66,
-    "median_return": 20.08,
-    "avg_hold_days": 194.5,
-    "best": 77.87,
-    "worst": -15.09,
-    "start": "2025-01-13",
-    "end": "2026-12-11"
+    "trades": 30,
+    "win_rate": 33.3,
+    "avg_return": -1.68,
+    "median_return": -5.18,
+    "avg_hold_days": 185.4,
+    "best": 85.92,
+    "worst": -61.38,
+    "start": "2025-01-09",
+    "end": "2026-12-11",
+    "by_year": {
+      "2025": {
+        "trades": 15,
+        "wins": 6,
+        "win_rate": 40.0
+      },
+      "2026": {
+        "trades": 15,
+        "wins": 4,
+        "win_rate": 26.7
+      }
+    }
   }
 }
