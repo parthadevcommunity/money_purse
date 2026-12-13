@@ -112,7 +112,7 @@ def backtest_symbol(frame, args):
         exit_price = close.iloc[exit_idx]
         ret = (exit_price / entry_price - 1) * 100
         days = int(exit_idx - i)
-        trades.append({"symbol": None, "entry_date": frame.index[i].strftime("%Y-%m-%d"), "exit_date": frame.index[exit_idx].strftime("%Y-%m-%d"), "return_pct": round(ret, 2), "days_held": days, "exit_reason": exit_reason, "win": "WIN" if ret > 0 else "LOSS"})
+        trades.append({"symbol": None, "entry_date": frame.index[i].strftime("%Y-%m-%d"), "exit_date": frame.index[exit_idx].strftime("%Y-%m-%d"), "entry_price": round(float(entry_price), 2), "exit_price": round(float(exit_price), 2), "return_pct": round(ret, 2), "days_held": days, "exit_reason": exit_reason, "win": "WIN" if ret > 0 else "LOSS"})
         i = exit_idx + 1
     return trades
 
