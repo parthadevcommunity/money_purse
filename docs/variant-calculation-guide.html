@@ -27,6 +27,17 @@ ul{margin:6px 0 6px 20px}
 <select id="variant-select" style="min-width:260px;margin:8px 0 18px"></select>
 <div id="variant-view"></div>
 
+<section class="variant-section" id="sec-search" style="display:none">
+<h2>Search for a variant</h2>
+<p>Type a word or part of a name to narrow the list. Try <code>RSI</code>, <code>EMA50</code>, <code>trend</code>, <code>stop</code>, <code>min126</code>, <code>strict</code> or <code>no time</code>. Press Enter to open the first match.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+<input id="variant-search" type="search" placeholder="Search variants by name, key or rule" style="flex:1 1 320px;min-width:240px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:#0b1424;color:var(--text);font:inherit" aria-label="Search variants">
+<button id="variant-clear" type="button" style="padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:#16233b;color:var(--text);cursor:pointer">Clear</button>
+</div>
+<p id="variant-search-status" class="sub" style="margin:6px 0"></p>
+<ul id="variant-search-list" style="columns:2;column-gap:24px;padding-left:18px"></ul>
+</section>
+
 <section class="variant-section" id="sec-shared">
 <h2>Shared calculation steps</h2>
 <p><b>Growth screen:</b> market cap is not Small Cap; ROE is at least 15; EPS growth is at least 10%; revenue growth is at least 15%; FII holding does not decrease when data is available; price is above the 200-day SMA; and 6-month momentum is at least 10%.</p>
@@ -1246,4 +1257,48 @@ ul{margin:6px 0 6px 20px}
 <table><thead><tr><th>Symbol</th><th>Entry</th><th>Entry price</th><th>Exit</th><th>Exit price</th><th>Return</th><th>Reason</th><th>Days</th><th>Win</th></tr></thead><tbody></tbody></table>
 <p><b>How it is calculated:</b> Start with the growth-screened universe. For each stock and date, calculate the indicators. Enter when all entry rules pass. Exit when the overbought exit passes, or when an early-exit rule passes, or when the time stop is reached. Do not exit before the minimum hold period. Apply the maximum hold period if it is set. Count the trade as a win if the return is above zero.</p>
 </section>
+<script>
+(function(){
+  var sel=document.getElementById("variant-select");
+  var search=document.getElementById("variant-search");
+  var status=document.getElementById("variant-search-status");
+  var list=document.getElementById("variant-search-list");
+  var clear=document.getElementById("variant-clear");
+  var results=[];
+  function render(q){
+    q=(q||"").trim().toLowerCase();
+    list.innerHTML="";
+    results=[];
+    Array.prototype.forEach.call(sel.options,function(opt){
+      var txt=(opt.textContent+" "+opt.value).toLowerCase();
+      if(!q || txt.indexOf(q)!==-1){
+        var li=document.createElement("li");
+        li.style.marginBottom="4px";
+        var b=document.createElement("button");
+        b.type="button";
+        b.textContent=opt.textContent;
+        b.style.cssText="width:100%;text-align:left;background:#16233b;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit";
+        b.addEventListener("click",function(){ opt.selected=true; sel.dispatchEvent(new Event("change")); if(q) search.value=""; });
+        li.appendChild(b);
+        list.appendChild(li);
+        if(!q) li.style.breakInside="avoid";
+      }
+    });
+    if(!q){ status.textContent="Type a word to filter the list."; }
+    else if(results.length===0){ status.textContent="No variant matches ""+q+""."; }
+    else { status.textContent=results.length+" match"+(results.length===1?"":"es")+" for ""+q+""."; }
+  }
+  search.addEventListener("input",function(){ render(search.value); });
+  clear.addEventListener("click",function(){ search.value=""; render(""); search.focus(); });
+  search.addEventListener("keydown",function(e){
+    if(e.key==="Enter"){
+      e.preventDefault();
+      var first=list.querySelector("button");
+      if(first) first.click();
+    }
+  });
+  sel.addEventListener("change",function(){ render(search.value); });
+  render("");
+})();
+</script>
 <script>const sel=document.getElementById("variant-select"); sel.innerHTML='<option value="shared">Shared calculation steps</option><option value="sec-dynnotime">Dynamic universe (no time stop)</option><option value="sec-notime">No time stop</option><option value="sec-base">Base (20-day stop)</option><option value="sec-dyn20">Dynamic universe (20-day stop)</option><option value="sec-exp_min126_max378">exp_min126_max378</option><option value="sec-exp_exit70">exp_exit70</option><option value="sec-exp_min180_max540">exp_min180_max540</option><option value="sec-exp_ema20_filter">exp_ema20_filter</option><option value="sec-dynnoearly">Dynamic (1y min / 3y max / NO early exit)</option><option value="sec-exp_min252_nostop">exp_min252_nostop</option><option value="sec-holdyr">Hold min year</option><option value="sec-exp_bad_mom">exp_bad_mom</option><option value="sec-exp_mombad20">exp_mombad20</option><option value="sec-mombad20">Bad-momentum early exit</option><option value="sec-exit60">Exit RSI>60</option><option value="sec-exp_stoploss20">exp_stoploss20</option><option value="sec-dyntrendrev">Dynamic (1y min / 3y max / trend reversal)</option><option value="sec-exp_trend_rev">exp_trend_rev</option><option value="sec-trendrev">Trend-reversal early exit</option><option value="sec-exp_strict_entry">exp_strict_entry</option><option value="sec-strict">Strict entry RSI<40/range<20</option><option value="sec-exp_bad_mom_strict">exp_bad_mom_strict</option><option value="sec-exp_trend_rev_strict">exp_trend_rev_strict</option><option value="sec-ema50">EMA50 entry filter</option><option value="sec-ema50_sma200entry">EMA50 + entry above SMA200</option><option value="sec-exp_ema50_ema20">exp_ema50_ema20</option><option value="sec-exp_ema50_entry_sma200">exp_ema50_entry_sma200</option><option value="sec-exp_ema50_exit60">exp_ema50_exit60</option><option value="sec-exp_ema50_stoploss20">exp_ema50_stoploss20</option><option value="sec-exp_min180_ema50">exp_min180_ema50</option><option value="sec-exp_require_ema50">exp_require_ema50</option><option value="sec-exp_ema50_min378">exp_ema50_min378</option><option value="sec-exp_ema50_min504">exp_ema50_min504</option><option value="sec-exp_ema50_min504_max1095">exp_ema50_min504_max1095</option><option value="sec-exp_ema50_min630_max1095">exp_ema50_min630_max1095</option><option value="sec-exp_ema50_min756_max1095">exp_ema50_min756_max1095</option><option value="sec-exp_ema50_min756_nostop">exp_ema50_min756_nostop</option><option value="sec-exp_ema50_strict">exp_ema50_strict</option><option value="sec-exp_ema50_strict2">exp_ema50_strict2</option>'; function show(){const val=sel.value; document.querySelectorAll(".variant-section").forEach(s=>{s.style.display = (s.id===val)?"block":"none";});} sel.addEventListener("change",show); if(sel.options.length) { sel.selectedIndex=1; show(); } </script></main></body></html>
