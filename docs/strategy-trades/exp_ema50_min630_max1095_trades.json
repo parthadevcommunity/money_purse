@@ -3,10 +3,10 @@
   "trades": [
     {
       "symbol": "ANTHEM",
-      "entry_date": "2026-09-23",
+      "entry_date": "2026-06-04",
       "exit_date": "2026-12-11",
-      "return_pct": 15.89,
-      "days_held": 53,
+      "return_pct": 37.45,
+      "days_held": 130,
       "exit_reason": "time_stop",
       "win": "WIN"
     },
@@ -153,6 +153,15 @@
       "days_held": 644,
       "exit_reason": "signal",
       "win": "WIN"
+    },
+    {
+      "symbol": "MCX",
+      "entry_date": "2016-11-15",
+      "exit_date": "2019-06-26",
+      "return_pct": -30.19,
+      "days_held": 645,
+      "exit_reason": "signal",
+      "win": "LOSS"
     },
     {
       "symbol": "MCX",
@@ -309,14 +318,14 @@
     }
   ],
   "summary": {
-    "trades": 34,
-    "win_rate": 91.2,
-    "avg_return": 91.17,
-    "median_return": 55.21,
-    "avg_hold_days": 506.1,
+    "trades": 35,
+    "win_rate": 88.6,
+    "avg_return": 88.32,
+    "median_return": 52.59,
+    "avg_hold_days": 512.3,
     "best": 436.07,
-    "worst": -8.38,
-    "start": "2017-03-20",
+    "worst": -30.19,
+    "start": "2016-11-15",
     "end": "2026-12-11"
   }
 }

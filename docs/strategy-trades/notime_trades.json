@@ -3,12 +3,48 @@
   "trades": [
     {
       "symbol": "ANTHEM",
+      "entry_date": "2026-06-04",
+      "exit_date": "2026-06-12",
+      "return_pct": 5.79,
+      "days_held": 6,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "ANTHEM",
+      "entry_date": "2026-07-08",
+      "exit_date": "2026-07-20",
+      "return_pct": 5.76,
+      "days_held": 8,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "ANTHEM",
       "entry_date": "2026-09-23",
       "exit_date": "2026-11-03",
       "return_pct": -3.11,
       "days_held": 27,
       "exit_reason": "signal",
       "win": "LOSS"
+    },
+    {
+      "symbol": "APOLLOHOSP",
+      "entry_date": "2016-11-02",
+      "exit_date": "2016-12-13",
+      "return_pct": -4.89,
+      "days_held": 28,
+      "exit_reason": "signal",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "APOLLOHOSP",
+      "entry_date": "2016-12-20",
+      "exit_date": "2017-01-03",
+      "return_pct": 2.17,
+      "days_held": 10,
+      "exit_reason": "signal",
+      "win": "WIN"
     },
     {
       "symbol": "APOLLOHOSP",
@@ -525,6 +561,24 @@
     },
     {
       "symbol": "BHARTIARTL",
+      "entry_date": "2016-11-08",
+      "exit_date": "2016-11-28",
+      "return_pct": 4.56,
+      "days_held": 13,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "BHARTIARTL",
+      "entry_date": "2016-12-19",
+      "exit_date": "2017-01-05",
+      "return_pct": 5.11,
+      "days_held": 13,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "BHARTIARTL",
       "entry_date": "2017-03-17",
       "exit_date": "2017-03-30",
       "return_pct": 1.25,
@@ -909,6 +963,15 @@
       "days_held": 1,
       "exit_reason": "end_of_data",
       "win": "WIN"
+    },
+    {
+      "symbol": "CHOLAFIN",
+      "entry_date": "2016-11-03",
+      "exit_date": "2016-12-23",
+      "return_pct": -17.74,
+      "days_held": 35,
+      "exit_reason": "signal",
+      "win": "LOSS"
     },
     {
       "symbol": "CHOLAFIN",
@@ -1380,6 +1443,24 @@
     },
     {
       "symbol": "COFORGE",
+      "entry_date": "2016-10-27",
+      "exit_date": "2016-11-25",
+      "return_pct": 2.1,
+      "days_held": 19,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "COFORGE",
+      "entry_date": "2016-12-26",
+      "exit_date": "2017-01-02",
+      "return_pct": 3.87,
+      "days_held": 5,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "COFORGE",
       "entry_date": "2017-01-31",
       "exit_date": "2017-03-14",
       "return_pct": 3.15,
@@ -1753,6 +1834,15 @@
       "exit_date": "2026-10-09",
       "return_pct": 5.2,
       "days_held": 17,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "LAURUSLABS",
+      "entry_date": "2017-11-10",
+      "exit_date": "2017-12-18",
+      "return_pct": 0.71,
+      "days_held": 26,
       "exit_reason": "signal",
       "win": "WIN"
     },
@@ -2163,12 +2253,21 @@
     },
     {
       "symbol": "LODHA",
-      "entry_date": "2022-04-25",
-      "exit_date": "2022-05-20",
-      "return_pct": 0.31,
-      "days_held": 18,
+      "entry_date": "2022-02-14",
+      "exit_date": "2022-03-30",
+      "return_pct": -8.63,
+      "days_held": 30,
       "exit_reason": "signal",
-      "win": "WIN"
+      "win": "LOSS"
+    },
+    {
+      "symbol": "LODHA",
+      "entry_date": "2022-04-18",
+      "exit_date": "2022-05-20",
+      "return_pct": -9.59,
+      "days_held": 23,
+      "exit_reason": "signal",
+      "win": "LOSS"
     },
     {
       "symbol": "LODHA",
@@ -2415,10 +2514,28 @@
     },
     {
       "symbol": "MCX",
-      "entry_date": "2017-01-12",
+      "entry_date": "2016-11-15",
+      "exit_date": "2016-11-17",
+      "return_pct": 6.85,
+      "days_held": 2,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "MCX",
+      "entry_date": "2016-11-21",
+      "exit_date": "2016-12-09",
+      "return_pct": 9.17,
+      "days_held": 14,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "MCX",
+      "entry_date": "2016-12-22",
       "exit_date": "2017-03-20",
-      "return_pct": -6.98,
-      "days_held": 44,
+      "return_pct": -8.56,
+      "days_held": 59,
       "exit_reason": "signal",
       "win": "LOSS"
     },
@@ -2865,6 +2982,15 @@
     },
     {
       "symbol": "PERSISTENT",
+      "entry_date": "2016-11-10",
+      "exit_date": "2016-12-16",
+      "return_pct": -3.07,
+      "days_held": 25,
+      "exit_reason": "signal",
+      "win": "LOSS"
+    },
+    {
+      "symbol": "PERSISTENT",
       "entry_date": "2017-01-27",
       "exit_date": "2017-02-09",
       "return_pct": 2.67,
@@ -3222,6 +3348,15 @@
       "days_held": 16,
       "exit_reason": "signal",
       "win": "WIN"
+    },
+    {
+      "symbol": "RADICO",
+      "entry_date": "2016-11-15",
+      "exit_date": "2017-01-04",
+      "return_pct": -3.66,
+      "days_held": 36,
+      "exit_reason": "signal",
+      "win": "LOSS"
     },
     {
       "symbol": "RADICO",
@@ -3645,6 +3780,15 @@
       "days_held": 9,
       "exit_reason": "signal",
       "win": "WIN"
+    },
+    {
+      "symbol": "TITAN",
+      "entry_date": "2016-10-26",
+      "exit_date": "2016-12-30",
+      "return_pct": -12.98,
+      "days_held": 45,
+      "exit_reason": "signal",
+      "win": "LOSS"
     },
     {
       "symbol": "TITAN",
@@ -4111,6 +4255,33 @@
       "exit_date": "2026-12-08",
       "return_pct": 4.96,
       "days_held": 4,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "ZYDUSLIFE",
+      "entry_date": "2016-11-07",
+      "exit_date": "2016-11-10",
+      "return_pct": 4.38,
+      "days_held": 3,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "ZYDUSLIFE",
+      "entry_date": "2016-11-15",
+      "exit_date": "2016-11-23",
+      "return_pct": 9.43,
+      "days_held": 6,
+      "exit_reason": "signal",
+      "win": "WIN"
+    },
+    {
+      "symbol": "ZYDUSLIFE",
+      "entry_date": "2016-12-16",
+      "exit_date": "2017-01-06",
+      "return_pct": 0.86,
+      "days_held": 15,
       "exit_reason": "signal",
       "win": "WIN"
     },
@@ -4620,14 +4791,14 @@
     }
   ],
   "summary": {
-    "trades": 513,
-    "win_rate": 71.3,
-    "avg_return": 1.49,
+    "trades": 532,
+    "win_rate": 71.1,
+    "avg_return": 1.43,
     "median_return": 3.19,
-    "avg_hold_days": 15.4,
+    "avg_hold_days": 15.5,
     "best": 20.94,
     "worst": -52.08,
-    "start": "2017-01-12",
+    "start": "2016-10-26",
     "end": "2026-12-11"
   }
 }
