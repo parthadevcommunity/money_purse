@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NSE Ticker Search</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0b1020; --panel:#111a2e; --line:#26334d; --muted:#9aabc7; --text:#edf3ff; --accent:#7dd3fc; }
+    * { box-sizing:border-box }
+    body { margin:0; background:radial-gradient(ellipse at top,#172746,var(--bg) 55%); color:var(--text); font:14px/1.45 system-ui,-apple-system,sans-serif }
+    main { max-width:900px; margin:auto; padding:30px 22px 48px }
+    h1 { margin:0; font-size:clamp(24px,4vw,34px) }
+    .sub { color:var(--muted); margin:6px 0 18px }
+    .toolbar { display:flex; gap:10px; align-items:center; margin:18px 0 }
+    input { flex:1; min-height:44px; border:1px solid var(--line); border-radius:10px; background:#101a2d; color:var(--text); padding:0 14px; font:inherit; font-size:16px }
+    button { min-height:44px; border:1px solid var(--line); border-radius:10px; background:#101a2d; color:var(--text); padding:0 16px; cursor:pointer; font:inherit }
+    button:hover { border-color:var(--accent) }
+    .results { margin-top:18px }
+    .result { border:1px solid var(--line); border-radius:12px; background:#0e1729ef; padding:12px 14px; margin-bottom:10px }
+    .result .symbol { font-weight:700; font-size:16px; color:var(--accent) }
+    .result .company { margin-top:2px }
+    .result .meta { color:var(--muted); font-size:12px; margin-top:4px }
+    .empty { color:var(--muted); padding:20px 0 }
+    .status { color:var(--muted); font-size:12px; margin-top:8px }
+  </style>
+</head>
+<body>
+<main>
+  <h1>NSE Ticker Search</h1>
+  <div class="sub">Fast search by company name or ticker symbol. Data partition: NSE.</div>
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="Search company or ticker…" aria-label="Search company or ticker" autofocus>
+    <button id="rebuild" type="button">Rebuild index</button>
+  </div>
+  <div class="status" id="status"></div>
+  <div class="results" id="results"><div class="empty">Type to search…</div></div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+let timer = null;
+async function doSearch(q){
+  const res = document.querySelector('#results');
+  if(!q || q.length < 1){ res.innerHTML = '<div class="empty">Type to search…</div>'; return; }
+  try {
+    const r = await fetch(`/api/search?q=${encodeURIComponent(q)}&limit=50`);
+    const d = await r.json();
+    const rows = d.results || [];
+    if(!rows.length){ res.innerHTML = '<div class="empty">No matches.</div>'; return; }
+    res.innerHTML = rows.map(r => `
+      <div class="result">
+        <div class="symbol">${escapeHtml(r.symbol)}</div>
+        <div class="company">${escapeHtml(r.company || '—')}</div>
+        <div class="meta">${escapeHtml(r.sector || '')} · partition: ${escapeHtml(r.partition || 'NSE')}</div>
+      </div>`).join('');
+  } catch(e){
+    res.innerHTML = '<div class="empty">Search failed.</div>';
+  }
+}
+function escapeHtml(v){ return String(v??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+document.querySelector('#q').addEventListener('input', e => {
+  clearTimeout(timer);
+  const q = e.target.value.trim();
+  timer = setTimeout(() => doSearch(q), 150);
+});
+document.querySelector('#rebuild').addEventListener('click', async () => {
+  const st = document.querySelector('#status');
+  st.textContent = 'Rebuilding index…';
+  try {
+    const r = await fetch('/api/rebuild');
+    const d = await r.json();
+    st.textContent = `Indexed ${d.indexed} rows.`;
+  } catch(e){ st.textContent = 'Rebuild failed.'; }
+});
+</script>
+</body>
+</html>
+EOF
+echo done
