@@ -20,6 +20,9 @@
   <div class="sub nav-links"><strong>Rank pages:</strong> <a href="value.html">Value ranks</a> · <a href="growth.html">Growth ranks</a> · <a href="growth-value.html">Growth + Value ranks (50/50)</a> · <a href="growth-momentum.html">Growth + Momentum ranks (75/25)</a> · <a href="value-momentum.html">Value + Momentum ranks (50/50)</a> · <a href="combined.html">Combined ranks</a> · <a href="macro.html">Nifty factor macro</a></div>
   <div class="sub nav-links"><strong>Tools:</strong> <a href="graphs.html">Graphs & history</a> · <a href="momentum-signals.html">Momentum signals (Buy/Sell/Hold)</a> · <a href="variant-calculation-guide.html">Variant calculation guide</a> · <a href="stock-trend.html">Stock trend</a></div>
   <div class="sub" id="info">Loading saved V2 snapshots…</div>
+  <h2 class="sector-heading">Sector index</h2>
+  <div class="sector-note" id="sector-note">Change in each mapped sector index between its latest saved closes on or before the selected rank date. Industrials uses the Nifty Infrastructure index as a broad proxy. This is index performance, not the average stock return.</div>
+  <div class="sector-grid" id="sector-summary"></div>
   <section class="sector-panel" aria-labelledby="sector-rank-heading">
     <h2 id="sector-rank-heading">Sector rank difference</h2>
     <div class="sector-note">Average Momentum rank of each sector's ranked stocks, ordered from best average rank (#1) to worst. Change compares the selected snapshot with an earlier one. Positive change means the sector improved. Unclassified stocks are excluded.</div>
@@ -34,9 +37,6 @@
     </div>
     <div class="sector-grid" id="sector-rank-summary"><div class="unavailable">Loading sector rank changes…</div></div>
   </section>
-  <h2 class="sector-heading">Sector index</h2>
-  <div class="sector-note" id="sector-note">Change in each mapped sector index between its latest saved closes on or before the selected rank date. Industrials uses the Nifty Infrastructure index as a broad proxy. This is index performance, not the average stock return.</div>
-  <div class="sector-grid" id="sector-summary"></div>
   <section class="breadth-panel" aria-labelledby="breadth-heading">
     <h2 class="sector-heading" id="breadth-heading">Sector stock momentum breadth</h2>
     <div class="sector-note">Compare sector momentum breadth, return strength, and historical forward returns. Lines use a 5-snapshot moving average. V2 awards 30 points for its 52-week-high check; that check is unavailable until 252 price sessions exist for a stock, so early score-share values are affected by limited stored history.</div>
