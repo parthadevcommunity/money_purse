@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stocks Breaking Out to Multi-Year Highs</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1020;--panel:#111a2e;--line:#26334d;--muted:#9aabc7;--text:#edf3ff;--accent:#7dd3fc;--up:#22c55e;--down:#ef4444}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172746,var(--bg) 55%);color:var(--text);font:14px/1.45 system-ui,-apple-system,sans-serif}
+    main{max-width:1500px;margin:auto;padding:24px 22px 48px}h1{margin:0;font-size:clamp(24px,4vw,34px)}.sub{color:var(--muted);margin-top:6px}.home{display:inline-block;margin-bottom:16px;color:var(--accent);text-decoration:none;font-weight:600}
+    .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 14px}input,select{min-height:40px;border:1px solid var(--line);border-radius:10px;background:#101a2d;color:var(--text);padding:0 12px;font:inherit}input{flex:1 1 240px;max-width:320px}select{min-width:150px}
+    .panel{overflow:hidden;border:1px solid var(--line);border-radius:14px;background:#0e1729ef}.table-wrap{overflow:auto;max-height:76vh}table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-variant-numeric:tabular-nums}th,td{padding:10px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid #202d43}th{position:sticky;top:0;background:#17243a;color:#d9e7fb;font-size:12px}th button{all:unset;cursor:pointer;font:inherit}th button:hover{color:var(--accent)}tbody tr:hover{background:#15233a}td:first-child,th:first-child{position:sticky;left:0;background:#111d31;z-index:1}th:first-child{z-index:2;background:#17243a}.positive{color:var(--up)}.negative{color:var(--down)}.foot{color:var(--muted);font-size:12px;margin:12px 2px}.error{padding:22px;color:#fecaca}.empty{padding:22px;color:var(--muted)}
+  </style>
+</head>
+<body>
+<main>
+  <a class="home" href="index.html">← Home (Momentum Ranks)</a>
+  <h1>Stocks Breaking Out to Multi-Year Highs</h1>
+  <div class="sub">Stocks whose latest close is at or above the highest close of the previous lookback period. Static snapshot generated from the local price cache.</div>
+  <div class="toolbar">
+    <label for="lookback">Lookback (years)</label>
+    <select id="lookback"><option value="1">1 year</option><option value="2">2 years</option><option value="3" selected>3 years</option><option value="5">5 years</option><option value="10">10 years</option></select>
+    <input id="search" type="search" placeholder="Search symbol, company, sector…" aria-label="Search">
+    <select id="sector"><option value="">All sectors</option></select>
+    <select id="cap"><option value="">All market caps</option></select>
+    <label for="minvol">Min volume ratio</label>
+    <select id="minvol"><option value="0" selected>Any</option><option value="1">≥ 1.0x</option><option value="1.5">≥ 1.5x</option><option value="2">≥ 2.0x</option></select>
+  </div>
+  <div class="foot" id="info">Loading breakouts…</div>
+  <section class="panel"><div class="table-wrap" id="table"><div class="error">Loading…</div></div></section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let allData = null;
+let rows = [];
+let sortKey = 'breakout_pct';
+let sortDir = -1;
+const cols = [{key:'symbol',label:'Symbol'},{key:'company',label:'Company'},{key:'sector',label:'Sector'},{key:'market_cap',label:'Market cap'},{key:'last_date',label:'Last date'},{key:'close',label:'Close'},{key:'prior_high',label:'Prior high'},{key:'prior_high_date',label:'Prior high date'},{key:'years_since_high',label:'Years since high'},{key:'breakout_pct',label:'Breakout %'},{key:'volume_ratio',label:'Volume ratio'}];
+function compare(a,b,key){const x=a[key],y=b[key];const nx=Number(x),ny=Number(y);if(x!==null&&y!==null&&Number.isFinite(nx)&&Number.isFinite(ny))return nx-ny;return String(x??'').localeCompare(String(y??''),undefined,{numeric:true,sensitivity:'base'});}
+function render(){const q=$('#search').value.trim().toLowerCase();const sector=$('#sector').value;const cap=$('#cap').value;const minvol=parseFloat($('#minvol').value)||0;let filtered=rows.filter(r=>(!q||[r.symbol,r.company,r.sector,r.market_cap].join(' ').toLowerCase().includes(q))&&(!sector||r.sector===sector)&&(!cap||r.market_cap===cap)&&((r.volume_ratio||0)>=minvol));filtered.sort((a,b)=>sortDir*compare(a,b,sortKey));const head=`<thead><tr>${cols.map(c=>`<th><button data-key="${esc(c.key)}">${esc(c.label)} ${sortKey===c.key?(sortDir===1?'↑':'↓'):''}</button></th>`).join('')}</tr></thead>`;const body=filtered.map(r=>`<tr>${cols.map(c=>{const v=r[c.key];let text=v??'—';let cls='';if(c.key==='breakout_pct'&&Number.isFinite(Number(v))){text=`${Number(v)>0?'+':''}${Number(v).toFixed(2)}%`;cls=Number(v)>0?'positive':Number(v)<0?'negative':'';}else if(c.key==='close'||c.key==='prior_high'){text=Number.isFinite(Number(v))?Number(v).toFixed(2):(v??'—');}else if(c.key==='volume_ratio'||c.key==='years_since_high'){text=Number.isFinite(Number(v))?Number(v).toFixed(2):(v??'—');}return `<td class="${cls}">${esc(text)}</td>`;}).join('')}</tr>`).join('');$('#table').innerHTML=`<table>${head}<tbody>${body}</tbody></table>`;$('#info').textContent=`${filtered.length.toLocaleString()} of ${rows.length.toLocaleString()} breakouts · lookback ${$('#lookback').value} years · generated ${esc(allData.generated_at)}`;}
+function loadLookback(){const y=$('#lookback').value;rows=(allData.lookbacks&&allData.lookbacks[y])||[];const sectors=[...new Set(rows.map(r=>r.sector).filter(Boolean))].sort();const caps=[...new Set(rows.map(r=>r.market_cap).filter(Boolean))].sort();$('#sector').innerHTML='<option value="">All sectors</option>'+sectors.map(s=>`<option>${esc(s)}</option>`).join('');$('#cap').innerHTML='<option value="">All market caps</option>'+caps.map(s=>`<option>${esc(s)}</option>`).join('');render();}
+async function init(){try{const r=await fetch('breakout.json',{cache:'no-store'});allData=await r.json();loadLookback();}catch(e){$('#table').innerHTML=`<div class="error">${esc(e.message)}</div>`;}}
+$('#lookback').addEventListener('change',loadLookback);$('#minvol').addEventListener('change',render);['search','sector','cap'].forEach(id=>$('#'+id).addEventListener(id==='search'?'input':'change',render));$('#table').addEventListener('click',e=>{const btn=e.target.closest('th button');if(!btn)return;const key=btn.dataset.key;if(sortKey===key)sortDir*=-1;else{sortKey=key;sortDir=-1;}render();});init();
+</script>
+</body>
+</html>
