@@ -36,11 +36,13 @@
     body.fullpage .cards, body.fullpage .reasons, body.fullpage #chart-volume, body.fullpage #chart-macd, body.fullpage #chart-rsi { display:none }
     body.fullpage .chart { height: 70vh }
     @media(max-width:700px){ .chart{height:260px} }
+      .links{display:flex;flex-wrap:wrap;gap:8px 14px;margin:10px 0 18px;font-size:13px}.links a{color:var(--accent);text-decoration:none}.links a:hover{text-decoration:underline}
   </style>
 </head>
 <body>
 <main>
   <h1>Stock Trend Analysis</h1>
+  <nav class="links"><a href="index.html">Home (Momentum ranks)</a><a href="value.html">Value ranks</a><a href="growth.html">Growth ranks</a><a href="growth-value.html">Growth + Value ranks (50/50)</a><a href="growth-momentum.html">Growth + Momentum ranks (75/25)</a><a href="value-momentum.html">Value + Momentum ranks (50/50)</a><a href="combined.html">Combined ranks</a><a href="macro.html">Nifty factor macro</a></nav>
   <div class="sub" id="source">Loading watchlist…</div>
 
   <div class="toolbar">

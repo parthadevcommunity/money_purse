@@ -1,0 +1,786 @@
+{
+  "income-statement": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "income_statement": [
+        {
+          "category": "revenue",
+          "history": [
+            {
+              "value": 162.15,
+              "period": "Mar 2018",
+              "change": "+23.76%"
+            },
+            {
+              "value": 131.02,
+              "period": "Mar 2017",
+              "change": "+9.74%"
+            },
+            {
+              "value": 119.39,
+              "period": "Mar 2016",
+              "change": "+0.26%"
+            },
+            {
+              "value": 119.08,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "category": "operating_profit",
+          "history": [
+            {
+              "value": 12.77,
+              "period": "Mar 2018",
+              "change": "+58.04%"
+            },
+            {
+              "value": 8.08,
+              "period": "Mar 2017",
+              "change": "+101.5%"
+            },
+            {
+              "value": 4.01,
+              "period": "Mar 2016",
+              "change": "+10.77%"
+            },
+            {
+              "value": 3.62,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "category": "net_profit",
+          "history": [
+            {
+              "value": 10.07,
+              "period": "Mar 2018",
+              "change": "+38.32%"
+            },
+            {
+              "value": 7.28,
+              "period": "Mar 2017",
+              "change": "+118.62%"
+            },
+            {
+              "value": 3.33,
+              "period": "Mar 2016",
+              "change": "-43.56%"
+            },
+            {
+              "value": 5.9,
+              "period": "Mar 2015"
+            }
+          ]
+        }
+      ],
+      "full_statement": [
+        {
+          "particular": "Revenue",
+          "history": [
+            {
+              "period": "Mar 2018"
+            },
+            {
+              "period": "Mar 2017"
+            },
+            {
+              "period": "Mar 2016"
+            },
+            {
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Other Income",
+          "history": [
+            {
+              "value": 2.49,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 1.95,
+              "period": "Mar 2017"
+            },
+            {
+              "value": 8.51,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 7.38,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Total Revenue",
+          "history": [
+            {
+              "value": 164.64,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 133.12,
+              "period": "Mar 2017"
+            },
+            {
+              "value": 127.9,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 126.46,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Total Expenses",
+          "history": [
+            {
+              "value": 151.87,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 125.03,
+              "period": "Mar 2017"
+            },
+            {
+              "value": 123.89,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 120.85,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Profit Before Tax",
+          "history": [
+            {
+              "value": 12.77,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 8.08,
+              "period": "Mar 2017"
+            },
+            {
+              "value": 4.01,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 5.61,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Tax",
+          "history": [
+            {
+              "value": 2.7,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 0.81,
+              "period": "Mar 2017"
+            },
+            {
+              "value": 0.68,
+              "period": "Mar 2016"
+            },
+            {
+              "value": -0.29,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Profit After Tax",
+          "history": [
+            {
+              "value": 10.07,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 7.28,
+              "period": "Mar 2017"
+            },
+            {
+              "value": 3.33,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 5.9,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "EPS - Basic",
+          "history": [
+            {
+              "value": 1.79,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 1.31,
+              "period": "Mar 2017"
+            },
+            {
+              "value": 0.6,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 1.06,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "EPS - Diluted",
+          "history": [
+            {
+              "value": 1.78,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 1.31,
+              "period": "Mar 2017"
+            },
+            {
+              "value": 0.6,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 1.06,
+              "period": "Mar 2015"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "balance-sheet": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "history": [
+        {
+          "total_asset": 534.51,
+          "total_liability": 479.77,
+          "period": "Mar 2018"
+        },
+        {
+          "total_asset": 286.02,
+          "total_liability": 243.82,
+          "period": "Mar 2017"
+        },
+        {
+          "total_asset": 254.97,
+          "total_liability": 220.05,
+          "period": "Mar 2016"
+        },
+        {
+          "total_asset": 228.31,
+          "total_liability": 196.71,
+          "period": "Mar 2015"
+        }
+      ],
+      "full_statement": [
+        {
+          "particular": "Non-Current Assets",
+          "history": [
+            {
+              "value": 26.49,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 25.39,
+              "period": "Mar 2017"
+            },
+            {
+              "value": 24.47,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 15.17,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Current Assets",
+          "history": [
+            {
+              "value": 508.01,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 260.62,
+              "period": "Mar 2017"
+            },
+            {
+              "value": 230.49,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 213.14,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Total Assets",
+          "history": [
+            {
+              "value": 534.51,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 286.02,
+              "period": "Mar 2017"
+            },
+            {
+              "value": 254.97,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 228.31,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Current Liabilities",
+          "history": [
+            {
+              "value": 478.6,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 242.86,
+              "period": "Mar 2017"
+            },
+            {
+              "value": 219.18,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 196.0,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Net Current Asset",
+          "history": [
+            {
+              "value": 29.41,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 17.77,
+              "period": "Mar 2017"
+            },
+            {
+              "value": 11.32,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 17.13,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Non-Current Liabilities",
+          "history": [
+            {
+              "value": 1.16,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 0.96,
+              "period": "Mar 2017"
+            },
+            {
+              "value": 0.87,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 0.71,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Equity Capital",
+          "history": [
+            {
+              "value": 54.74,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 42.2,
+              "period": "Mar 2017"
+            },
+            {
+              "value": 34.92,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 31.6,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Total Equity & Liabilities",
+          "history": [
+            {
+              "value": 534.51,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 286.02,
+              "period": "Mar 2017"
+            },
+            {
+              "value": 254.97,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 228.31,
+              "period": "Mar 2015"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "cash-flow": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "cash_flow": [
+        {
+          "category": "operating",
+          "history": [
+            {
+              "value": -173.91,
+              "period": "Mar 2018",
+              "change": "-438.61%"
+            },
+            {
+              "value": 51.36,
+              "period": "Mar 2017",
+              "change": "+354.38%"
+            },
+            {
+              "value": -20.19,
+              "period": "Mar 2016",
+              "change": "+2.75%"
+            },
+            {
+              "value": -20.76,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "category": "investing",
+          "history": [
+            {
+              "value": -23.48,
+              "period": "Mar 2018",
+              "change": "-1034.3%"
+            },
+            {
+              "value": -2.07,
+              "period": "Mar 2017",
+              "change": "-110.42%"
+            },
+            {
+              "value": 19.86,
+              "period": "Mar 2016",
+              "change": "+157.18%"
+            },
+            {
+              "value": -34.73,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "category": "financing",
+          "history": [
+            {
+              "value": 187.52,
+              "period": "Mar 2018",
+              "change": "+506.33%"
+            },
+            {
+              "value": -46.15,
+              "period": "Mar 2017",
+              "change": "-6788.06%"
+            },
+            {
+              "value": -0.67,
+              "period": "Mar 2016",
+              "change": "-101.17%"
+            },
+            {
+              "value": 57.21,
+              "period": "Mar 2015"
+            }
+          ]
+        }
+      ],
+      "full_statement": [
+        {
+          "particular": "Profit before tax",
+          "history": [
+            {
+              "value": 12.77,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 8.08,
+              "period": "Mar 2017"
+            },
+            {
+              "value": 4.01,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 5.61,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Income before WC changes",
+          "history": [
+            {
+              "value": 13.23,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 12.72,
+              "period": "Mar 2017"
+            },
+            {
+              "value": 9.3,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 8.23,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Change in Assets",
+          "history": [
+            {
+              "value": -232.4,
+              "period": "Mar 2018"
+            },
+            {
+              "value": -24.91,
+              "period": "Mar 2017"
+            },
+            {
+              "value": -46.88,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 10.68,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Change in Liabilities",
+          "history": [
+            {
+              "value": 48.52,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 64.63,
+              "period": "Mar 2017"
+            },
+            {
+              "value": 17.83,
+              "period": "Mar 2016"
+            },
+            {
+              "value": -39.67,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Change in WC",
+          "history": [
+            {
+              "value": -183.88,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 39.72,
+              "period": "Mar 2017"
+            },
+            {
+              "value": -29.05,
+              "period": "Mar 2016"
+            },
+            {
+              "value": -28.99,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Cash flow from Operations",
+          "history": [
+            {
+              "value": -173.91,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 51.36,
+              "period": "Mar 2017"
+            },
+            {
+              "value": -20.19,
+              "period": "Mar 2016"
+            },
+            {
+              "value": -20.76,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Cash flow from Investing",
+          "history": [
+            {
+              "value": -23.48,
+              "period": "Mar 2018"
+            },
+            {
+              "value": -2.07,
+              "period": "Mar 2017"
+            },
+            {
+              "value": 19.86,
+              "period": "Mar 2016"
+            },
+            {
+              "value": -34.73,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Cash flow from Financing",
+          "history": [
+            {
+              "value": 187.52,
+              "period": "Mar 2018"
+            },
+            {
+              "value": -46.15,
+              "period": "Mar 2017"
+            },
+            {
+              "value": -0.67,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 57.21,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Total Cash Flow",
+          "history": [
+            {
+              "value": -9.87,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 3.15,
+              "period": "Mar 2017"
+            },
+            {
+              "value": -1.01,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 1.71,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Cash (Start of the year)",
+          "history": [
+            {
+              "value": 17.23,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 14.09,
+              "period": "Mar 2017"
+            },
+            {
+              "value": 15.09,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 13.38,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Cash (End of the year)",
+          "history": [
+            {
+              "value": 7.37,
+              "period": "Mar 2018"
+            },
+            {
+              "value": 17.23,
+              "period": "Mar 2017"
+            },
+            {
+              "value": 14.09,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 15.09,
+              "period": "Mar 2015"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

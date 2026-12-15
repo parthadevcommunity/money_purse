@@ -1,0 +1,526 @@
+{
+  "income-statement": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "income_statement": [
+        {
+          "category": "revenue",
+          "history": [
+            {
+              "value": 201.72,
+              "period": "Mar 2012",
+              "change": "+9.63%"
+            },
+            {
+              "value": 184.0,
+              "period": "Mar 2011",
+              "change": "+17.37%"
+            },
+            {
+              "value": 156.77,
+              "period": "Mar 2010",
+              "change": "-7.19%"
+            },
+            {
+              "value": 168.91,
+              "period": "Mar 2009"
+            }
+          ]
+        },
+        {
+          "category": "operating_profit",
+          "history": [
+            {
+              "value": 18.04,
+              "period": "Mar 2012",
+              "change": "+17.83%"
+            },
+            {
+              "value": 15.31,
+              "period": "Mar 2011",
+              "change": "+210.55%"
+            },
+            {
+              "value": 4.93,
+              "period": "Mar 2010",
+              "change": "-56.49%"
+            },
+            {
+              "value": 11.33,
+              "period": "Mar 2009"
+            }
+          ]
+        },
+        {
+          "category": "net_profit",
+          "history": [
+            {
+              "value": 12.04,
+              "period": "Mar 2012",
+              "change": "+29.18%"
+            },
+            {
+              "value": 9.32,
+              "period": "Mar 2011",
+              "change": "+274.3%"
+            },
+            {
+              "value": 2.49,
+              "period": "Mar 2010",
+              "change": "-66.53%"
+            },
+            {
+              "value": 7.44,
+              "period": "Mar 2009"
+            }
+          ]
+        }
+      ],
+      "full_statement": [
+        {
+          "particular": "Revenue",
+          "history": [
+            {
+              "value": 196.71,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 181.04,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "Other Income",
+          "history": [
+            {
+              "value": 2.88,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 2.96,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "Total Revenue",
+          "history": [
+            {
+              "value": 199.59,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 184.0,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "Total Expenses",
+          "history": [
+            {
+              "value": 183.68,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 168.68,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "Profit Before Tax",
+          "history": [
+            {
+              "value": 18.04,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 15.31,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "Tax",
+          "history": [
+            {
+              "value": 6.0,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 5.99,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "Profit After Tax",
+          "history": [
+            {
+              "value": 12.04,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 9.32,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "EPS - Basic",
+          "history": [
+            {
+              "value": 6.15,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 4.76,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "EPS - Diluted",
+          "history": [
+            {
+              "value": 6.15,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 4.76,
+              "period": "Mar 2011"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "balance-sheet": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "history": [
+        {
+          "total_asset": 385.09,
+          "total_liability": 282.04,
+          "period": "Mar 2012"
+        },
+        {
+          "total_asset": 384.38,
+          "total_liability": 286.5,
+          "period": "Mar 2011"
+        }
+      ],
+      "full_statement": [
+        {
+          "particular": "Non-Current Assets",
+          "history": [
+            {
+              "value": 325.96,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 331.96,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "Current Assets",
+          "history": [
+            {
+              "value": 59.14,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 52.42,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "Total Assets",
+          "history": [
+            {
+              "value": 385.09,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 384.38,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "Current Liabilities",
+          "history": [
+            {
+              "value": 142.51,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 159.15,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "Net Current Asset",
+          "history": [
+            {
+              "value": -83.38,
+              "period": "Mar 2012"
+            },
+            {
+              "value": -106.73,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "Non-Current Liabilities",
+          "history": [
+            {
+              "value": 139.53,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 127.34,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "Equity Capital",
+          "history": [
+            {
+              "value": 103.05,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 97.88,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "Total Equity & Liabilities",
+          "history": [
+            {
+              "value": 385.09,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 384.38,
+              "period": "Mar 2011"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "cash-flow": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "cash_flow": [
+        {
+          "category": "operating",
+          "history": [
+            {
+              "value": 53.46,
+              "period": "Mar 2012",
+              "change": "-4.65%"
+            },
+            {
+              "value": 56.07,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "category": "investing",
+          "history": [
+            {
+              "value": -7.44,
+              "period": "Mar 2012",
+              "change": "+25.08%"
+            },
+            {
+              "value": -9.93,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "category": "financing",
+          "history": [
+            {
+              "value": -44.49,
+              "period": "Mar 2012",
+              "change": "+1.59%"
+            },
+            {
+              "value": -45.21,
+              "period": "Mar 2011"
+            }
+          ]
+        }
+      ],
+      "full_statement": [
+        {
+          "particular": "Profit before tax",
+          "history": [
+            {
+              "value": 18.04,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 15.31,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "Income before WC changes",
+          "history": [
+            {
+              "value": 58.28,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 56.16,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "Change in Assets",
+          "history": [
+            {
+              "value": -2.02,
+              "period": "Mar 2012"
+            },
+            {
+              "value": -3.41,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "Change in Liabilities",
+          "history": [
+            {
+              "value": 0.34,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 6.01,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "Change in WC",
+          "history": [
+            {
+              "value": -1.68,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 2.61,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "Cash flow from Operations",
+          "history": [
+            {
+              "value": 53.46,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 56.07,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "Cash flow from Investing",
+          "history": [
+            {
+              "value": -7.44,
+              "period": "Mar 2012"
+            },
+            {
+              "value": -9.93,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "Cash flow from Financing",
+          "history": [
+            {
+              "value": -44.49,
+              "period": "Mar 2012"
+            },
+            {
+              "value": -45.21,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "Total Cash Flow",
+          "history": [
+            {
+              "value": 1.54,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 0.93,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "Cash (Start of the year)",
+          "history": [
+            {
+              "value": 8.8,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 7.87,
+              "period": "Mar 2011"
+            }
+          ]
+        },
+        {
+          "particular": "Cash (End of the year)",
+          "history": [
+            {
+              "value": 10.34,
+              "period": "Mar 2012"
+            },
+            {
+              "value": 8.8,
+              "period": "Mar 2011"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

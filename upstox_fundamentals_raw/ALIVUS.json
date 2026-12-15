@@ -1,0 +1,103 @@
+{
+  "income-statement": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "income_statement": [
+        {
+          "category": "revenue",
+          "history": [
+            {
+              "value": 1885.98,
+              "period": "Mar 2021",
+              "change": "+21.73%"
+            },
+            {
+              "value": 1549.3,
+              "period": "Mar 2020",
+              "change": "+74.69%"
+            },
+            {
+              "value": 886.86,
+              "period": "Mar 2019"
+            }
+          ]
+        },
+        {
+          "category": "operating_profit",
+          "history": [
+            {
+              "value": 470.94,
+              "period": "Mar 2021",
+              "change": "+11.84%"
+            },
+            {
+              "value": 421.07,
+              "period": "Mar 2020",
+              "change": "+84.44%"
+            },
+            {
+              "value": 228.3,
+              "period": "Mar 2019"
+            }
+          ]
+        },
+        {
+          "category": "net_profit",
+          "history": [
+            {
+              "value": 351.58,
+              "period": "Mar 2021",
+              "change": "+12.29%"
+            },
+            {
+              "value": 313.1,
+              "period": "Mar 2020",
+              "change": "+60.08%"
+            },
+            {
+              "value": 195.59,
+              "period": "Mar 2019"
+            }
+          ]
+        }
+      ],
+      "full_statement": []
+    }
+  },
+  "balance-sheet": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "history": [],
+      "full_statement": []
+    }
+  },
+  "cash-flow": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "cash_flow": [
+        {
+          "category": "operating",
+          "history": []
+        },
+        {
+          "category": "investing",
+          "history": []
+        },
+        {
+          "category": "financing",
+          "history": []
+        }
+      ],
+      "full_statement": []
+    }
+  }
+}

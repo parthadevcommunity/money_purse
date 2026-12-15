@@ -1,0 +1,88 @@
+{
+  "income-statement": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "income_statement": [
+        {
+          "category": "revenue",
+          "history": [
+            {
+              "value": 137.07,
+              "period": "Mar 2003",
+              "change": "+11.06%"
+            },
+            {
+              "value": 123.42,
+              "period": "Mar 2002"
+            }
+          ]
+        },
+        {
+          "category": "operating_profit",
+          "history": [
+            {
+              "value": 25.44,
+              "period": "Mar 2003",
+              "change": "+105.33%"
+            },
+            {
+              "value": 12.39,
+              "period": "Mar 2002"
+            }
+          ]
+        },
+        {
+          "category": "net_profit",
+          "history": [
+            {
+              "value": 22.65,
+              "period": "Mar 2003",
+              "change": "+107.99%"
+            },
+            {
+              "value": 10.89,
+              "period": "Mar 2002"
+            }
+          ]
+        }
+      ],
+      "full_statement": []
+    }
+  },
+  "balance-sheet": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "history": [],
+      "full_statement": []
+    }
+  },
+  "cash-flow": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "cash_flow": [
+        {
+          "category": "operating",
+          "history": []
+        },
+        {
+          "category": "investing",
+          "history": []
+        },
+        {
+          "category": "financing",
+          "history": []
+        }
+      ],
+      "full_statement": []
+    }
+  }
+}

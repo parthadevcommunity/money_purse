@@ -1,0 +1,11 @@
+{
+  "income-statement": {
+    "error": "429 Client Error: Too Many Requests for url: https://api.upstox.com/v2/fundamentals/INE330E01023/income-statement?type=consolidated&fs=true&time_period=yearly"
+  },
+  "balance-sheet": {
+    "error": "429 Client Error: Too Many Requests for url: https://api.upstox.com/v2/fundamentals/INE330E01023/balance-sheet?type=consolidated&fs=true"
+  },
+  "cash-flow": {
+    "error": "429 Client Error: Too Many Requests for url: https://api.upstox.com/v2/fundamentals/INE330E01023/cash-flow?type=consolidated&fs=true"
+  }
+}

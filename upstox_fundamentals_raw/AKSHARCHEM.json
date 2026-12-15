@@ -1,0 +1,496 @@
+{
+  "income-statement": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "income_statement": [
+        {
+          "category": "revenue",
+          "history": [
+            {
+              "value": 189.0,
+              "period": "Mar 2016",
+              "change": "-7.02%"
+            },
+            {
+              "value": 203.28,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "category": "operating_profit",
+          "history": [
+            {
+              "value": 25.93,
+              "period": "Mar 2016",
+              "change": "+10.29%"
+            },
+            {
+              "value": 23.51,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "category": "net_profit",
+          "history": [
+            {
+              "value": 16.64,
+              "period": "Mar 2016",
+              "change": "+4.0%"
+            },
+            {
+              "value": 16.0,
+              "period": "Mar 2015"
+            }
+          ]
+        }
+      ],
+      "full_statement": [
+        {
+          "particular": "Revenue",
+          "history": [
+            {
+              "value": 187.71,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 199.82,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Other Income",
+          "history": [
+            {
+              "value": 1.29,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 2.24,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Total Revenue",
+          "history": [
+            {
+              "value": 189.0,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 202.05,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Total Expenses",
+          "history": [
+            {
+              "value": 163.07,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 179.7,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Profit Before Tax",
+          "history": [
+            {
+              "value": 25.93,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 23.51,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Tax",
+          "history": [
+            {
+              "value": 9.29,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 7.51,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Profit After Tax",
+          "history": [
+            {
+              "value": 16.64,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 16.0,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "EPS - Basic",
+          "history": [
+            {
+              "value": 22.75,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 21.88,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "EPS - Diluted",
+          "history": [
+            {
+              "value": 22.75,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 21.88,
+              "period": "Mar 2015"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "balance-sheet": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "history": [
+        {
+          "total_asset": 155.11,
+          "total_liability": 70.11,
+          "period": "Mar 2016"
+        },
+        {
+          "total_asset": 146.48,
+          "total_liability": 75.03,
+          "period": "Mar 2015"
+        }
+      ],
+      "full_statement": [
+        {
+          "particular": "Non-Current Assets",
+          "history": [
+            {
+              "value": 84.48,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 76.61,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Current Assets",
+          "history": [
+            {
+              "value": 70.63,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 69.87,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Total Assets",
+          "history": [
+            {
+              "value": 155.11,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 146.48,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Current Liabilities",
+          "history": [
+            {
+              "value": 55.29,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 64.68,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Net Current Asset",
+          "history": [
+            {
+              "value": 15.34,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 5.18,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Non-Current Liabilities",
+          "history": [
+            {
+              "value": 14.82,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 10.35,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Equity Capital",
+          "history": [
+            {
+              "value": 85.01,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 71.45,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Total Equity & Liabilities",
+          "history": [
+            {
+              "value": 155.11,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 146.48,
+              "period": "Mar 2015"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "cash-flow": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "cash_flow": [
+        {
+          "category": "operating",
+          "history": [
+            {
+              "value": 13.3,
+              "period": "Mar 2016",
+              "change": "-52.84%"
+            },
+            {
+              "value": 28.2,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "category": "investing",
+          "history": [
+            {
+              "value": -10.94,
+              "period": "Mar 2016",
+              "change": "+15.59%"
+            },
+            {
+              "value": -12.96,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "category": "financing",
+          "history": [
+            {
+              "value": -2.4,
+              "period": "Mar 2016",
+              "change": "+84.24%"
+            },
+            {
+              "value": -15.23,
+              "period": "Mar 2015"
+            }
+          ]
+        }
+      ],
+      "full_statement": [
+        {
+          "particular": "Profit before tax",
+          "history": [
+            {
+              "value": 25.93,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 23.51,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Income before WC changes",
+          "history": [
+            {
+              "value": 32.24,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 28.5,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Change in Assets",
+          "history": [
+            {
+              "value": -0.53,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 2.75,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Change in Liabilities",
+          "history": [
+            {
+              "value": -10.57,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 2.77,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Change in WC",
+          "history": [
+            {
+              "value": -11.1,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 5.52,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Cash flow from Operations",
+          "history": [
+            {
+              "value": 13.3,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 28.2,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Cash flow from Investing",
+          "history": [
+            {
+              "value": -10.94,
+              "period": "Mar 2016"
+            },
+            {
+              "value": -12.96,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Cash flow from Financing",
+          "history": [
+            {
+              "value": -2.4,
+              "period": "Mar 2016"
+            },
+            {
+              "value": -15.23,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Total Cash Flow",
+          "history": [
+            {
+              "value": -0.03,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 0.01,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Cash (Start of the year)",
+          "history": [
+            {
+              "value": 0.61,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 0.6,
+              "period": "Mar 2015"
+            }
+          ]
+        },
+        {
+          "particular": "Cash (End of the year)",
+          "history": [
+            {
+              "value": 0.58,
+              "period": "Mar 2016"
+            },
+            {
+              "value": 0.61,
+              "period": "Mar 2015"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

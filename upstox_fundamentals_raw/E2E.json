@@ -1,0 +1,73 @@
+{
+  "income-statement": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "income_statement": [
+        {
+          "category": "revenue",
+          "history": [
+            {
+              "value": 279.59,
+              "period": "Mar 2026"
+            }
+          ]
+        },
+        {
+          "category": "operating_profit",
+          "history": [
+            {
+              "value": -21.2,
+              "period": "Mar 2026"
+            }
+          ]
+        },
+        {
+          "category": "net_profit",
+          "history": [
+            {
+              "value": -15.57,
+              "period": "Mar 2026"
+            }
+          ]
+        }
+      ],
+      "full_statement": []
+    }
+  },
+  "balance-sheet": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "history": [],
+      "full_statement": []
+    }
+  },
+  "cash-flow": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "cash_flow": [
+        {
+          "category": "operating",
+          "history": []
+        },
+        {
+          "category": "investing",
+          "history": []
+        },
+        {
+          "category": "financing",
+          "history": []
+        }
+      ],
+      "full_statement": []
+    }
+  }
+}

@@ -1,0 +1,790 @@
+{
+  "income-statement": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "income_statement": [
+        {
+          "category": "revenue",
+          "history": [
+            {
+              "value": 852.75,
+              "period": "Mar 2015",
+              "change": "+8.31%"
+            },
+            {
+              "value": 787.33,
+              "period": "Mar 2014",
+              "change": "+25.67%"
+            },
+            {
+              "value": 626.51,
+              "period": "Mar 2013",
+              "change": "+15.4%"
+            },
+            {
+              "value": 542.92,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "category": "operating_profit",
+          "history": [
+            {
+              "value": 155.12,
+              "period": "Mar 2015",
+              "change": "+38.27%"
+            },
+            {
+              "value": 112.19,
+              "period": "Mar 2014",
+              "change": "+542.19%"
+            },
+            {
+              "value": 17.47,
+              "period": "Mar 2013",
+              "change": "-68.44%"
+            },
+            {
+              "value": 55.36,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "category": "net_profit",
+          "history": [
+            {
+              "value": 102.02,
+              "period": "Mar 2015",
+              "change": "+41.18%"
+            },
+            {
+              "value": 72.26,
+              "period": "Mar 2014",
+              "change": "+223.02%"
+            },
+            {
+              "value": 22.37,
+              "period": "Mar 2013",
+              "change": "-42.21%"
+            },
+            {
+              "value": 38.71,
+              "period": "Mar 2012"
+            }
+          ]
+        }
+      ],
+      "full_statement": [
+        {
+          "particular": "Revenue",
+          "history": [
+            {
+              "value": 849.4,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 774.79,
+              "period": "Mar 2014"
+            },
+            {
+              "value": 621.67,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 538.71,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "Other Income",
+          "history": [
+            {
+              "value": 3.35,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 12.54,
+              "period": "Mar 2014"
+            },
+            {
+              "value": 4.84,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 4.21,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "Total Revenue",
+          "history": [
+            {
+              "value": 852.75,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 787.33,
+              "period": "Mar 2014"
+            },
+            {
+              "value": 626.51,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 542.91,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "Total Expenses",
+          "history": [
+            {
+              "value": 697.62,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 675.14,
+              "period": "Mar 2014"
+            },
+            {
+              "value": 577.25,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 487.55,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "Profit Before Tax",
+          "history": [
+            {
+              "value": 155.12,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 112.19,
+              "period": "Mar 2014"
+            },
+            {
+              "value": 33.37,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 55.36,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "Tax",
+          "history": [
+            {
+              "value": 53.1,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 39.92,
+              "period": "Mar 2014"
+            },
+            {
+              "value": 10.99,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 16.66,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "Profit After Tax",
+          "history": [
+            {
+              "value": 102.02,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 72.26,
+              "period": "Mar 2014"
+            },
+            {
+              "value": 22.37,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 38.71,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "EPS - Basic",
+          "history": [
+            {
+              "value": 32.76,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 23.21,
+              "period": "Mar 2014"
+            },
+            {
+              "value": 6.84,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 11.11,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "EPS - Diluted",
+          "history": [
+            {
+              "value": 32.76,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 23.21,
+              "period": "Mar 2014"
+            },
+            {
+              "value": 6.84,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 11.11,
+              "period": "Mar 2012"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "balance-sheet": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "history": [
+        {
+          "total_asset": 465.53,
+          "total_liability": 182.11,
+          "period": "Mar 2015"
+        },
+        {
+          "total_asset": 388.42,
+          "total_liability": 152.71,
+          "period": "Mar 2014"
+        },
+        {
+          "total_asset": 365.25,
+          "total_liability": 170.08,
+          "period": "Mar 2013"
+        },
+        {
+          "total_asset": 334.62,
+          "total_liability": 142.64,
+          "period": "Mar 2012"
+        }
+      ],
+      "full_statement": [
+        {
+          "particular": "Non-Current Assets",
+          "history": [
+            {
+              "value": 137.27,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 150.13,
+              "period": "Mar 2014"
+            },
+            {
+              "value": 174.84,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 160.77,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "Current Assets",
+          "history": [
+            {
+              "value": 328.26,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 238.29,
+              "period": "Mar 2014"
+            },
+            {
+              "value": 190.41,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 173.85,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "Total Assets",
+          "history": [
+            {
+              "value": 465.53,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 388.42,
+              "period": "Mar 2014"
+            },
+            {
+              "value": 365.25,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 334.62,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "Current Liabilities",
+          "history": [
+            {
+              "value": 171.34,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 140.76,
+              "period": "Mar 2014"
+            },
+            {
+              "value": 160.55,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 132.03,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "Net Current Asset",
+          "history": [
+            {
+              "value": 156.92,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 97.53,
+              "period": "Mar 2014"
+            },
+            {
+              "value": 29.86,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 41.81,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "Non-Current Liabilities",
+          "history": [
+            {
+              "value": 10.76,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 11.95,
+              "period": "Mar 2014"
+            },
+            {
+              "value": 9.53,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 10.61,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "Equity Capital",
+          "history": [
+            {
+              "value": 283.43,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 235.71,
+              "period": "Mar 2014"
+            },
+            {
+              "value": 195.17,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 191.98,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "Total Equity & Liabilities",
+          "history": [
+            {
+              "value": 465.53,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 388.42,
+              "period": "Mar 2014"
+            },
+            {
+              "value": 365.25,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 334.62,
+              "period": "Mar 2012"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "cash-flow": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "cash_flow": [
+        {
+          "category": "operating",
+          "history": [
+            {
+              "value": 142.98,
+              "period": "Mar 2015",
+              "change": "+11.02%"
+            },
+            {
+              "value": 128.79,
+              "period": "Mar 2014",
+              "change": "+239.99%"
+            },
+            {
+              "value": 37.88,
+              "period": "Mar 2013",
+              "change": "-37.56%"
+            },
+            {
+              "value": 60.67,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "category": "investing",
+          "history": [
+            {
+              "value": -27.49,
+              "period": "Mar 2015",
+              "change": "-15.99%"
+            },
+            {
+              "value": -23.7,
+              "period": "Mar 2014",
+              "change": "+25.89%"
+            },
+            {
+              "value": -31.98,
+              "period": "Mar 2013",
+              "change": "+4.05%"
+            },
+            {
+              "value": -33.33,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "category": "financing",
+          "history": [
+            {
+              "value": -32.14,
+              "period": "Mar 2015",
+              "change": "+59.08%"
+            },
+            {
+              "value": -78.55,
+              "period": "Mar 2014",
+              "change": "-619.32%"
+            },
+            {
+              "value": -10.92,
+              "period": "Mar 2013",
+              "change": "+52.97%"
+            },
+            {
+              "value": -23.22,
+              "period": "Mar 2012"
+            }
+          ]
+        }
+      ],
+      "full_statement": [
+        {
+          "particular": "Profit before tax",
+          "history": [
+            {
+              "value": 155.12,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 112.19,
+              "period": "Mar 2014"
+            },
+            {
+              "value": 33.37,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 55.36,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "Income before WC changes",
+          "history": [
+            {
+              "value": 174.81,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 156.03,
+              "period": "Mar 2014"
+            },
+            {
+              "value": 64.53,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 84.74,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "Change in Assets",
+          "history": [
+            {
+              "value": -8.97,
+              "period": "Mar 2015"
+            },
+            {
+              "value": -30.1,
+              "period": "Mar 2014"
+            },
+            {
+              "value": -21.57,
+              "period": "Mar 2013"
+            },
+            {
+              "value": -21.41,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "Change in Liabilities",
+          "history": [
+            {
+              "value": 16.34,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 20.24,
+              "period": "Mar 2014"
+            },
+            {
+              "value": 12.63,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 11.13,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "Change in WC",
+          "history": [
+            {
+              "value": 7.37,
+              "period": "Mar 2015"
+            },
+            {
+              "value": -9.87,
+              "period": "Mar 2014"
+            },
+            {
+              "value": -8.94,
+              "period": "Mar 2013"
+            },
+            {
+              "value": -10.28,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "Cash flow from Operations",
+          "history": [
+            {
+              "value": 142.98,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 128.79,
+              "period": "Mar 2014"
+            },
+            {
+              "value": 37.88,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 60.67,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "Cash flow from Investing",
+          "history": [
+            {
+              "value": -27.49,
+              "period": "Mar 2015"
+            },
+            {
+              "value": -23.7,
+              "period": "Mar 2014"
+            },
+            {
+              "value": -31.98,
+              "period": "Mar 2013"
+            },
+            {
+              "value": -33.33,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "Cash flow from Financing",
+          "history": [
+            {
+              "value": -32.14,
+              "period": "Mar 2015"
+            },
+            {
+              "value": -78.55,
+              "period": "Mar 2014"
+            },
+            {
+              "value": -10.92,
+              "period": "Mar 2013"
+            },
+            {
+              "value": -23.22,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "Total Cash Flow",
+          "history": [
+            {
+              "value": 83.35,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 26.54,
+              "period": "Mar 2014"
+            },
+            {
+              "value": -5.01,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 4.12,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "Cash (Start of the year)",
+          "history": [
+            {
+              "value": 48.93,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 20.76,
+              "period": "Mar 2014"
+            },
+            {
+              "value": 24.26,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 18.44,
+              "period": "Mar 2012"
+            }
+          ]
+        },
+        {
+          "particular": "Cash (End of the year)",
+          "history": [
+            {
+              "value": 130.46,
+              "period": "Mar 2015"
+            },
+            {
+              "value": 48.93,
+              "period": "Mar 2014"
+            },
+            {
+              "value": 20.76,
+              "period": "Mar 2013"
+            },
+            {
+              "value": 24.26,
+              "period": "Mar 2012"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "income-statement": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "income_statement": [
+        {
+          "category": "revenue",
+          "history": [
+            {
+              "value": 350.78,
+              "period": "Dec 2007",
+              "change": "+19.72%"
+            },
+            {
+              "value": 293.0,
+              "period": "Dec 2006",
+              "change": "+18.12%"
+            },
+            {
+              "value": 248.06,
+              "period": "Dec 2005",
+              "change": "+28.84%"
+            },
+            {
+              "value": 192.54,
+              "period": "Dec 2004"
+            }
+          ]
+        },
+        {
+          "category": "operating_profit",
+          "history": [
+            {
+              "value": 81.26,
+              "period": "Dec 2007",
+              "change": "+25.38%"
+            },
+            {
+              "value": 64.81,
+              "period": "Dec 2006",
+              "change": "+11.47%"
+            },
+            {
+              "value": 58.14,
+              "period": "Dec 2005",
+              "change": "+75.49%"
+            },
+            {
+              "value": 33.13,
+              "period": "Dec 2004"
+            }
+          ]
+        },
+        {
+          "category": "net_profit",
+          "history": [
+            {
+              "value": 53.68,
+              "period": "Dec 2007",
+              "change": "+25.86%"
+            },
+            {
+              "value": 42.65,
+              "period": "Dec 2006",
+              "change": "+7.51%"
+            },
+            {
+              "value": 39.67,
+              "period": "Dec 2005",
+              "change": "+94.65%"
+            },
+            {
+              "value": 20.38,
+              "period": "Dec 2004"
+            }
+          ]
+        }
+      ],
+      "full_statement": []
+    }
+  },
+  "balance-sheet": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "history": [],
+      "full_statement": []
+    }
+  },
+  "cash-flow": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "cash_flow": [
+        {
+          "category": "operating",
+          "history": []
+        },
+        {
+          "category": "investing",
+          "history": []
+        },
+        {
+          "category": "financing",
+          "history": []
+        }
+      ],
+      "full_statement": []
+    }
+  }
+}

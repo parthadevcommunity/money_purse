@@ -32,11 +32,13 @@
     .logic { color:var(--muted); font-size:12px; max-width:320px; white-space:normal }
     .green { color:#22c55e } .red { color:#ef4444 } .yellow { color:#fbbf24 }
     .filter-btns { display:flex; gap:6px; flex-wrap:wrap }
+      .links{display:flex;flex-wrap:wrap;gap:8px 14px;margin:10px 0 18px;font-size:13px}.links a{color:var(--accent);text-decoration:none}.links a:hover{text-decoration:underline}
   </style>
 </head>
 <body>
 <main>
   <h1>Momentum Signals</h1>
+  <nav class="links"><a href="index.html">Home (Momentum ranks)</a><a href="value.html">Value ranks</a><a href="growth.html">Growth ranks</a><a href="growth-value.html">Growth + Value ranks (50/50)</a><a href="growth-momentum.html">Growth + Momentum ranks (75/25)</a><a href="value-momentum.html">Value + Momentum ranks (50/50)</a><a href="combined.html">Combined ranks</a><a href="macro.html">Nifty factor macro</a></nav>
   <div class="sub"><a href="variant-calculation-guide.html" style="color:var(--accent)">Variant calculation guide</a></div>
   <div class="sub" id="source">Loading signals…</div>
   <div class="sub" id="desc" style="font-size:13px;color:#cbd5e1;max-width:1100px"></div>

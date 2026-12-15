@@ -4,9 +4,13 @@
 from __future__ import annotations
 
 import argparse
+import fcntl
+from collections import deque
+import os
 import sqlite3
 import subprocess
 import sys
+import time
 from datetime import date, datetime, time as datetime_time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -25,6 +29,13 @@ HEADERS = {
     "Referer": "https://www.nseindia.in/resources/exchange-communication-holidays",
 }
 EQUITY_MARKET_CLOSE = datetime_time(15, 30)
+LOG_DIR = ROOT / "logs"
+RUN_LOCK_PATH = LOG_DIR / "daily_refresh_publish.lock"
+OUT_LOG_PATH = LOG_DIR / "daily_refresh_publish.log"
+ERR_LOG_PATH = LOG_DIR / "daily_refresh_publish_error.log"
+LOG_FILES = (OUT_LOG_PATH, ERR_LOG_PATH)
+POLL_SECONDS = 1.0
+CONTEXT_LINES = 40
 
 
 def parse_holiday_date(value: str) -> date:
@@ -79,6 +90,115 @@ def latest_completed_market_date(now: datetime, holidays: dict[date, str]) -> da
     return candidate
 
 
+def acquire_run_guard():
+    """Take the single-run lock and record this process, or return None."""
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    handle = open(RUN_LOCK_PATH, "a+", encoding="utf-8")
+    try:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        handle.close()
+        return None
+    handle.seek(0)
+    handle.truncate()
+    handle.write(f"{os.getpid()} {datetime.now(INDIA_TZ).isoformat(timespec='seconds')}\n")
+    handle.flush()
+    return handle
+
+
+def _process_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def running_refresh() -> str | None:
+    """Return a description of the refresh that is already running, if any."""
+    try:
+        owner = RUN_LOCK_PATH.read_text(encoding="utf-8").strip()
+    except OSError:
+        owner = ""
+    if owner:
+        try:
+            pid = int(owner.split()[0])
+        except (IndexError, ValueError):
+            pid = 0
+        if pid and pid != os.getpid() and _process_alive(pid):
+            return owner
+    # Fall back to a live process check for runs started before the lock existed.
+    try:
+        found = subprocess.run(
+            ["pgrep", "-fl", "daily_refresh_publish.py|market_analytics.value.population_pipeline"],
+            capture_output=True, text=True, check=False,
+        ).stdout.splitlines()
+    except OSError:
+        return None
+    mine = str(os.getpid())
+    for line in found:
+        pid_text = line.split(maxsplit=1)[0] if line.strip() else ""
+        if not pid_text.isdigit() or pid_text == mine:
+            continue
+        if "daily_refresh_publish.py" in line or "population_pipeline" in line:
+            return line.strip()
+    return None
+
+
+def follow_live_logs() -> int:
+    """Print new log lines until the running refresh exits, then return."""
+    owner = running_refresh()
+    detail = f" ({owner})" if owner else ""
+    print(f"A refresh is already running{detail}, so this run will not start.", flush=True)
+    print(f"Live logs: {OUT_LOG_PATH}", flush=True)
+    print(f"Errors:    {ERR_LOG_PATH}", flush=True)
+    print("Press Ctrl-C to stop watching. The running refresh keeps going.", flush=True)
+    streams: dict[Path, object] = {}
+    offsets: dict[Path, int] = {}
+    try:
+        while running_refresh() is not None:
+            for path in LOG_FILES:
+                if path not in streams:
+                    try:
+                        stream = path.open("r", encoding="utf-8", errors="replace")
+                        # Show the last lines first so the reader has context.
+                        if path == OUT_LOG_PATH:
+                            for line in deque(stream, maxlen=CONTEXT_LINES):
+                                print(line.rstrip("\n"), flush=True)
+                        stream.seek(0, os.SEEK_END)
+                        streams[path] = stream
+                        offsets[path] = stream.tell()
+                    except OSError:
+                        continue
+                stream = streams[path]
+                stream.seek(offsets[path])
+                while True:
+                    line = stream.readline()
+                    if not line:
+                        break
+                    print(line.rstrip("\n"), flush=True)
+                offsets[path] = stream.tell()
+            time.sleep(POLL_SECONDS)
+        for path, stream in streams.items():
+            stream.seek(offsets[path])
+            while True:
+                line = stream.readline()
+                if not line:
+                    break
+                print(line.rstrip("\n"), flush=True)
+            offsets[path] = stream.tell()
+        print("The running refresh has finished.", flush=True)
+        return 0
+    except KeyboardInterrupt:
+        print("\nStopped watching. The running refresh continues.", flush=True)
+        return 0
+    finally:
+        for stream in streams.values():
+            stream.close()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -86,6 +206,17 @@ def main() -> int:
         help="Check whether today is an NSE trading day without running the scanner.",
     )
     args = parser.parse_args()
+
+    # Only one refresh may write to the database at a time. A second start
+    # prints a message and follows the live logs instead of failing on a lock.
+    # Check live processes first: a run started before the lock file existed
+    # holds no lock, but it still blocks a second start.
+    run_guard = None
+    if not args.check_only:
+        if running_refresh() is None:
+            run_guard = acquire_run_guard()
+        if run_guard is None:
+            return follow_live_logs()
 
     now = datetime.now(INDIA_TZ)
     today = now.date()

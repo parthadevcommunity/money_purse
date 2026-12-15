@@ -9,10 +9,12 @@
     *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#172746,var(--bg) 58%);color:var(--text);font:15px/1.5 system-ui,-apple-system,sans-serif}
     main{max-width:900px;margin:0 auto;padding:46px 20px}h1{font-size:clamp(32px,6vw,48px);margin:0 0 18px}.panel{border:1px solid var(--line);border-radius:18px;background:#0e1729ef;padding:22px;margin:14px 0}.pick{font-size:clamp(24px,4vw,34px);font-weight:750;margin:0 0 8px}.reason,.meta,.foot{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.item{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:13px}.label{font-size:12px;color:var(--muted)}.value{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}.source{font-size:12px;color:var(--muted);margin-top:4px}.status{font-size:12px;margin-top:6px}.fresh{color:var(--green)}.stale{color:var(--red)}a{color:var(--accent)}.foot{font-size:12px;margin-top:18px}.error{color:var(--red)}
     .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0}.fields label{display:grid;gap:6px;color:var(--muted);font-size:13px}input,button{font:inherit;border-radius:9px;border:1px solid var(--line);padding:10px;background:var(--panel);color:var(--text)}button{cursor:pointer;background:#164e63;border-color:#155e75;color:#ecfeff;font-weight:650}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .links{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0 0 18px;font-size:13px}.links a{color:var(--accent);text-decoration:none}.links a:hover{text-decoration:underline}
   </style>
 </head>
 <body><main>
   <h1>Momentum</h1>
+  <nav class="links"><a href="index.html">Home (Momentum ranks)</a><a href="value.html">Value ranks</a><a href="growth.html">Growth ranks</a><a href="growth-value.html">Growth + Value ranks (50/50)</a><a href="growth-momentum.html">Growth + Momentum ranks (75/25)</a><a href="value-momentum.html">Value + Momentum ranks (50/50)</a><a href="combined.html">Combined ranks</a><a href="macro.html">Nifty factor macro</a></nav>
   <section class="panel" aria-live="polite">
     <p class="pick" id="recommendation">Loading factor indication…</p>
     <div class="reason" id="reason"></div>

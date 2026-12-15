@@ -1,0 +1,790 @@
+{
+  "income-statement": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "income_statement": [
+        {
+          "category": "revenue",
+          "history": [
+            {
+              "value": 1392.72,
+              "period": "Mar 2026",
+              "change": "+7.21%"
+            },
+            {
+              "value": 1299.04,
+              "period": "Mar 2025",
+              "change": "+19.13%"
+            },
+            {
+              "value": 1090.47,
+              "period": "Mar 2024",
+              "change": "-3.2%"
+            },
+            {
+              "value": 1126.56,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "category": "operating_profit",
+          "history": [
+            {
+              "value": -24.28,
+              "period": "Mar 2026",
+              "change": "-187.31%"
+            },
+            {
+              "value": 27.81,
+              "period": "Mar 2025",
+              "change": "+120.6%"
+            },
+            {
+              "value": -135.0,
+              "period": "Mar 2024",
+              "change": "-664.15%"
+            },
+            {
+              "value": 23.93,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "category": "net_profit",
+          "history": [
+            {
+              "value": -27.47,
+              "period": "Mar 2026",
+              "change": "-300.51%"
+            },
+            {
+              "value": 13.7,
+              "period": "Mar 2025",
+              "change": "+111.32%"
+            },
+            {
+              "value": -121.05,
+              "period": "Mar 2024",
+              "change": "-188.42%"
+            },
+            {
+              "value": 136.9,
+              "period": "Mar 2023"
+            }
+          ]
+        }
+      ],
+      "full_statement": [
+        {
+          "particular": "Revenue",
+          "history": [
+            {
+              "value": 1375.19,
+              "period": "Mar 2026"
+            },
+            {
+              "value": 1282.14,
+              "period": "Mar 2025"
+            },
+            {
+              "value": 1063.45,
+              "period": "Mar 2024"
+            },
+            {
+              "value": 1114.14,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "Other Income",
+          "history": [
+            {
+              "value": 17.53,
+              "period": "Mar 2026"
+            },
+            {
+              "value": 16.9,
+              "period": "Mar 2025"
+            },
+            {
+              "value": 27.02,
+              "period": "Mar 2024"
+            },
+            {
+              "value": 12.42,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "Total Revenue",
+          "history": [
+            {
+              "value": 1392.72,
+              "period": "Mar 2026"
+            },
+            {
+              "value": 1299.04,
+              "period": "Mar 2025"
+            },
+            {
+              "value": 1090.46,
+              "period": "Mar 2024"
+            },
+            {
+              "value": 1126.55,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "Total Expenses",
+          "history": [
+            {
+              "value": 1415.49,
+              "period": "Mar 2026"
+            },
+            {
+              "value": 1271.03,
+              "period": "Mar 2025"
+            },
+            {
+              "value": 1225.46,
+              "period": "Mar 2024"
+            },
+            {
+              "value": 1102.63,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "Profit Before Tax",
+          "history": [
+            {
+              "value": -24.28,
+              "period": "Mar 2026"
+            },
+            {
+              "value": 27.81,
+              "period": "Mar 2025"
+            },
+            {
+              "value": -135.0,
+              "period": "Mar 2024"
+            },
+            {
+              "value": 23.93,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "Tax",
+          "history": [
+            {
+              "value": 3.19,
+              "period": "Mar 2026"
+            },
+            {
+              "value": 14.11,
+              "period": "Mar 2025"
+            },
+            {
+              "value": -13.95,
+              "period": "Mar 2024"
+            },
+            {
+              "value": 12.24,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "Profit After Tax",
+          "history": [
+            {
+              "value": -27.47,
+              "period": "Mar 2026"
+            },
+            {
+              "value": 13.7,
+              "period": "Mar 2025"
+            },
+            {
+              "value": -121.05,
+              "period": "Mar 2024"
+            },
+            {
+              "value": 11.68,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "EPS - Basic",
+          "history": [
+            {
+              "value": -2.82,
+              "period": "Mar 2026"
+            },
+            {
+              "value": 1.46,
+              "period": "Mar 2025"
+            },
+            {
+              "value": -14.49,
+              "period": "Mar 2024"
+            },
+            {
+              "value": 16.42,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "EPS - Diluted",
+          "history": [
+            {
+              "value": -2.82,
+              "period": "Mar 2026"
+            },
+            {
+              "value": 1.46,
+              "period": "Mar 2025"
+            },
+            {
+              "value": -14.49,
+              "period": "Mar 2024"
+            },
+            {
+              "value": 16.42,
+              "period": "Mar 2023"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "balance-sheet": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "history": [
+        {
+          "total_asset": 1673.86,
+          "total_liability": 891.13,
+          "period": "Mar 2026"
+        },
+        {
+          "total_asset": 1572.91,
+          "total_liability": 800.39,
+          "period": "Mar 2025"
+        },
+        {
+          "total_asset": 1643.06,
+          "total_liability": 925.52,
+          "period": "Mar 2024"
+        },
+        {
+          "total_asset": 1714.54,
+          "total_liability": 971.1,
+          "period": "Mar 2023"
+        }
+      ],
+      "full_statement": [
+        {
+          "particular": "Non-Current Assets",
+          "history": [
+            {
+              "value": 1067.56,
+              "period": "Mar 2026"
+            },
+            {
+              "value": 1067.63,
+              "period": "Mar 2025"
+            },
+            {
+              "value": 1099.71,
+              "period": "Mar 2024"
+            },
+            {
+              "value": 1107.95,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "Current Assets",
+          "history": [
+            {
+              "value": 606.3,
+              "period": "Mar 2026"
+            },
+            {
+              "value": 505.28,
+              "period": "Mar 2025"
+            },
+            {
+              "value": 543.35,
+              "period": "Mar 2024"
+            },
+            {
+              "value": 606.59,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "Total Assets",
+          "history": [
+            {
+              "value": 1673.86,
+              "period": "Mar 2026"
+            },
+            {
+              "value": 1572.91,
+              "period": "Mar 2025"
+            },
+            {
+              "value": 1643.06,
+              "period": "Mar 2024"
+            },
+            {
+              "value": 1714.54,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "Current Liabilities",
+          "history": [
+            {
+              "value": 421.02,
+              "period": "Mar 2026"
+            },
+            {
+              "value": 331.85,
+              "period": "Mar 2025"
+            },
+            {
+              "value": 429.3,
+              "period": "Mar 2024"
+            },
+            {
+              "value": 358.76,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "Net Current Asset",
+          "history": [
+            {
+              "value": 185.27,
+              "period": "Mar 2026"
+            },
+            {
+              "value": 173.42,
+              "period": "Mar 2025"
+            },
+            {
+              "value": 114.05,
+              "period": "Mar 2024"
+            },
+            {
+              "value": 247.82,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "Non-Current Liabilities",
+          "history": [
+            {
+              "value": 470.11,
+              "period": "Mar 2026"
+            },
+            {
+              "value": 468.54,
+              "period": "Mar 2025"
+            },
+            {
+              "value": 496.22,
+              "period": "Mar 2024"
+            },
+            {
+              "value": 612.34,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "Equity Capital",
+          "history": [
+            {
+              "value": 782.73,
+              "period": "Mar 2026"
+            },
+            {
+              "value": 772.52,
+              "period": "Mar 2025"
+            },
+            {
+              "value": 717.54,
+              "period": "Mar 2024"
+            },
+            {
+              "value": 743.43,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "Total Equity & Liabilities",
+          "history": [
+            {
+              "value": 1673.86,
+              "period": "Mar 2026"
+            },
+            {
+              "value": 1572.91,
+              "period": "Mar 2025"
+            },
+            {
+              "value": 1643.06,
+              "period": "Mar 2024"
+            },
+            {
+              "value": 1714.54,
+              "period": "Mar 2023"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "cash-flow": {
+    "status": "success",
+    "data": {
+      "type": "consolidated",
+      "time_period": "yearly",
+      "units_in": "crore",
+      "cash_flow": [
+        {
+          "category": "operating",
+          "history": [
+            {
+              "value": 88.54,
+              "period": "Mar 2026",
+              "change": "-21.09%"
+            },
+            {
+              "value": 112.2,
+              "period": "Mar 2025",
+              "change": "+156.28%"
+            },
+            {
+              "value": 43.78,
+              "period": "Mar 2024",
+              "change": "-24.18%"
+            },
+            {
+              "value": 57.74,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "category": "investing",
+          "history": [
+            {
+              "value": -116.43,
+              "period": "Mar 2026",
+              "change": "-106.14%"
+            },
+            {
+              "value": -56.48,
+              "period": "Mar 2025",
+              "change": "-235.41%"
+            },
+            {
+              "value": 41.71,
+              "period": "Mar 2024",
+              "change": "+120.93%"
+            },
+            {
+              "value": -199.33,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "category": "financing",
+          "history": [
+            {
+              "value": 6.49,
+              "period": "Mar 2026",
+              "change": "+104.88%"
+            },
+            {
+              "value": -133.11,
+              "period": "Mar 2025",
+              "change": "-859.01%"
+            },
+            {
+              "value": -13.88,
+              "period": "Mar 2024",
+              "change": "-112.2%"
+            },
+            {
+              "value": 113.81,
+              "period": "Mar 2023"
+            }
+          ]
+        }
+      ],
+      "full_statement": [
+        {
+          "particular": "Profit before tax",
+          "history": [
+            {
+              "value": -24.28,
+              "period": "Mar 2026"
+            },
+            {
+              "value": 27.81,
+              "period": "Mar 2025"
+            },
+            {
+              "value": -135.0,
+              "period": "Mar 2024"
+            },
+            {
+              "value": 187.17,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "Income before WC changes",
+          "history": [
+            {
+              "value": 128.9,
+              "period": "Mar 2026"
+            },
+            {
+              "value": 152.59,
+              "period": "Mar 2025"
+            },
+            {
+              "value": -18.82,
+              "period": "Mar 2024"
+            },
+            {
+              "value": 115.15,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "Change in Assets",
+          "history": [
+            {
+              "value": -64.21,
+              "period": "Mar 2026"
+            },
+            {
+              "value": -22.75,
+              "period": "Mar 2025"
+            },
+            {
+              "value": 40.68,
+              "period": "Mar 2024"
+            },
+            {
+              "value": -39.72,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "Change in Liabilities",
+          "history": [
+            {
+              "value": 29.29,
+              "period": "Mar 2026"
+            },
+            {
+              "value": -14.68,
+              "period": "Mar 2025"
+            },
+            {
+              "value": 23.89,
+              "period": "Mar 2024"
+            },
+            {
+              "value": -7.59,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "Change in WC",
+          "history": [
+            {
+              "value": -34.92,
+              "period": "Mar 2026"
+            },
+            {
+              "value": -37.43,
+              "period": "Mar 2025"
+            },
+            {
+              "value": 64.56,
+              "period": "Mar 2024"
+            },
+            {
+              "value": -47.31,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "Cash flow from Operations",
+          "history": [
+            {
+              "value": 88.54,
+              "period": "Mar 2026"
+            },
+            {
+              "value": 112.19,
+              "period": "Mar 2025"
+            },
+            {
+              "value": 43.78,
+              "period": "Mar 2024"
+            },
+            {
+              "value": 57.74,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "Cash flow from Investing",
+          "history": [
+            {
+              "value": -116.43,
+              "period": "Mar 2026"
+            },
+            {
+              "value": -56.48,
+              "period": "Mar 2025"
+            },
+            {
+              "value": 41.71,
+              "period": "Mar 2024"
+            },
+            {
+              "value": -199.33,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "Cash flow from Financing",
+          "history": [
+            {
+              "value": 6.49,
+              "period": "Mar 2026"
+            },
+            {
+              "value": -133.11,
+              "period": "Mar 2025"
+            },
+            {
+              "value": -13.88,
+              "period": "Mar 2024"
+            },
+            {
+              "value": 113.81,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "Total Cash Flow",
+          "history": [
+            {
+              "value": -21.39,
+              "period": "Mar 2026"
+            },
+            {
+              "value": -77.4,
+              "period": "Mar 2025"
+            },
+            {
+              "value": 71.61,
+              "period": "Mar 2024"
+            },
+            {
+              "value": -27.79,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "Cash (Start of the year)",
+          "history": [
+            {
+              "value": 22.56,
+              "period": "Mar 2026"
+            },
+            {
+              "value": 99.97,
+              "period": "Mar 2025"
+            },
+            {
+              "value": 28.35,
+              "period": "Mar 2024"
+            },
+            {
+              "value": 56.14,
+              "period": "Mar 2023"
+            }
+          ]
+        },
+        {
+          "particular": "Cash (End of the year)",
+          "history": [
+            {
+              "value": 1.17,
+              "period": "Mar 2026"
+            },
+            {
+              "value": 22.56,
+              "period": "Mar 2025"
+            },
+            {
+              "value": 99.97,
+              "period": "Mar 2024"
+            },
+            {
+              "value": 28.35,
+              "period": "Mar 2023"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
