@@ -27,9 +27,14 @@
 <body>
 <main>
   <h1>NSE Ticker Search</h1>
-  <div class="sub">Fast search by company name or ticker symbol. Data partition: NSE.</div>
+  <div class="sub">Search Trendlyne news (and NSE tickers).</div>
   <div class="toolbar">
-    <input id="q" type="search" placeholder="Search company or ticker…" aria-label="Search company or ticker" autofocus>
+    <select id="mode" aria-label="Search mode">
+      <option value="news" selected>News</option>
+      <option value="nse">NSE tickers</option>
+    </select>
+    <select id="date" aria-label="News date"></select>
+    <input id="q" type="search" placeholder="Search news…" aria-label="Search" autofocus>
     <button id="rebuild" type="button">Rebuild index</button>
   </div>
   <div class="status" id="status"></div>
@@ -38,8 +43,41 @@
 <script>
 const $ = s => document.querySelector(s);
 let timer = null;
+function currentMode(){ return document.querySelector('#mode').value; }
+async function loadDates(){
+  try {
+    const r = await fetch('/api/news/dates');
+    const d = await r.json();
+    const sel = document.querySelector('#date');
+    sel.innerHTML = '<option value="">Latest (all)</option>' + (d.dates||[]).map(x=>`<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join('');
+  } catch(e){}
+}
+function currentDate(){ return document.querySelector('#date').value; }
 async function doSearch(q){
   const res = document.querySelector('#results');
+  const mode = currentMode();
+  if(mode === 'news'){
+    const date = currentDate();
+    if(!q && !date){ /* show latest */ }
+    const params = new URLSearchParams();
+    if(q) params.set('q', q);
+    if(date) params.set('date', date);
+    params.set('limit','50');
+    try {
+      const r = await fetch(`/api/news?${params.toString()}`);
+      const d = await r.json();
+      const rows = d.results || [];
+      if(!rows.length){ res.innerHTML = '<div class="empty">No matches.</div>'; return; }
+      res.innerHTML = rows.map(r => `
+        <div class="result">
+          <div class="symbol">${escapeHtml(r.title || '—')}</div>
+          <div class="company">${escapeHtml(r.published_at || '')} · ${escapeHtml(r.category || '')}${r.author ? ' · ' + escapeHtml(r.author) : ''}</div>
+          <div class="meta">${escapeHtml(r.content || '')}</div>
+          ${r.url ? `<div class="meta"><a href="${escapeHtml(r.url)}" target="_blank" rel="noopener">Open article</a></div>` : ''}
+        </div>`).join('');
+    } catch(e){ res.innerHTML = '<div class="empty">Search failed.</div>'; }
+    return;
+  }
   if(!q || q.length < 1){ res.innerHTML = '<div class="empty">Type to search…</div>'; return; }
   try {
     const r = await fetch(`/api/search?q=${encodeURIComponent(q)}&limit=50`);
@@ -56,12 +94,23 @@ async function doSearch(q){
     res.innerHTML = '<div class="empty">Search failed.</div>';
   }
 }
+document.querySelector('#mode').addEventListener('change', () => {
+  const q = document.querySelector('#q').value.trim();
+  document.querySelector('#q').placeholder = currentMode() === 'news' ? 'Search news…' : 'Search company or ticker…';
+  if(q) doSearch(q);
+});
 function escapeHtml(v){ return String(v??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+document.querySelector('#date').addEventListener('change', () => {
+  const q = document.querySelector('#q').value.trim();
+  doSearch(q);
+});
 document.querySelector('#q').addEventListener('input', e => {
   clearTimeout(timer);
   const q = e.target.value.trim();
   timer = setTimeout(() => doSearch(q), 150);
 });
+loadDates().then(() => doSearch(''));
+
 document.querySelector('#rebuild').addEventListener('click', async () => {
   const st = document.querySelector('#status');
   st.textContent = 'Rebuilding index…';
