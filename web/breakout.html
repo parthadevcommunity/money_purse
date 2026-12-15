@@ -78,6 +78,7 @@ const cols = [
   {key:'years_since_high', label:'Years since high'},
   {key:'breakout_pct', label:'Breakout %'},
   {key:'volume_ratio', label:'Volume ratio'},
+  {key:'confirmed', label:'Confirmed'},
 ];
 
 function compare(a,b,key){
@@ -111,6 +112,8 @@ function render(){
       text = Number.isFinite(Number(v)) ? Number(v).toFixed(2) : (v ?? '—');
     } else if (c.key === 'volume_ratio' || c.key === 'years_since_high') {
       text = Number.isFinite(Number(v)) ? Number(v).toFixed(2) : (v ?? '—');
+    } else if (c.key === 'confirmed') {
+      text = v ? 'Yes' : 'No';
     }
     return `<td class="${cls}">${esc(text)}</td>`;
   }).join('')}</tr>`).join('');
