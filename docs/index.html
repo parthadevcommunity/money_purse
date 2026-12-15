@@ -20,21 +20,6 @@
   <div class="sub nav-links"><strong>Rank pages:</strong> <a href="value.html">Value ranks</a> · <a href="growth.html">Growth ranks</a> · <a href="growth-value.html">Growth + Value ranks (50/50)</a> · <a href="growth-momentum.html">Growth + Momentum ranks (75/25)</a> · <a href="value-momentum.html">Value + Momentum ranks (50/50)</a> · <a href="combined.html">Combined ranks</a> · <a href="macro.html">Nifty factor macro</a></div>
   <div class="sub nav-links"><strong>Tools:</strong> <a href="graphs.html">Graphs & history</a> · <a href="momentum-signals.html">Momentum signals (Buy/Sell/Hold)</a> · <a href="variant-calculation-guide.html">Variant calculation guide</a> · <a href="stock-trend.html">Stock trend</a></div>
   <div class="sub" id="info">Loading saved V2 snapshots…</div>
-  <section class="breadth-panel" aria-labelledby="breadth-heading">
-    <h2 class="sector-heading" id="breadth-heading">Sector stock momentum breadth</h2>
-    <div class="sector-note">Compare sector momentum breadth, return strength, and historical forward returns. Lines use a 5-snapshot moving average. V2 awards 30 points for its 52-week-high check; that check is unavailable until 252 price sessions exist for a stock, so early score-share values are affected by limited stored history.</div>
-    <div class="breadth-toolbar">
-      <label for="breadth-view">View</label><select id="breadth-view"><option value="sectors">Sectors overall</option><option value="market-cap">Sector by market cap</option></select>
-      <label for="breadth-sector" id="breadth-sector-label" hidden>Sector</label><select id="breadth-sector" hidden></select>
-      <label for="breadth-metric">Measure</label><select id="breadth-metric"><option value="trend">Trend breadth</option><option value="relative_strength">Relative strength</option><option value="forward">Forward return</option><option value="strong_score">Score ≥75 share</option></select>
-      <label for="breadth-horizon" id="breadth-horizon-label" hidden>Return horizon</label><select id="breadth-horizon" hidden><option value="1M">1 month</option><option value="3M" selected>3 months</option><option value="6M">6 months</option></select>
-      <label for="breadth-forward-horizon" id="breadth-forward-horizon-label" hidden>Forward sessions</label><select id="breadth-forward-horizon" hidden><option value="5">5 sessions</option><option value="20" selected>20 sessions</option><option value="60">60 sessions</option></select>
-      <label for="breadth-range">Timeframe</label><select id="breadth-range"><option value="30">1 month</option><option value="90" selected>3 months</option><option value="180">6 months</option><option value="all">All history</option></select>
-    </div>
-    <div class="breadth-chart" id="breadth-chart"><div class="unavailable">Loading sector momentum history…</div></div>
-    <div class="breadth-legend" id="breadth-legend"></div>
-    <div class="breadth-current" id="breadth-current"></div>
-  </section>
   <section class="sector-panel" aria-labelledby="sector-rank-heading">
     <h2 id="sector-rank-heading">Sector rank difference</h2>
     <div class="sector-note">Average Momentum rank of each sector's ranked stocks, ordered from best average rank (#1) to worst. Change compares the selected snapshot with an earlier one. Positive change means the sector improved. Unclassified stocks are excluded.</div>
@@ -52,6 +37,21 @@
   <h2 class="sector-heading">Sector index</h2>
   <div class="sector-note" id="sector-note">Change in each mapped sector index between its latest saved closes on or before the selected rank date. Industrials uses the Nifty Infrastructure index as a broad proxy. This is index performance, not the average stock return.</div>
   <div class="sector-grid" id="sector-summary"></div>
+  <section class="breadth-panel" aria-labelledby="breadth-heading">
+    <h2 class="sector-heading" id="breadth-heading">Sector stock momentum breadth</h2>
+    <div class="sector-note">Compare sector momentum breadth, return strength, and historical forward returns. Lines use a 5-snapshot moving average. V2 awards 30 points for its 52-week-high check; that check is unavailable until 252 price sessions exist for a stock, so early score-share values are affected by limited stored history.</div>
+    <div class="breadth-toolbar">
+      <label for="breadth-view">View</label><select id="breadth-view"><option value="sectors">Sectors overall</option><option value="market-cap">Sector by market cap</option></select>
+      <label for="breadth-sector" id="breadth-sector-label" hidden>Sector</label><select id="breadth-sector" hidden></select>
+      <label for="breadth-metric">Measure</label><select id="breadth-metric"><option value="trend">Trend breadth</option><option value="relative_strength">Relative strength</option><option value="forward">Forward return</option><option value="strong_score">Score ≥75 share</option></select>
+      <label for="breadth-horizon" id="breadth-horizon-label" hidden>Return horizon</label><select id="breadth-horizon" hidden><option value="1M">1 month</option><option value="3M" selected>3 months</option><option value="6M">6 months</option></select>
+      <label for="breadth-forward-horizon" id="breadth-forward-horizon-label" hidden>Forward sessions</label><select id="breadth-forward-horizon" hidden><option value="5">5 sessions</option><option value="20" selected>20 sessions</option><option value="60">60 sessions</option></select>
+      <label for="breadth-range">Timeframe</label><select id="breadth-range"><option value="30">1 month</option><option value="90" selected>3 months</option><option value="180">6 months</option><option value="all">All history</option></select>
+    </div>
+    <div class="breadth-chart" id="breadth-chart"><div class="unavailable">Loading sector momentum history…</div></div>
+    <div class="breadth-legend" id="breadth-legend"></div>
+    <div class="breadth-current" id="breadth-current"></div>
+  </section>
   <div class="toolbar">
     <label for="date">Rank date</label><select id="date"></select>
     <input id="search" type="search" placeholder="Search company, stock, or sector…" aria-label="Search company names, stocks, or sectors">
