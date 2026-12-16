@@ -38,7 +38,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             dates = []
             for r in rows:
                 pa = r["published_at"] or ""
-                m = _re.search(r"\d{1,2} \w{3}, \d{4}", pa)
+                m = _re.search(r"\d{1,2} \w{3},? \d{4}", pa)
                 date_part = m.group(0) if m else pa.strip()
                 if date_part and date_part not in seen:
                     seen.add(date_part)
@@ -46,7 +46,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             import re as _re
             from datetime import datetime as _dt
             def _dkey(x):
-                m = _re.search(r"(\d{1,2}) (\w{3}), (\d{4})", x)
+                m = _re.search(r"(\d{1,2}) (\w{3}),? (\d{4})", x)
                 if m:
                     try:
                         return _dt.strptime(f"{m.group(1)} {m.group(2)} {m.group(3)}", "%d %b %Y")
@@ -93,7 +93,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 from datetime import datetime as _dt
                 def _key(r):
                     pa = r.get("published_at") or ""
-                    m = _re.search(r"(\d{1,2}) (\w{3}), (\d{4}).*?(\d{1,2}):(\d{2}) (AM|PM)", pa)
+                    m = _re.search(r"(\d{1,2}) (\w{3}),? (\d{4}).*?(\d{1,2}):(\d{2}) (AM|PM)", pa)
                     if m:
                         day, mon, year, hh, mm, ap = m.groups()
                         try:
@@ -106,7 +106,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                             return base.replace(hour=h, minute=mnt)
                         except ValueError:
                             pass
-                    m2 = _re.search(r"(\d{1,2}) (\w{3}), (\d{4})", pa)
+                    m2 = _re.search(r"(\d{1,2}) (\w{3}),? (\d{4})", pa)
                     if m2:
                         try:
                             return _dt.strptime(f"{m2.group(1)} {m2.group(2)} {m2.group(3)}", "%d %b %Y")
