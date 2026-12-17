@@ -10,6 +10,7 @@ python3 build_stock_history.py --dataset value
 python3 build_stock_history.py --dataset growth
 python3 publish_value_ranks.py
 python3 publish_growth_ranks.py
+python3 publish_stock_trends.py
 git add docs
 
 if git diff --cached --quiet -- docs; then
