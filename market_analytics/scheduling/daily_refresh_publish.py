@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import fcntl
+import json
 from collections import deque
 import os
 import sqlite3
@@ -30,7 +31,12 @@ HEADERS = {
 }
 EQUITY_MARKET_CLOSE = datetime_time(15, 30)
 LOG_DIR = ROOT / "logs"
+REPORTS_DIR = ROOT / "reports"
 RUN_LOCK_PATH = LOG_DIR / "daily_refresh_publish.lock"
+RUN_STATUS_JSON = REPORTS_DIR / "run-status.json"
+RUN_STATUS_HTML = REPORTS_DIR / "run-status.html"
+RUN_HISTORY_JSON = REPORTS_DIR / "run-history.json"
+RUN_HISTORY_LIMIT = 30
 OUT_LOG_PATH = LOG_DIR / "daily_refresh_publish.log"
 ERR_LOG_PATH = LOG_DIR / "daily_refresh_publish_error.log"
 LOG_FILES = (OUT_LOG_PATH, ERR_LOG_PATH)
@@ -88,6 +94,131 @@ def latest_completed_market_date(now: datetime, holidays: dict[date, str]) -> da
     while candidate.weekday() >= 5 or candidate in holidays:
         candidate -= timedelta(days=1)
     return candidate
+
+
+def record_run_status(reset: bool = False, **updates) -> None:
+    """Persist a small local run-status record and render a local HTML view."""
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    current: dict = {}
+    if (not reset) and RUN_STATUS_JSON.exists():
+        try:
+            current = json.loads(RUN_STATUS_JSON.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            current = {}
+    current.update(updates)
+    RUN_STATUS_JSON.write_text(json.dumps(current, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    # Append to local history when a run finishes.
+    history: list = []
+    if RUN_HISTORY_JSON.exists():
+        try:
+            history = json.loads(RUN_HISTORY_JSON.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            history = []
+    if not isinstance(history, list):
+        history = []
+    if "finished_at" in updates and current.get("status") != "check_only":
+        history.append(dict(current))
+        if len(history) > RUN_HISTORY_LIMIT:
+            history = history[-RUN_HISTORY_LIMIT:]
+        RUN_HISTORY_JSON.write_text(json.dumps(history, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    # Self-contained HTML so it opens directly from disk without a server.
+    payload = json.dumps(current, ensure_ascii=False)
+    history_payload = json.dumps(history, ensure_ascii=False)
+    html = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily refresh run status</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:2rem;color:#1f2937}
+h1{font-size:1.4rem}
+h2{font-size:1.1rem;margin-top:2rem}
+table{border-collapse:collapse;margin-top:1rem;width:100%}
+td,th{padding:.4rem .8rem;border:1px solid #d1d5db;text-align:left;font-size:.9rem}
+th{background:#f3f4f6}
+.status-running{color:#b45309;font-weight:600}
+.status-success{color:#15803d;font-weight:600}
+.status-failed{color:#b91c1c;font-weight:600}
+.status-skipped{color:#6b7280;font-weight:600}
+.status-completed_not_published{color:#7c3aed;font-weight:600}
+.status-check_only{color:#6b7280;font-weight:600}
+pre{background:#f9fafb;padding:1rem;border:1px solid #e5e7eb;overflow:auto}
+.history{overflow-x:auto}
+</style>
+</head>
+<body>
+<h1>Daily refresh run status</h1>
+<p>This file is updated by <code>daily_refresh_publish.py</code>. Last updated: <span id="updated"></span></p>
+<table id="summary"></table>
+<h2>Run history (last __LIMIT__)</h2>
+<div class="history"><table id="history"><thead><tr><th>Date</th><th>Status</th><th>Started</th><th>Finished</th><th>Published</th><th>Exit</th><th>Reason</th></tr></thead><tbody></tbody></table></div>
+<h2>Live log (tail)</h2>
+<p>When served over HTTP, this section polls <code>logs/daily_refresh_publish.log</code> every 3 seconds. For local file access, start a server: <code>python3 -m http.server 8000</code> then open <code>http://localhost:8000/reports/run-status.html</code>.</p>
+<pre id="logs">(no log data yet)</pre>
+<h2>Raw record</h2>
+<pre id="raw"></pre>
+<script>
+const data = __PAYLOAD__;
+const history = __HISTORY__;
+document.getElementById('raw').textContent = JSON.stringify(data, null, 2);
+document.getElementById('updated').textContent = data.finished_at || data.started_at || '';
+const rows = [
+  ['Date', data.date],
+  ['Status', data.status],
+  ['Started', data.started_at],
+  ['Finished', data.finished_at],
+  ['Published', data.published],
+  ['Exit code', data.exit_code],
+  ['Expected market date', data.expected_market_date],
+  ['Momentum snapshot', data.momentum_snapshot],
+  ['Reason / note', data.reason],
+];
+const table = document.getElementById('summary');
+for (const [k, v] of rows) {
+  if (v === undefined || v === null || v === '') continue;
+  const tr = document.createElement('tr');
+  const th = document.createElement('th'); th.textContent = k;
+  const td = document.createElement('td'); td.textContent = String(v);
+  if (k === 'Status') td.className = 'status-' + String(v).toLowerCase();
+  tr.append(th, td); table.append(tr);
+}
+const tbody = document.querySelector('#history tbody');
+for (const run of [...history].reverse()) {
+  const tr = document.createElement('tr');
+  for (const key of ['date','status','started_at','finished_at','published','exit_code','reason']) {
+    const td = document.createElement('td');
+    const v = run[key];
+    td.textContent = (v === undefined || v === null) ? '' : String(v);
+    if (key === 'status' && v) td.className = 'status-' + String(v).toLowerCase();
+    tr.append(td);
+  }
+  tbody.append(tr);
+}
+
+async function refreshLogs() {
+  try {
+    const res = await fetch('../logs/daily_refresh_publish.log', {cache: 'no-store'});
+    if (!res.ok) return;
+    const text = await res.text();
+    const lines = text.split(/\r?\n/);
+    const tail = lines.slice(-120).join('\n');
+    const el = document.getElementById('logs');
+    el.textContent = tail;
+    el.scrollTop = el.scrollHeight;
+  } catch (e) {
+    // Likely opened via file://; polling is unavailable.
+  }
+}
+refreshLogs();
+setInterval(refreshLogs, 3000);
+</script>
+</body>
+</html>
+""".replace("__PAYLOAD__", payload).replace("__HISTORY__", history_payload).replace("__LIMIT__", str(RUN_HISTORY_LIMIT))
+    RUN_STATUS_HTML.write_text(html, encoding="utf-8")
 
 
 def acquire_run_guard():
@@ -220,7 +351,10 @@ def main() -> int:
 
     now = datetime.now(INDIA_TZ)
     today = now.date()
+    if run_guard is not None:
+        record_run_status(reset=True, started_at=now.isoformat(), pid=os.getpid(), status="running", date=today.isoformat())
     if today.weekday() >= 5:
+        record_run_status(status="skipped", reason="weekend", finished_at=now.isoformat(), exit_code=0)
         print(f"Skipping {today}: weekend.", flush=True)
         return 0
 
@@ -229,6 +363,8 @@ def main() -> int:
     except Exception as error:
         # Fail closed so the job never publishes a same-day snapshot on an
         # unverified exchange holiday.
+        record_run_status(status="failed", reason=f"holiday calendar: {type(error).__name__}: {error}",
+                          finished_at=datetime.now(INDIA_TZ).isoformat(), exit_code=2)
         print(
             f"Skipping {today}: could not verify the NSE holiday calendar; "
             f"scanner and publisher were not run. {type(error).__name__}: {error}",
@@ -237,6 +373,8 @@ def main() -> int:
         return 2
 
     if not any(day.year == today.year for day in holidays):
+        record_run_status(status="failed", reason=f"no NSE holiday list for {today.year}",
+                          finished_at=datetime.now(INDIA_TZ).isoformat(), exit_code=2)
         print(
             f"Skipping {today}: NSE has not published a Cash Market holiday list for {today.year}; "
             "update the holiday source before relying on the scheduled run.",
@@ -245,14 +383,18 @@ def main() -> int:
         return 2
 
     if today in holidays:
+        record_run_status(status="skipped", reason=f"NSE market holiday: {holidays[today]}",
+                          finished_at=datetime.now(INDIA_TZ).isoformat(), exit_code=0)
         print(f"Skipping {today}: NSE market holiday ({holidays[today]}).", flush=True)
         return 0
     print(f"{today} is an NSE Cash Market trading day.", flush=True)
     if args.check_only:
+        record_run_status(status="check_only", reason="check only, no run", finished_at=now.isoformat(), exit_code=0)
         print("Check only: scanner and publisher were not run.", flush=True)
         return 0
 
     expected_market_date = latest_completed_market_date(now, holidays)
+    record_run_status(expected_market_date=expected_market_date.isoformat())
     try:
         subprocess.run(
             [sys.executable, str(ROOT / "new_code_transcipt_load_only.py")],
@@ -345,6 +487,9 @@ def main() -> int:
         print(f"Momentum signals generation failed ({error}); continuing.", flush=True)
 
     if snapshot != expected_market_date.isoformat() or latest_price_date != expected_market_date.isoformat():
+        record_run_status(status="completed_not_published", reason="momentum snapshot mismatch",
+                          momentum_snapshot=snapshot, latest_price_date=latest_price_date,
+                          published=False, finished_at=datetime.now(INDIA_TZ).isoformat(), exit_code=3)
         print(
             f"Value and Growth refresh completed for price date {latest_value_price_date or 'unavailable'}. "
             f"Not publishing: latest Momentum snapshot is {snapshot or 'missing'} and "
@@ -354,9 +499,40 @@ def main() -> int:
         )
         return 3
     subprocess.run([str(ROOT / "scripts" / "publish_ranks.sh")], cwd=ROOT, check=True)
+    record_run_status(status="success", published=True, momentum_snapshot=snapshot,
+                      finished_at=datetime.now(INDIA_TZ).isoformat(), exit_code=0)
     print("Daily refresh and GitHub Pages publish completed.", flush=True)
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Mirror all console output (including subprocess output) to a log file so
+    # the local UI can tail it, regardless of how the process was launched.
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    import os as _os
+    import threading as _threading
+    _orig_stdout = _os.dup(1)
+    _orig_stderr = _os.dup(2)
+    _read_fd, _write_fd = _os.pipe()
+    _os.dup2(_write_fd, 1)
+    _os.dup2(_write_fd, 2)
+    _os.close(_write_fd)
+
+    def _mirror_output() -> None:
+        with _os.fdopen(_read_fd, "rb", buffering=0) as source, \
+             open(OUT_LOG_PATH, "ab", buffering=0) as log_file:
+            while True:
+                chunk = source.read(4096)
+                if not chunk:
+                    break
+                _os.write(_orig_stdout, chunk)
+                log_file.write(chunk)
+                log_file.flush()
+
+    _threading.Thread(target=_mirror_output, daemon=True).start()
+    try:
+        raise SystemExit(main())
+    except Exception as error:  # noqa: BLE001 - keep a local record of unexpected failures
+        record_run_status(status="failed", reason=f"{type(error).__name__}: {error}",
+                          finished_at=datetime.now(INDIA_TZ).isoformat(), exit_code=1)
+        raise

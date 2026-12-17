@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import signal
 import sqlite3
 from datetime import datetime
 from pathlib import Path
@@ -24,6 +25,14 @@ from market_analytics.yahoo_fundamentals import (
     DEFAULT_WORKERS,
     refresh_file as refresh_yahoo_fundamentals,
 )
+
+
+class _BseTimeout(Exception):
+    """Raised when the BSE fallback exceeds its hard time limit."""
+
+
+def _bse_timeout_handler(signum, frame):
+    raise _BseTimeout("BSE fallback exceeded its hard time limit")
 
 
 def _log(message: str) -> None:
@@ -57,15 +66,27 @@ def run_pipeline(*, database: Path = DATABASE, step: str = "all",
         _log(f"Population complete: {json.dumps(result['populate'], sort_keys=True)}")
     if "bse" in steps:
         _log("Stage 3/6: discovering and parsing BSE filings where no NSE filing parsed")
+        # BSE's API can accept a connection and never respond, which bypasses
+        # the per-request read timeout. Enforce a hard wall-clock limit so the
+        # scheduled refresh always moves on to the remaining stages.
+        BSE_HARD_TIMEOUT_SECONDS = 300
+        previous_handler = signal.getsignal(signal.SIGALRM)
+        signal.signal(signal.SIGALRM, _bse_timeout_handler)
+        signal.alarm(BSE_HARD_TIMEOUT_SECONDS)
         try:
             from market_analytics.value.bse_filings import run as run_bse_fallback
             result["bse"] = run_bse_fallback(
                 database, years=1, limit=limit, delay=min(delay, 0.15),
             )
+        except _BseTimeout as error:
+            result["bse"] = {"status": "TIMEOUT", "error": str(error)}
         except Exception as error:
             # BSE is a fallback source. An outage must leave Upstox available
             # and must not prevent the scheduled Momentum/Value publication.
             result["bse"] = {"status": "UNAVAILABLE", "error": f"{type(error).__name__}: {error}"}
+        finally:
+            signal.alarm(0)
+            signal.signal(signal.SIGALRM, previous_handler)
         _log(f"BSE fallback complete: {json.dumps(result['bse'], sort_keys=True)}")
     if "yahoo" in steps:
         _log("Stage 4/6: refreshing the paced, cached Yahoo fundamentals")
