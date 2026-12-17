@@ -214,6 +214,38 @@ def backfill_sector_classifications(*, dry_run: bool = False) -> dict:
                 updates,
             )
             connection.commit()
+        # Fill subsector from cached Yahoo industry data whenever it is missing.
+        subsector_columns = {row[1] for row in connection.execute("PRAGMA table_info(stock_classifications)")}
+        if "subsector" in subsector_columns:
+            subsector_updates = []
+            for symbol, payload, _fetched_at in connection.execute(
+                """
+                SELECT h.symbol, h.raw_payload_json, h.fetched_at
+                FROM yahoo_fundamentals_history h
+                WHERE h.fetched_at = (
+                    SELECT MAX(fetched_at) FROM yahoo_fundamentals_history
+                    WHERE symbol = h.symbol
+                )
+                """
+            ):
+                try:
+                    industry = (json.loads(payload).get("info") or {}).get("industry")
+                except (TypeError, ValueError):
+                    industry = None
+                if not industry:
+                    continue
+                current = connection.execute(
+                    "SELECT subsector FROM stock_classifications WHERE symbol=?", (symbol,)
+                ).fetchone()
+                if current is not None and str(current[0] or "").strip():
+                    continue
+                subsector_updates.append((industry, today, symbol))
+            if subsector_updates and not dry_run:
+                connection.executemany(
+                    "UPDATE stock_classifications SET subsector=?, updated_at=? WHERE symbol=?",
+                    subsector_updates,
+                )
+                connection.commit()
         remaining = connection.execute(
             "SELECT COUNT(*) FROM stock_classifications "
             "WHERE sector IS NULL OR TRIM(COALESCE(sector, '')) = ''"

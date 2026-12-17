@@ -37,6 +37,12 @@ def export_growth_ranks(*, snapshot_dates: list[str] | None = None,
         selected_snapshots = select_snapshots(snapshots, snapshot_dates)
         market_caps = {symbol: category for symbol, category in db.execute(
             "SELECT symbol,category FROM market_cap_categories")}
+        subsectors = {}
+        try:
+            subsectors = {symbol: subsector for symbol, subsector in db.execute(
+                "SELECT symbol,subsector FROM stock_classifications WHERE subsector IS NOT NULL")}
+        except sqlite3.Error:
+            subsectors = {}
         market_cap_as_of = db.execute("SELECT MAX(as_of) FROM market_cap_categories").fetchone()[0]
         summaries = {}
         total_rows = 0
@@ -58,6 +64,7 @@ def export_growth_ranks(*, snapshot_dates: list[str] | None = None,
                 audit = json.loads(audit_json or "{}")
                 rows.append({"rank": rank, "symbol": symbol, "company_name": company or "",
                     "sector": sector or "Unclassified",
+                    "subsector": subsectors.get(symbol, "") or "",
                     "market_cap": market_caps.get(symbol, "Unclassified"),
                     "source_validation_status": audit.get("source_validation_status", "NOT_RECORDED"),
                     "financial_year": year,

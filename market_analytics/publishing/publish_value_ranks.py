@@ -60,6 +60,13 @@ def export_value_ranks(*, snapshot_dates: list[str] | None = None,
             company_names = {symbol: company for symbol, company in db.execute(
                 "SELECT symbol,company FROM value_stock_universe WHERE company IS NOT NULL"
             )}
+            subsectors = {}
+            try:
+                subsectors = {symbol: subsector for symbol, subsector in db.execute(
+                    "SELECT symbol,subsector FROM stock_classifications WHERE subsector IS NOT NULL"
+                )}
+            except sqlite3.Error:
+                subsectors = {}
             if publication_status == "production":
                 rows = db.execute(
                     "SELECT value_rank,symbol,sector,value_score,data_coverage,score_status,metrics_json "
@@ -112,6 +119,7 @@ def export_value_ranks(*, snapshot_dates: list[str] | None = None,
                     "symbol": symbol,
                     "company_name": company_names.get(symbol, ""),
                     "sector": sector,
+                    "subsector": subsectors.get(symbol, "") or "",
                     "value_score": score,
                     "data_coverage": coverage,
                     "score_status": status,

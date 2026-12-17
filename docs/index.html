@@ -66,7 +66,7 @@
 <script>
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let allRows=[],sectorMomentum={},breadthHistory=[],sortKey='Rank',sortDir=1,snapshotByDate=new Map();
-const cols=['Rank','Stock','Day_Change_%','Price_Difference','Company_Name','Sector','Market_Cap','PE','EV_EBITDA','Valuation_Period','Momentum_V2_Score_%','Momentum_Status','Close','Return_1M_%','Return_3M_%','Return_6M_%','Sector_Index'];
+const cols=['Rank','Stock','Day_Change_%','Price_Difference','Company_Name','Sector','Subsector','Market_Cap','PE','EV_EBITDA','Valuation_Period','Momentum_V2_Score_%','Momentum_Status','Close','Return_1M_%','Return_3M_%','Return_6M_%','Sector_Index'];
 const chartColors=['#E6194B','#4363D8','#3CB44B','#F58231','#911EB4','#42D4F4','#F032E6','#FFE119','#469990','#9A6324','#FABED4'];
 function compare(a,b,key){let x=String(a[key]??''),y=String(b[key]??''),nx=Number(x),ny=Number(y);if(x!==''&&y!==''&&Number.isFinite(nx)&&Number.isFinite(ny))return nx-ny;return x.localeCompare(y,undefined,{numeric:true,sensitivity:'base'});}
 function label(key){return ({Company_Name:'Company',Market_Cap:'Market cap',PE:'P/E',EV_EBITDA:'EV/EBITDA',Valuation_Period:'Valuation period','Day_Change_%':'Day change','Price_Difference':'Price diff'})[key]||key.replaceAll('_',' ')}

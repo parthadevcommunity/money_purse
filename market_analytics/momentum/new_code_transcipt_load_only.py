@@ -189,6 +189,7 @@ def open_price_database():
             symbol TEXT PRIMARY KEY,
             sector TEXT,
             sector_index TEXT,
+            subsector TEXT,
             classification_source TEXT NOT NULL DEFAULT 'Yahoo Finance',
             updated_at TEXT NOT NULL
         );
@@ -238,6 +239,11 @@ def open_price_database():
     }
     if "metrics_json" not in rank_columns:
         connection.execute("ALTER TABLE momentum_rank_history ADD COLUMN metrics_json TEXT")
+    classification_columns = {
+        row[1] for row in connection.execute("PRAGMA table_info(stock_classifications)")
+    } if connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='stock_classifications'").fetchone() else set()
+    if classification_columns and "subsector" not in classification_columns:
+        connection.execute("ALTER TABLE stock_classifications ADD COLUMN subsector TEXT")
     outcome_columns = {
         row[1] for row in connection.execute("PRAGMA table_info(rank_forward_outcomes)")
     }
@@ -627,24 +633,37 @@ def refresh_index_price_cache(connection):
             print("Index price update failed:", ticker, error)
 
 
+def _yahoo_industry(ticker):
+    try:
+        return yf.Ticker(ticker).info.get("industry")
+    except Exception:
+        return None
+
+
 def get_stock_classification(connection, symbol, ticker):
     manual_sector = MANUAL_SECTOR_CLASSIFICATIONS.get(symbol)
     if manual_sector:
         sector_index = SECTOR_INDEX_TICKERS[manual_sector]
+        subsector = _yahoo_industry(ticker)
         connection.execute(
-            "INSERT OR REPLACE INTO stock_classifications(symbol,sector,sector_index,classification_source,updated_at) "
-            "VALUES(?,?,?,'Manual review',?)",
-            (symbol, manual_sector, sector_index, datetime.now(INDIA_TZ).date().isoformat()),
+            "INSERT OR REPLACE INTO stock_classifications(symbol,sector,sector_index,subsector,classification_source,updated_at) "
+            "VALUES(?,?,?,?,?,?)",
+            (symbol, manual_sector, sector_index, subsector, "Manual review",
+             datetime.now(INDIA_TZ).date().isoformat()),
         )
         connection.commit()
         return manual_sector, sector_index
+    columns = {row[1] for row in connection.execute("PRAGMA table_info(stock_classifications)")}
+    has_subsector = "subsector" in columns
+    select_columns = "sector,sector_index" + (",subsector" if has_subsector else "")
     cached = connection.execute(
-        "SELECT sector,sector_index FROM stock_classifications WHERE symbol=?", (symbol,)
+        f"SELECT {select_columns} FROM stock_classifications WHERE symbol=?", (symbol,)
     ).fetchone()
     # A cached row with no sector came from a failed lookup; retry it instead of
     # keeping the symbol unclassified forever.
     if cached and str(cached[0] or "").strip():
-        sector, cached_index = cached
+        sector, cached_index = cached[0], cached[1]
+        subsector = cached[2] if has_subsector and len(cached) > 2 else None
         sector_index = SECTOR_INDEX_TICKERS.get(sector)
         if (
             sector in {"Financial Services", "Industrials"}
@@ -656,19 +675,40 @@ def get_stock_classification(connection, symbol, ticker):
                 (sector_index, datetime.now(INDIA_TZ).date().isoformat(), symbol),
             )
             connection.commit()
-            return sector, sector_index
-        return cached
+            resolved_index = sector_index
+        else:
+            resolved_index = cached_index if cached_index is not None else sector_index
+        # Fill a missing subsector from Yahoo without changing the sector.
+        if has_subsector and not str(subsector or "").strip():
+            industry = _yahoo_industry(ticker)
+            if industry:
+                connection.execute(
+                    "UPDATE stock_classifications SET subsector=?,updated_at=? WHERE symbol=?",
+                    (industry, datetime.now(INDIA_TZ).date().isoformat(), symbol),
+                )
+                connection.commit()
+                subsector = industry
+        return sector, resolved_index
     sector = None
     sector_index = None
+    subsector = None
     try:
-        sector = yf.Ticker(ticker).info.get("sector")
+        info = yf.Ticker(ticker).info
+        sector = info.get("sector")
+        subsector = info.get("industry")
         sector_index = SECTOR_INDEX_TICKERS.get(sector)
     except Exception as error:
         print("Sector lookup failed:", symbol, error)
-    connection.execute(
-        "INSERT OR REPLACE INTO stock_classifications(symbol,sector,sector_index,updated_at) VALUES(?,?,?,?)",
-        (symbol, sector, sector_index, datetime.now(INDIA_TZ).date().isoformat()),
-    )
+    if has_subsector:
+        connection.execute(
+            "INSERT OR REPLACE INTO stock_classifications(symbol,sector,sector_index,subsector,updated_at) VALUES(?,?,?,?,?)",
+            (symbol, sector, sector_index, subsector, datetime.now(INDIA_TZ).date().isoformat()),
+        )
+    else:
+        connection.execute(
+            "INSERT OR REPLACE INTO stock_classifications(symbol,sector,sector_index,updated_at) VALUES(?,?,?,?)",
+            (symbol, sector, sector_index, datetime.now(INDIA_TZ).date().isoformat()),
+        )
     connection.commit()
     return sector, sector_index
 
@@ -876,6 +916,14 @@ def analyse_stock(symbol, ticker_map, connection, as_of_date=None):
     price_update_error = None
     try:
         sector, sector_index = get_stock_classification(connection, symbol, ticker)
+        subsector = None
+        try:
+            subsector_row = connection.execute(
+                "SELECT subsector FROM stock_classifications WHERE symbol=?", (symbol,)
+            ).fetchone()
+            subsector = subsector_row[0] if subsector_row else None
+        except sqlite3.OperationalError:
+            subsector = None
         market_cap_row = connection.execute(
             "SELECT category FROM market_cap_categories WHERE symbol=?", (symbol,)
         ).fetchone()
@@ -1017,6 +1065,7 @@ def analyse_stock(symbol, ticker_map, connection, as_of_date=None):
         result = {
             "Stock": symbol,
             "Sector": sector or "Unclassified",
+            "Subsector": subsector or "",
             "Sector_Index": sector_index or "",
             "Market_Cap_Index": market_cap_index or "",
             "Yahoo_Ticker": ticker,

@@ -279,6 +279,19 @@ def export_rank_history() -> int:
         } if connection.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='stock_classifications'"
         ).fetchone() else {}
+        subsectors = {}
+        if connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='stock_classifications'"
+        ).fetchone():
+            try:
+                subsectors = {
+                    symbol: subsector
+                    for symbol, subsector in connection.execute(
+                        "SELECT symbol,subsector FROM stock_classifications"
+                    )
+                }
+            except sqlite3.Error:
+                subsectors = {}
         index_prices = {}
         if connection.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='index_daily_prices'"
@@ -361,6 +374,7 @@ def export_rank_history() -> int:
                     "Stock": symbol,
                     "Company_Name": company_names.get(symbol, "") or symbol,
                     "Sector": sector or metrics.get("Sector") or "Unclassified",
+                    "Subsector": subsectors.get(symbol, "") or metrics.get("Subsector", "") or "",
                     "Market_Cap": caps.get(symbol, "Unclassified"),
                     "PE": valuation.get(symbol, {}).get("PE", valuation.get(symbol, {}).get("pe")),
                     "EV_EBITDA": valuation.get(symbol, {}).get("EV_EBITDA",
