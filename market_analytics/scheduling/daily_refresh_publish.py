@@ -8,6 +8,7 @@ import fcntl
 import json
 from collections import deque
 import os
+import signal
 import sqlite3
 import subprocess
 import sys
@@ -37,8 +38,10 @@ RUN_STATUS_JSON = REPORTS_DIR / "run-status.json"
 RUN_STATUS_HTML = REPORTS_DIR / "run-status.html"
 RUN_HISTORY_JSON = REPORTS_DIR / "run-history.json"
 RUN_HISTORY_LIMIT = 30
-OUT_LOG_PATH = LOG_DIR / "daily_refresh_publish.log"
-ERR_LOG_PATH = LOG_DIR / "daily_refresh_publish_error.log"
+# One log file per day, so each run's output is easy to find.
+_LOG_DATE = datetime.now(INDIA_TZ).date().isoformat()
+OUT_LOG_PATH = LOG_DIR / f"daily_refresh_publish_{_LOG_DATE}.log"
+ERR_LOG_PATH = LOG_DIR / f"daily_refresh_publish_{_LOG_DATE}_error.log"
 LOG_FILES = (OUT_LOG_PATH, ERR_LOG_PATH)
 POLL_SECONDS = 1.0
 CONTEXT_LINES = 40
@@ -218,6 +221,7 @@ setInterval(refreshLogs, 3000);
 </body>
 </html>
 """.replace("__PAYLOAD__", payload).replace("__HISTORY__", history_payload).replace("__LIMIT__", str(RUN_HISTORY_LIMIT))
+    html = html.replace("daily_refresh_publish.log", OUT_LOG_PATH.name)
     RUN_STATUS_HTML.write_text(html, encoding="utf-8")
 
 
@@ -278,6 +282,64 @@ def running_refresh() -> str | None:
     return None
 
 
+def kill_running_refresh() -> int:
+    """Stop a running daily refresh and its child processes."""
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    targets: set[int] = set()
+    try:
+        owner = RUN_LOCK_PATH.read_text(encoding="utf-8").strip()
+        if owner:
+            targets.add(int(owner.split()[0]))
+    except (OSError, ValueError):
+        pass
+    try:
+        found = subprocess.run(
+            ["pgrep", "-f", "daily_refresh_publish.py|population_pipeline"],
+            capture_output=True, text=True, check=False,
+        ).stdout.splitlines()
+        for line in found:
+            pid_text = line.strip()
+            if pid_text.isdigit():
+                pid = int(pid_text)
+                if pid != os.getpid():
+                    targets.add(pid)
+    except OSError:
+        pass
+
+    if not targets:
+        print("No running daily refresh found.", flush=True)
+        try:
+            RUN_LOCK_PATH.unlink(missing_ok=True)
+        except OSError:
+            pass
+        return 0
+
+    print(f"Stopping daily refresh PIDs: {sorted(targets)}", flush=True)
+    for pid in targets:
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+    for _ in range(20):
+        if not any(_process_alive(pid) for pid in targets):
+            break
+        time.sleep(0.5)
+    for pid in targets:
+        if _process_alive(pid):
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+    try:
+        RUN_LOCK_PATH.unlink(missing_ok=True)
+    except OSError:
+        pass
+    record_run_status(status="killed", reason="stopped by --kill",
+                      finished_at=datetime.now(INDIA_TZ).isoformat(), exit_code=0)
+    print("Daily refresh stopped.", flush=True)
+    return 0
+
+
 def follow_live_logs() -> int:
     """Print new log lines until the running refresh exits, then return."""
     owner = running_refresh()
@@ -336,7 +398,14 @@ def main() -> int:
         "--check-only", action="store_true",
         help="Check whether today is an NSE trading day without running the scanner.",
     )
+    parser.add_argument(
+        "--kill", action="store_true",
+        help="Stop a daily refresh that is currently running (checks PID and kills it).",
+    )
     args = parser.parse_args()
+
+    if args.kill:
+        return kill_running_refresh()
 
     # Only one refresh may write to the database at a time. A second start
     # prints a message and follows the live logs instead of failing on a lock.
@@ -506,6 +575,9 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    # Quick commands: run directly so output stays visible.
+    if any(flag in sys.argv for flag in ("--help", "-h", "--kill", "--check-only")):
+        raise SystemExit(main())
     # Mirror all console output (including subprocess output) to a log file so
     # the local UI can tail it, regardless of how the process was launched.
     LOG_DIR.mkdir(parents=True, exist_ok=True)
