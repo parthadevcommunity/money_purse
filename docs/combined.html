@@ -31,6 +31,7 @@
   <div class="toolbar">
     <input id="search" type="search" placeholder="Search company, stock, or sector…" aria-label="Search company, stock, or sector">
     <select id="sector"><option value="">All sectors</option></select>
+    <select id="subsector"><option value="">All subsectors</option></select>
     <select id="cap"><option value="">All market caps</option><option>Large Cap</option><option>Mid Cap</option><option>Small Cap</option><option>Unclassified</option></select>
     <button id="reset" type="button">Reset filters</button>
     <span id="count"></span>
@@ -45,7 +46,7 @@ const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=
 let allRows=[],sortKey='Combined_Rank',sortDir=1;
 const columns=['Combined_Rank','Stock','Company','Sector','Subsector','Market_Cap','Growth_Rank','Value_Rank','Momentum_Rank','Price_Difference'];
 function compare(a,b,key){const x=String(a[key]??''),y=String(b[key]??''),nx=Number(x),ny=Number(y);if(x!==''&&y!==''&&Number.isFinite(nx)&&Number.isFinite(ny))return nx-ny;return x.localeCompare(y,undefined,{numeric:true,sensitivity:'base'})}
-function render(){const q=$('#search').value.trim().toLowerCase(),sector=$('#sector').value,cap=$('#cap').value;const rows=allRows.filter(r=>(!q||[r.Stock,r.Company,r.Sector].some(v=>String(v||'').toLowerCase().includes(q)))&&(!sector||r.Sector===sector)&&(!cap||r.Market_Cap===cap));rows.sort((a,b)=>sortDir*compare(a,b,sortKey)||a.Stock.localeCompare(b.Stock));$('#count').textContent=`${rows.length.toLocaleString()} of ${allRows.length.toLocaleString()} stocks`;const head=`<thead><tr>${columns.map(c=>`<th><button data-key="${esc(c)}">${esc(c.replaceAll('_',' '))} ${sortKey===c?(sortDir===1?'↑':'↓'):''}</button></th>`).join('')}</tr></thead>`;const body=rows.map(r=>`<tr>${columns.map(c=>`<td>${esc(r[c]??'—')}</td>`).join('')}</tr>`).join('');$('#table').innerHTML=`<table>${head}<tbody>${body}</tbody></table>`;document.querySelectorAll('th button').forEach(b=>b.onclick=()=>{if(sortKey===b.dataset.key)sortDir*=-1;else{sortKey=b.dataset.key;sortDir=1}render()})}
+function render(){const q=$('#search').value.trim().toLowerCase(),sector=$('#sector').value,subsector=$('#subsector').value,cap=$('#cap').value;const rows=allRows.filter(r=>(!q||[r.Stock,r.Company,r.Sector].some(v=>String(v||'').toLowerCase().includes(q)))&&(!sector||r.Sector===sector)&&(!subsector||r.Subsector===subsector)&&(!cap||r.Market_Cap===cap));rows.sort((a,b)=>sortDir*compare(a,b,sortKey)||a.Stock.localeCompare(b.Stock));$('#count').textContent=`${rows.length.toLocaleString()} of ${allRows.length.toLocaleString()} stocks`;const head=`<thead><tr>${columns.map(c=>`<th><button data-key="${esc(c)}">${esc(c.replaceAll('_',' '))} ${sortKey===c?(sortDir===1?'↑':'↓'):''}</button></th>`).join('')}</tr></thead>`;const body=rows.map(r=>`<tr>${columns.map(c=>`<td>${esc(r[c]??'—')}</td>`).join('')}</tr>`).join('');$('#table').innerHTML=`<table>${head}<tbody>${body}</tbody></table>`;document.querySelectorAll('th button').forEach(b=>b.onclick=()=>{if(sortKey===b.dataset.key)sortDir*=-1;else{sortKey=b.dataset.key;sortDir=1}render()})}
 async function latest(indexPath,folder){const index=await fetch(indexPath,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(`Could not load ${folder} snapshot index`);return r.json()});const date=(index.snapshot_dates||[])[0];if(!date)throw Error(`No ${folder} snapshots are published`);const data=await fetch(`${folder}/${encodeURIComponent(date)}.json`,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(`Could not load ${folder} snapshot ${date}`);return r.json()});return{date,data,index}}
 async function init(){
 let growth,value,momentum;
@@ -61,6 +62,8 @@ allRows.sort((a,b)=>a.Combined_Rank-b.Combined_Rank||a.Stock.localeCompare(b.Sto
 allRows.forEach((r,i)=>r.Combined_Rank=i+1);
 const sectors=[...new Set(allRows.map(r=>r.Sector).filter(Boolean))].sort();
 $('#sector').innerHTML='<option value="">All sectors</option>'+sectors.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
+const subsectors=[...new Set(allRows.map(r=>r.Subsector).filter(Boolean))].sort();
+$('#subsector').innerHTML='<option value="">All subsectors</option>'+subsectors.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
 $('#dates').textContent=`Growth: ${growth.date} · Value: ${value.date} · Momentum: ${momentum.date}`;
 $('#info').textContent=`${allRows.length.toLocaleString()} stocks ranked across all three latest snapshots`;
 render();
@@ -70,6 +73,6 @@ const history=await window.RankHistoryGraph.loadCompositeRankHistory([{folder:'g
 window.RankHistoryGraph.mount($('#combined-history'),history,{kind:'rank'});
 }catch(historyError){$('#combined-history [data-history-chart]').innerHTML=`<div class="error">${esc(historyError.message)}</div>`}
 }
-$('#search').addEventListener('input',render);$('#sector').addEventListener('change',render);$('#cap').addEventListener('change',render);$('#reset').addEventListener('click',()=>{$('#search').value='';$('#sector').value='';$('#cap').value='';render()});init();
+$('#search').addEventListener('input',render);$('#sector').addEventListener('change',render);$('#subsector').addEventListener('change',render);$('#cap').addEventListener('change',render);$('#reset').addEventListener('click',()=>{$('#search').value='';$('#sector').value='';$('#subsector').value='';$('#cap').value='';render()});init();
 </script>
 </body></html>

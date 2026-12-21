@@ -32,6 +32,7 @@
     <label for="date">Rank date</label><select id="date"></select>
     <input id="search" type="search" placeholder="Search company, stock, or sector…" aria-label="Search company, stock, or sector">
     <select id="sector"><option value="">All sectors</option></select>
+    <select id="subsector"><option value="">All subsectors</option></select>
     <select id="cap"><option value="">All market caps</option><option>Large Cap</option><option>Mid Cap</option><option>Small Cap</option><option>Unclassified</option></select>
     <button id="reset" type="button">Reset filters</button>
     <span id="count"></span>
@@ -46,7 +47,7 @@ const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>\"']/g,c
 let allRows=[],sortKey='Value_Momentum_Rank',sortDir=1;
 const columns=['Value_Momentum_Rank','Stock','Company','Sector','Subsector','Market_Cap','Value_Rank','Momentum_Rank','Price_Difference'];
 function compare(a,b,key){const x=String(a[key]??''),y=String(b[key]??''),nx=Number(x),ny=Number(y);if(x!==''&&y!==''&&Number.isFinite(nx)&&Number.isFinite(ny))return nx-ny;return x.localeCompare(y,undefined,{numeric:true,sensitivity:'base'})}
-function render(){const q=$('#search').value.trim().toLowerCase(),sector=$('#sector').value,cap=$('#cap').value;const rows=allRows.filter(r=>(!q||[r.Stock,r.Company,r.Sector].some(v=>String(v||'').toLowerCase().includes(q)))&&(!sector||r.Sector===sector)&&(!cap||r.Market_Cap===cap));rows.sort((a,b)=>sortDir*compare(a,b,sortKey)||a.Stock.localeCompare(b.Stock));$('#count').textContent=`${rows.length.toLocaleString()} of ${allRows.length.toLocaleString()} stocks`;const head=`<thead><tr>${columns.map(c=>`<th><button data-key="${esc(c)}">${esc(c.replaceAll('_',' '))} ${sortKey===c?(sortDir===1?'↑':'↓'):''}</button></th>`).join('')}</tr></thead>`;const body=rows.map(r=>`<tr>${columns.map(c=>`<td>${esc(r[c]??'—')}</td>`).join('')}</tr>`).join('');$('#table').innerHTML=`<table>${head}<tbody>${body}</tbody></table>`;document.querySelectorAll('th button').forEach(b=>b.onclick=()=>{if(sortKey===b.dataset.key)sortDir*=-1;else{sortKey=b.dataset.key;sortDir=1}render()})}
+function render(){const q=$('#search').value.trim().toLowerCase(),sector=$('#sector').value,subsector=$('#subsector').value,cap=$('#cap').value;const rows=allRows.filter(r=>(!q||[r.Stock,r.Company,r.Sector].some(v=>String(v||'').toLowerCase().includes(q)))&&(!sector||r.Sector===sector)&&(!subsector||r.Subsector===subsector)&&(!cap||r.Market_Cap===cap));rows.sort((a,b)=>sortDir*compare(a,b,sortKey)||a.Stock.localeCompare(b.Stock));$('#count').textContent=`${rows.length.toLocaleString()} of ${allRows.length.toLocaleString()} stocks`;const head=`<thead><tr>${columns.map(c=>`<th><button data-key="${esc(c)}">${esc(c.replaceAll('_',' '))} ${sortKey===c?(sortDir===1?'↑':'↓'):''}</button></th>`).join('')}</tr></thead>`;const body=rows.map(r=>`<tr>${columns.map(c=>`<td>${esc(r[c]??'—')}</td>`).join('')}</tr>`).join('');$('#table').innerHTML=`<table>${head}<tbody>${body}</tbody></table>`;document.querySelectorAll('th button').forEach(b=>b.onclick=()=>{if(sortKey===b.dataset.key)sortDir*=-1;else{sortKey=b.dataset.key;sortDir=1}render()})}
 let growthIndex=null,momentumIndex=null;
 async function fetchJson(path){const r=await fetch(path,{cache:'no-store'});if(!r.ok)throw Error(`Could not load ${path}`);return r.json()}
 async function loadDate(){
@@ -63,6 +64,8 @@ allRows.sort((a,b)=>a.Value_Momentum_Score-b.Value_Momentum_Score||a.Stock.local
 allRows.forEach((r,i)=>r.Value_Momentum_Rank=i+1);
 const sectors=[...new Set(allRows.map(r=>r.Sector).filter(Boolean))].sort();
 $('#sector').innerHTML='<option value="">All sectors</option>'+sectors.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
+const subsectors=[...new Set(allRows.map(r=>r.Subsector).filter(Boolean))].sort();
+$('#subsector').innerHTML='<option value="">All subsectors</option>'+subsectors.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
 $('#dates').textContent=`Value: ${date} · Momentum: ${date}`;
 $('#info').textContent=`${allRows.length.toLocaleString()} stocks ranked on ${date}`;
 render();
@@ -85,6 +88,6 @@ window.RankHistoryGraph.mount($('#growth-momentum-history'),history,{kind:'rank'
 }catch(historyError){$('#growth-momentum-history [data-history-chart]').innerHTML=`<div class="error">${esc(historyError.message)}</div>`}
 }
 $('#date').addEventListener('change',loadDate);
-$('#search').addEventListener('input',render);$('#sector').addEventListener('change',render);$('#cap').addEventListener('change',render);$('#reset').addEventListener('click',()=>{$('#search').value='';$('#sector').value='';$('#cap').value='';render()});init();
+$('#search').addEventListener('input',render);$('#sector').addEventListener('change',render);$('#subsector').addEventListener('change',render);$('#cap').addEventListener('change',render);$('#reset').addEventListener('click',()=>{$('#search').value='';$('#sector').value='';$('#subsector').value='';$('#cap').value='';render()});init();
 </script>
 </body></html>
