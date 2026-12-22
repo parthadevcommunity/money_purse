@@ -791,8 +791,8 @@ def reparse_staged_candidates(database: Path = DATABASE, symbols: set[str] | Non
                               workers: int = 4) -> int:
     """Rebuild stored filing candidates offline with parallel CPU parsing."""
     workers = max(1, workers)
-    with sqlite3.connect(database, timeout=120) as db:
-        db.execute("PRAGMA busy_timeout=120000")
+    with sqlite3.connect(database, timeout=300) as db:
+        db.execute("PRAGMA busy_timeout=300000")
         ensure_schema(db)
         query = """
             SELECT filing_key,rows_json,source_currency,source_scale,consolidation,period_end
@@ -814,7 +814,7 @@ def reparse_staged_candidates(database: Path = DATABASE, symbols: set[str] | Non
                     updates.append((json.dumps(candidates, separators=(",", ":")), currency, scale, PARSER_VERSION,
                                     candidates["validation_status"], candidates["extraction_confidence"],
                                     json.dumps(candidates["quality_flags"]), key))
-                for attempt in range(5):
+                for attempt in range(8):
                     try:
                         db.executemany("""UPDATE value_rendered_filing_imports
                             SET candidates_json=?,source_currency=COALESCE(source_currency,?),
@@ -826,9 +826,9 @@ def reparse_staged_candidates(database: Path = DATABASE, symbols: set[str] | Non
                     except sqlite3.OperationalError as error:
                         if "locked" not in str(error).lower() and "busy" not in str(error).lower():
                             raise
-                        if attempt == 4:
+                        if attempt == 7:
                             raise
-                        time.sleep(2 ** attempt)
+                        time.sleep(min(60, 2 ** attempt))
                 processed += len(updates)
                 if processed % 1000 < len(updates):
                     print(f"Offline filing reparse progress: {processed} filings.", flush=True)
