@@ -37,21 +37,7 @@
     </div>
     <div class="sector-grid" id="sector-rank-summary"><div class="unavailable">Loading sector rank changes…</div></div>
   </section>
-  <section class="breadth-panel" aria-labelledby="breadth-heading">
-    <h2 class="sector-heading" id="breadth-heading">Sector stock momentum breadth</h2>
-    <div class="sector-note">Compare sector momentum breadth, return strength, and historical forward returns. Lines use a 5-snapshot moving average. V2 awards 30 points for its 52-week-high check; that check is unavailable until 252 price sessions exist for a stock, so early score-share values are affected by limited stored history.</div>
-    <div class="breadth-toolbar">
-      <label for="breadth-view">View</label><select id="breadth-view"><option value="sectors">Sectors overall</option><option value="market-cap">Sector by market cap</option></select>
-      <label for="breadth-sector" id="breadth-sector-label" hidden>Sector</label><select id="breadth-sector" hidden></select>
-      <label for="breadth-metric">Measure</label><select id="breadth-metric"><option value="trend">Trend breadth</option><option value="relative_strength">Relative strength</option><option value="forward">Forward return</option><option value="strong_score">Score ≥75 share</option></select>
-      <label for="breadth-horizon" id="breadth-horizon-label" hidden>Return horizon</label><select id="breadth-horizon" hidden><option value="1M">1 month</option><option value="3M" selected>3 months</option><option value="6M">6 months</option></select>
-      <label for="breadth-forward-horizon" id="breadth-forward-horizon-label" hidden>Forward sessions</label><select id="breadth-forward-horizon" hidden><option value="5">5 sessions</option><option value="20" selected>20 sessions</option><option value="60">60 sessions</option></select>
-      <label for="breadth-range">Timeframe</label><select id="breadth-range"><option value="30">1 month</option><option value="90" selected>3 months</option><option value="180">6 months</option><option value="all">All history</option></select>
-    </div>
-    <div class="breadth-chart" id="breadth-chart"><div class="unavailable">Loading sector momentum history…</div></div>
-    <div class="breadth-legend" id="breadth-legend"></div>
-    <div class="breadth-current" id="breadth-current"></div>
-  </section>
+  <div class="sub nav-links"><strong>Graphs:</strong> <a href="graphs.html">Sector momentum breadth & rank history graphs</a></div>
   <div class="toolbar">
     <label for="date">Rank date</label><select id="date"></select>
     <input id="search" type="search" placeholder="Search company, stock, or sector…" aria-label="Search company names, stocks, or sectors">
@@ -118,8 +104,7 @@ function renderBreadth(){
   const latestValueText=current.map(item=>{let context='';if(metric==='trend')context=` (${item.bullish_count} bullish, ${item.neutral_count} neutral, ${item.bearish_count} bearish of ${item.total_count})`;else if(metric==='strong_score')context=` (${item.strong_count}/${item.total_count} ≥75; ${item.missing_52w_count} lack 252-session history)`;else if(metric==='relative_strength')context=` (sector median ${item.sector_median_pct}%, universe median ${item.universe_median_pct}%)`;else if(metric==='forward')context=` (n=${item.stock_count}, sector mean ${item.mean_return_pct}%, universe mean ${item.universe_mean_pct}%)`;return `${item.name}: ${display(item.chartValue)}${context}`}).join(' · ');
   $('#breadth-current').textContent=`Latest available (${latestDate}) · ${metricName}: ${latestValueText}. ${excluded}`;
 }
-async function init(){try{const [data,breadth]=await Promise.all([fetch('ranks-index.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Rank index is not published yet');return r.json()}),fetch('sector-breadth.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Sector momentum history is not published yet');return r.json()})]);breadthHistory=breadth.snapshots||[];$('#date').innerHTML=data.snapshot_dates.map(d=>`<option>${esc(d)}</option>`).join('');if(!data.snapshot_dates.length)throw Error('No V2 snapshots found');$('#date').value=data.snapshot_dates[0];try{await Promise.all(data.snapshot_dates.map(snapshotFor))}catch(e){}renderBreadth();await loadDate()}catch(e){$('#info').textContent='Rank data unavailable';$('#table').innerHTML=`<div class="error">${esc(e.message)}</div>`}}
+async function init(){try{const data=await fetch('ranks-index.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Rank index is not published yet');return r.json()});$('#date').innerHTML=data.snapshot_dates.map(d=>`<option>${esc(d)}</option>`).join('');if(!data.snapshot_dates.length)throw Error('No V2 snapshots found');$('#date').value=data.snapshot_dates[0];try{await snapshotFor(data.snapshot_dates[0])}catch(e){}await loadDate()}catch(e){$('#info').textContent='Rank data unavailable';$('#table').innerHTML=`<div class="error">${esc(e.message)}</div>`}}
 $('#date').addEventListener('change',loadDate);['search','sector','subsector','cap','status'].forEach(id=>$('#'+id).addEventListener(id==='search'?'input':'change',render));$('#sector-rank-compare').addEventListener('change',()=>renderSectorRank($('#date').value));init();
-$('#breadth-view').addEventListener('change',renderBreadth);$('#breadth-sector').addEventListener('change',e=>{e.target.dataset.value=e.target.value;renderBreadth()});$('#breadth-range').addEventListener('change',renderBreadth);
-['breadth-metric','breadth-horizon','breadth-forward-horizon'].forEach(id=>$('#'+id).addEventListener('change',renderBreadth));
+
 </script></body></html>

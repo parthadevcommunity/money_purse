@@ -15,19 +15,7 @@
   <nav class="links"><a href="index.html">Home (Momentum ranks)</a><a href="value.html">Value ranks</a><a href="growth.html">Growth ranks</a><a href="growth-value.html">Growth + Value ranks (50/50)</a><a href="growth-momentum.html">Growth + Momentum ranks (75/25)</a><a href="value-momentum.html">Value + Momentum ranks (50/50)</a><a href="combined.html">Combined ranks</a><a href="macro.html">Nifty factor macro</a></nav>
   <div class="sub" id="info">Loading the latest Growth and Value snapshots…</div>
   <div class="sub">Growth + Value rank weights: Growth 50%, Value 50%. Lower ranks are better; stocks are ordered by the average of their Growth and Value source ranks.</div>
-  <section class="rank-history-panel" id="growth-value-history">
-    <h2>Sector Growth + Value rank score history</h2>
-    <p class="rank-history-note">Average weighted rank score on a 0-100 scale (higher is better). The measure selector also shows the share of stocks scoring 75 or higher. Each source rank is converted to a linear 0-100 score against that snapshot's ranked universe before applying its configured weight. Each point uses the latest Growth and Value snapshots available on or before its Growth snapshot date; only symbols ranked by both sources are included.</p>
-    <div class="rank-history-toolbar">
-      <label for="growth-value-history-view">View</label><select id="growth-value-history-view" data-history-view><option value="sectors">Sectors overall</option><option value="market-cap">Sector by market cap</option></select>
-      <label for="growth-value-history-sector" data-history-sector-label hidden>Sector</label><select id="growth-value-history-sector" data-history-sector hidden></select>
-      <label for="growth-value-history-measure">Measure</label><select id="growth-value-history-measure" data-history-measure></select>
-      <label for="growth-value-history-range">Timeframe</label><select id="growth-value-history-range" data-history-range><option value="30">1 month</option><option value="90" selected>3 months</option><option value="180">6 months</option><option value="all">All history</option></select>
-    </div>
-    <div class="rank-history-chart" data-history-chart><div class="error">Loading Growth + Value history…</div></div>
-    <div class="rank-history-legend" data-history-legend></div>
-    <div class="rank-history-current" data-history-current></div>
-  </section>
+  <div class="sub nav-links"><strong>Graphs:</strong> <a href="graphs.html">Growth + Value rank history graphs</a></div>
   <div class="toolbar">
     <input id="search" type="search" placeholder="Search company, stock, or sector…" aria-label="Search company, stock, or sector">
     <select id="sector"><option value="">All sectors</option></select>
@@ -40,7 +28,6 @@
   <section class="panel"><div class="table-wrap" id="table"><div class="error">Loading ranks…</div></div></section>
   <div class="foot">Stocks missing from a source receive that source's worst rank + 1, so every stock in either snapshot gets a combined rank. Growth and Value source ranks each use their own ranked universe.</div>
 </main>
-<script src="rank-history-graph.js"></script>
 <script>
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let allRows=[],sortKey='Growth_Value_Rank',sortDir=1;
@@ -68,11 +55,7 @@ $('#dates').textContent=`Growth: ${growth.date} · Value: ${value.date}`;
 $('#info').textContent=`${allRows.length.toLocaleString()} stocks ranked across the latest Growth and Value snapshots`;
 render();
 }catch(e){$('#info').textContent='Growth + Value ranks unavailable';$('#table').innerHTML=`<div class="error">${esc(e.message)}</div>`;return}
-try{
-const history=await window.RankHistoryGraph.loadCompositeRankHistory([{folder:'growth-ranks',index:growth.index,rankField:'rank'},{folder:'value-ranks',index:value.index,rankField:'rank'}],[.5,.5]);
-window.RankHistoryGraph.mount($('#growth-value-history'),history,{kind:'rank'});
-}catch(historyError){$('#growth-value-history [data-history-chart]').innerHTML=`<div class="error">${esc(historyError.message)}</div>`}
-}
+
 $('#search').addEventListener('input',render);$('#sector').addEventListener('change',render);$('#subsector').addEventListener('change',render);$('#cap').addEventListener('change',render);$('#reset').addEventListener('click',()=>{$('#search').value='';$('#sector').value='';$('#subsector').value='';$('#cap').value='';render()});init();
 </script>
 </body></html>
