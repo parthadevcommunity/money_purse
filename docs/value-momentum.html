@@ -69,6 +69,7 @@ $('#date').innerHTML=common.map(d=>`<option value="${esc(d)}">${esc(d)}</option>
 $('#date').value=common[0];
 await loadDate();
 }catch(e){$('#info').textContent='Value + Momentum ranks unavailable';$('#table').innerHTML=`<div class="error">${esc(e.message)}</div>`;return}
+}
 
 $('#date').addEventListener('change',loadDate);
 $('#search').addEventListener('input',render);$('#sector').addEventListener('change',render);$('#subsector').addEventListener('change',render);$('#cap').addEventListener('change',render);$('#reset').addEventListener('click',()=>{$('#search').value='';$('#sector').value='';$('#subsector').value='';$('#cap').value='';render()});init();

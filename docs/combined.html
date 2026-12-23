@@ -55,6 +55,7 @@ $('#dates').textContent=`Growth: ${growth.date} · Value: ${value.date} · Momen
 $('#info').textContent=`${allRows.length.toLocaleString()} stocks ranked across all three latest snapshots`;
 render();
 }catch(e){$('#info').textContent='Combined ranks unavailable';$('#table').innerHTML=`<div class="error">${esc(e.message)}</div>`;return}
+}
 
 $('#search').addEventListener('input',render);$('#sector').addEventListener('change',render);$('#subsector').addEventListener('change',render);$('#cap').addEventListener('change',render);$('#reset').addEventListener('click',()=>{$('#search').value='';$('#sector').value='';$('#subsector').value='';$('#cap').value='';render()});init();
 </script>
