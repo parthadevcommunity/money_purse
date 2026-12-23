@@ -11,6 +11,8 @@ python3 build_stock_history.py --dataset growth
 python3 publish_value_ranks.py
 python3 publish_growth_ranks.py
 python3 publish_stock_trends.py
+python3 -m market_analytics.publishing.publish_breakout_stocks
+python3 -m market_analytics.publishing.publish_52w_high
 git add docs
 
 if git diff --cached --quiet -- docs; then

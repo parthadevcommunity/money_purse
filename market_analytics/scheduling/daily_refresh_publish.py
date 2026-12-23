@@ -555,6 +555,28 @@ def main() -> int:
     except (subprocess.CalledProcessError, OSError) as error:
         print(f"Momentum signals generation failed ({error}); continuing.", flush=True)
 
+    # Regenerate breakout stocks snapshot for the published page.
+    try:
+        subprocess.run(
+            [sys.executable, "-u", "-m", "market_analytics.publishing.publish_breakout_stocks"],
+            cwd=ROOT,
+            check=True,
+        )
+        print("Breakout stocks snapshot regenerated.", flush=True)
+    except (subprocess.CalledProcessError, OSError) as error:
+        print(f"Breakout stocks regeneration failed ({error}); continuing.", flush=True)
+
+    # Regenerate 52-week high snapshot for the published page.
+    try:
+        subprocess.run(
+            [sys.executable, "-u", "-m", "market_analytics.publishing.publish_52w_high"],
+            cwd=ROOT,
+            check=True,
+        )
+        print("52-week high snapshot regenerated.", flush=True)
+    except (subprocess.CalledProcessError, OSError) as error:
+        print(f"52-week high regeneration failed ({error}); continuing.", flush=True)
+
     if snapshot != expected_market_date.isoformat() or latest_price_date != expected_market_date.isoformat():
         record_run_status(status="completed_not_published", reason="momentum snapshot mismatch",
                           momentum_snapshot=snapshot, latest_price_date=latest_price_date,
