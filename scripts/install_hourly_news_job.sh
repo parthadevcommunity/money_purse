@@ -18,7 +18,7 @@ root, python, agent_path, label = sys.argv[1:]
 root = Path(root)
 plist = {
     "Label": label,
-    "ProgramArguments": [python, str(Path(root) / "trendlyne_news.py")],
+    "ProgramArguments": [python, str(Path(root) / "hourly_news.py")],
     "WorkingDirectory": str(root),
     "StartInterval": 3600,
     "StandardOutPath": str(Path(root) / "logs" / "hourly_news.log"),
@@ -35,5 +35,5 @@ PY
 launchctl bootout "gui/$(id -u)" "$AGENT_PATH" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$AGENT_PATH"
 launchctl enable "gui/$(id -u)/$LABEL"
-echo "Installed $LABEL to run the news parser every hour while the laptop is on."
+echo "Installed $LABEL to run the hourly news parsers every hour while the laptop is on."
 echo "Logs: $LOG_DIR"

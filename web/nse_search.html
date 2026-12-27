@@ -22,16 +22,35 @@
     .result .meta { color:var(--muted); font-size:12px; margin-top:4px }
     .empty { color:var(--muted); padding:20px 0 }
     .status { color:var(--muted); font-size:12px; margin-top:8px }
+    .brief-head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap }
+    .brief-head .symbol { font-size:20px }
+    .block { border:1px solid var(--line); border-radius:12px; background:#0e1729ef; padding:12px 14px; margin-bottom:10px }
+    .block h3 { margin:0 0 8px; font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted) }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px }
+    .cell { background:#101a2d; border:1px solid var(--line); border-radius:8px; padding:8px 10px }
+    .cell .k { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.04em }
+    .cell .v { font-size:15px; margin-top:2px }
+    .up { color:#86efac } .down { color:#fca5a5 } .flat { color:var(--muted) }
+    .tag { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--muted); margin-left:6px }
+    .tag.great { color:#86efac; border-color:#2f6f4a }
+    .tag.worst { color:#fca5a5; border-color:#7f3a3a }
+    .tag.miss { color:#fcd34d; border-color:#7a6220 }
+    .news li { margin-bottom:6px }
+    .news .when { color:var(--muted); font-size:12px }
   </style>
 </head>
 <body>
 <main>
   <h1>NSE Ticker Search</h1>
-  <div class="sub">Search Trendlyne news (and NSE tickers).</div>
+  <div class="sub">Search Trendlyne news (and NSE tickers), read a symbol brief, or check the backend.</div>
   <div class="toolbar">
     <select id="mode" aria-label="Search mode">
       <option value="news" selected>News</option>
+      <option value="twitter">Twitter</option>
+      <option value="telegram">Telegram</option>
       <option value="nse">NSE tickers</option>
+      <option value="brief">Symbol brief</option>
+      <option value="system">Backend status</option>
     </select>
     <select id="date" aria-label="News date"></select>
     <input id="q" type="search" placeholder="Search news…" aria-label="Search" autofocus>
@@ -53,9 +72,138 @@ async function loadDates(){
   } catch(e){}
 }
 function currentDate(){ return document.querySelector('#date').value; }
+function num(v, digits=2){ return (v === null || v === undefined) ? '—' : Number(v).toFixed(digits); }
+function pctCell(label, v){
+  if(v === null || v === undefined) return `<div class="cell"><div class="k">${label}</div><div class="v flat">—</div></div>`;
+  const cls = v > 0 ? 'up' : v < 0 ? 'down' : 'flat';
+  return `<div class="cell"><div class="k">${label}</div><div class="v ${cls}">${v > 0 ? '+' : ''}${num(v)}%</div></div>`;
+}
+function cell(label, v){
+  return `<div class="cell"><div class="k">${label}</div><div class="v">${escapeHtml(v === null || v === undefined ? '—' : v)}</div></div>`;
+}
+async function showBrief(symbol){
+  const res = document.querySelector('#results');
+  if(!symbol){ res.innerHTML = '<div class="empty">Type a symbol, for example RELIANCE.</div>'; return; }
+  let d;
+  try {
+    const r = await fetch(`/api/context?symbol=${encodeURIComponent(symbol)}`);
+    d = await r.json();
+  } catch(e){ res.innerHTML = '<div class="empty">Brief failed.</div>'; return; }
+  if(d.error){ res.innerHTML = `<div class="empty">${escapeHtml(d.error)}</div>`; return; }
+  const p = d.price || {}, m = d.momentum || {}, g = d.growth || {}, v = d.value || {}, n = d.news || {}, id = d.identity || {};
+  const gaps = (d.missing || []).map(x=>`<span class="tag miss">${escapeHtml(x)} missing</span>`).join('');
+  const mom = m.status === 'ok' ? Object.entries(m.models||{}).map(([model,x]) => `
+      <div class="cell"><div class="k">Momentum ${escapeHtml(model)}</div><div class="v">#${escapeHtml(x.rank)} / ${escapeHtml(x.universe)}</div><div class="k">${escapeHtml(x.status || '')} · score ${num(x.score)}</div></div>`).join('') : '';
+  const newsItems = (n.items||[]).map(i => `<li><div>${escapeHtml(i.title || '')}</div><div class="when">${escapeHtml(i.published_at_ist || '')} · ${escapeHtml(i.source || '')}${i.url ? ' · <a href="' + escapeHtml(i.url) + '" target="_blank" rel="noopener">open</a>' : ''}</div></li>`).join('');
+  const alerts = (n.alerts||[]).map(a => `<li><span class="tag ${a.severity === 'great' ? 'great' : 'worst'}">${escapeHtml(a.severity)}</span> ${escapeHtml(a.title || '')} <span class="when">${escapeHtml(a.published_at_ist || '')}</span></li>`).join('');
+  const others = (d.candidates || []).filter(c => c.symbol !== d.symbol);
+  const matchLine = d.match ? `<div class="status">Matched “${escapeHtml(d.match.query)}” to ${escapeHtml(d.match.symbol)} (${escapeHtml(d.match.method)}).</div>` : '';
+  const otherLine = others.length ? `<div class="status">Also found: ${others.map(c => `<a href="#" onclick="showBrief('${escapeHtml(c.symbol)}');return false;">${escapeHtml(c.symbol)}</a>`).join(' · ')}</div>` : '';
+  res.innerHTML = `
+    ${matchLine}
+    <div class="brief-head">
+      <div><div class="symbol">${escapeHtml(d.symbol)}</div><div>${escapeHtml(id.company || 'name not found')} · ${escapeHtml(id.sector || 'sector not found')}</div></div>
+      <div class="status">${escapeHtml(d.generated_at_ist || '')}</div>
+    </div>
+    ${otherLine}
+    ${gaps ? `<div class="status">${gaps}</div>` : ''}
+    <div class="block"><h3>Price</h3>
+      <div class="grid">
+        ${cell('Close', p.status === 'ok' ? `${num(p.last_close)}` : 'missing')}
+        ${cell('Date', p.last_date)}
+        ${pctCell('1 day', p.change_1d_pct)}
+        ${pctCell('1 week', p.change_1w_pct)}
+        ${pctCell('1 month', p.change_1m_pct)}
+        ${pctCell('1 year', p.change_1y_pct)}
+        ${cell('Trend', p.trend)}
+        ${cell('From 52w high', p.pct_from_52w_high === null || p.pct_from_52w_high === undefined ? '—' : num(p.pct_from_52w_high) + '%')}
+      </div></div>
+    <div class="block"><h3>Ranks and scores</h3>
+      <div class="grid">
+        ${mom}
+        ${cell('Growth score', g.status === 'ok' ? num(g.final_score) : 'missing')}
+        ${cell('Value rank', v.status === 'ok' ? `#${v.rank} / ${v.universe}` : 'missing')}
+        ${cell('Value score', v.status === 'ok' ? num(v.value_score) : 'missing')}
+      </div></div>
+    <div class="block"><h3>News (${n.count || 0})</h3>
+      ${alerts ? `<ul class="news">${alerts}</ul>` : ''}
+      ${newsItems ? `<ul class="news">${newsItems}</ul>` : '<div class="status">No recent news for this symbol.</div>'}
+      ${n.status !== 'ok' ? `<div class="status">News status: ${escapeHtml(n.status || 'unknown')}</div>` : ''}
+    </div>`;
+}
+async function showSystem(){
+  const res = document.querySelector('#results');
+  res.innerHTML = '<div class="empty">Reading backend…</div>';
+  let d;
+  try {
+    const r = await fetch('/api/system');
+    d = await r.json();
+  } catch(e){ res.innerHTML = '<div class="empty">Backend status failed.</div>'; return; }
+  const db = d.database || {}, hist = d.momentum_history || {}, rows = d.table_rows || {};
+  const models = Object.entries(hist.models || {}).map(([model, x]) => `
+      <div class="cell"><div class="k">Momentum ${escapeHtml(model)}</div><div class="v">${escapeHtml(x.rows)} rows</div><div class="k">${escapeHtml(x.first)} → ${escapeHtml(x.last)} · ${escapeHtml(x.days)} days</div></div>`).join('');
+  const refresh = d.last_refresh || {};
+  const bt = d.backtest || {}, s = bt.summary || {};
+  const running = bt.running ? `<div class="status">Backtest running (pid ${escapeHtml(bt.running)}). Refresh in a minute.</div>` : '';
+  const backtestBlock = s.trades === undefined ? '<div class="status">No backtest result yet.</div>' : `
+      <div class="grid">
+        ${cell('Trades', s.trades)}
+        ${cell('Win rate', s.win_rate_pct + '%')}
+        ${cell('Avg net trade', s.avg_net_pct + '%')}
+        ${cell('Total return', s.total_return_pct + '%')}
+        ${cell('Max drawdown', s.max_drawdown_pct + '%')}
+        ${cell('Window', (s.start_date || '') + ' → ' + (s.end_date || ''))}
+      </div>
+      <div class="status">Saved ${escapeHtml(bt.generated_at_ist || '')} · benchmark top decile ${escapeHtml((s.benchmark && s.benchmark.avg_forward_return_pct) ?? '—')}%</div>`;
+  const empty = (db.empty_tables || []).length ? `<div class="status">Empty tables: ${escapeHtml(db.empty_tables.join(', '))}</div>` : '';
+  res.innerHTML = `
+    <div class="brief-head">
+      <div><div class="symbol">Backend</div><div>${escapeHtml(db.path || '')}</div></div>
+      <div class="status">${escapeHtml(d.generated_at_ist || '')} <button id="refresh-system" type="button" style="min-height:28px;padding:0 10px;margin-left:8px">Refresh</button></div>
+    </div>
+    <div class="block"><h3>Storage</h3>
+      <div class="grid">
+        ${cell('Database size', db.size_mb + ' MB')}
+        ${cell('Write-ahead log', db.wal_mb + ' MB')}
+        ${cell('Tables', db.tables)}
+        ${cell('Prices', rows.daily_prices)}
+        ${cell('Trendlyne news', rows.trendlyne_news)}
+        ${cell('Twitter news', rows.twitter_news)}
+        ${cell('News alerts', rows.news_alerts)}
+      </div>${empty}</div>
+    <div class="block"><h3>Momentum history</h3>
+      <div class="grid">${models}
+        ${cell('Latest snapshot', hist.latest_snapshot)}
+        ${cell('Symbols in latest', hist.latest_symbols)}
+      </div></div>
+    <div class="block"><h3>Alert log and refresh</h3>
+      <div class="grid">
+        ${cell('Alert lines', (d.alerts_log || {}).lines)}
+        ${cell('Last refresh', shortTime(refresh.finished_at || refresh.started_at))}
+        ${cell('Refresh status', refresh.status || '—')}
+      </div></div>
+    <div class="block"><h3>Swing backtest</h3>
+      ${backtestBlock}
+      <div class="status"><button id="run-backtest" type="button" style="min-height:32px;padding:0 12px;margin-top:8px">Run backtest now</button> <span id="backtest-note"></span></div>
+    </div>`;
+  const refreshButton = document.querySelector('#refresh-system');
+  if(refreshButton) refreshButton.addEventListener('click', () => showSystem());
+  const runButton = document.querySelector('#run-backtest');
+  if(runButton) runButton.addEventListener('click', async () => {
+    const note = document.querySelector('#backtest-note');
+    note.textContent = 'Starting…';
+    try {
+      const r = await fetch('/api/backtest/run');
+      const out = await r.json();
+      note.textContent = out.note || '';
+    } catch(e){ note.textContent = 'Could not start the backtest.'; }
+  });
+}
 async function doSearch(q){
   const res = document.querySelector('#results');
   const mode = currentMode();
+  if(mode === 'system'){ await showSystem(); return; }
+  if(mode === 'brief'){ await showBrief(q.toUpperCase()); return; }
   if(mode === 'news'){
     const date = currentDate();
     if(!q && !date){ /* show latest */ }
@@ -72,8 +220,47 @@ async function doSearch(q){
         <div class="result">
           <div class="symbol">${escapeHtml(r.title || '—')}</div>
           <div class="company">${escapeHtml(r.published_at || '')} · ${escapeHtml(r.category || '')}${r.author ? ' · ' + escapeHtml(r.author) : ''}</div>
+          ${r.symbols ? `<div class="meta">Symbols: ${escapeHtml(r.symbols)}</div>` : ''}
           <div class="meta">${escapeHtml(r.content || '')}</div>
           ${r.url ? `<div class="meta"><a href="${escapeHtml(r.url)}" target="_blank" rel="noopener">Open article</a></div>` : ''}
+        </div>`).join('');
+    } catch(e){ res.innerHTML = '<div class="empty">Search failed.</div>'; }
+    return;
+  }
+  if(mode === 'twitter'){
+    const params = new URLSearchParams();
+    if(q) params.set('q', q);
+    params.set('limit','50');
+    try {
+      const r = await fetch(`/api/twitter?${params.toString()}`);
+      const d = await r.json();
+      const rows = d.results || [];
+      if(!rows.length){ res.innerHTML = '<div class="empty">No tweets.</div>'; return; }
+      res.innerHTML = rows.map(r => `
+        <div class="result">
+          <div class="symbol">${escapeHtml(r.handle || '—')} · ${escapeHtml(r.published_at || '')}</div>
+          <div class="company">${escapeHtml(r.text || '')}</div>
+          <div class="meta">${escapeHtml(r.author || '')}${r.symbols ? ' · Symbols: ' + escapeHtml(r.symbols) : ''}</div>
+          ${r.url ? `<div class="meta"><a href="${escapeHtml(r.url)}" target="_blank" rel="noopener">Open post</a></div>` : ''}
+        </div>`).join('');
+    } catch(e){ res.innerHTML = '<div class="empty">Search failed.</div>'; }
+    return;
+  }
+  if(mode === 'telegram'){
+    const params = new URLSearchParams();
+    if(q) params.set('q', q);
+    params.set('limit','50');
+    try {
+      const r = await fetch(`/api/telegram?${params.toString()}`);
+      const d = await r.json();
+      const rows = d.results || [];
+      if(!rows.length){ res.innerHTML = '<div class="empty">No messages.</div>'; return; }
+      res.innerHTML = rows.map(r => `
+        <div class="result">
+          <div class="symbol">${escapeHtml(r.channel || '—')} · ${escapeHtml(r.published_at || '')}</div>
+          <div class="company">${escapeHtml(r.text || '')}</div>
+          <div class="meta">${escapeHtml(r.author || '')}${r.symbols ? ' · Symbols: ' + escapeHtml(r.symbols) : ''}</div>
+          ${r.url ? `<div class="meta"><a href="${escapeHtml(r.url)}" target="_blank" rel="noopener">Open post</a></div>` : ''}
         </div>`).join('');
     } catch(e){ res.innerHTML = '<div class="empty">Search failed.</div>'; }
     return;
@@ -88,18 +275,33 @@ async function doSearch(q){
       <div class="result">
         <div class="symbol">${escapeHtml(r.symbol)}</div>
         <div class="company">${escapeHtml(r.company || '—')}</div>
-        <div class="meta">${escapeHtml(r.sector || '')} · partition: ${escapeHtml(r.partition || 'NSE')}</div>
+        <div class="meta">${escapeHtml(r.sector || '')} · partition: ${escapeHtml(r.partition || 'NSE')} · <a href="#" onclick="showBrief('${escapeHtml(r.symbol)}');return false;">brief</a></div>
       </div>`).join('');
   } catch(e){
     res.innerHTML = '<div class="empty">Search failed.</div>';
   }
 }
+function modePlaceholder(){
+  const mode = currentMode();
+  if(mode === 'news') return 'Search news…';
+  if(mode === 'twitter') return 'Search tweets…';
+  if(mode === 'telegram') return 'Search Telegram…';
+  if(mode === 'brief') return 'Symbol, for example RELIANCE…';
+  if(mode === 'system') return 'Backend status shows below…';
+  return 'Search company or ticker…';
+}
 document.querySelector('#mode').addEventListener('change', () => {
   const q = document.querySelector('#q').value.trim();
-  document.querySelector('#q').placeholder = currentMode() === 'news' ? 'Search news…' : 'Search company or ticker…';
-  if(q) doSearch(q);
+  document.querySelector('#date').style.display = (currentMode() === 'brief' || currentMode() === 'system') ? 'none' : '';
+  document.querySelector('#q').placeholder = modePlaceholder();
+  doSearch(q);
 });
 function escapeHtml(v){ return String(v??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function shortTime(value){
+  if(!value) return '—';
+  const t = String(value).replace('T',' ');
+  return t.slice(0, 16);
+}
 document.querySelector('#date').addEventListener('change', () => {
   const q = document.querySelector('#q').value.trim();
   doSearch(q);
@@ -109,7 +311,25 @@ document.querySelector('#q').addEventListener('input', e => {
   const q = e.target.value.trim();
   timer = setTimeout(() => doSearch(q), 150);
 });
-loadDates().then(() => doSearch(''));
+window.showBrief = showBrief;
+// Open a brief directly, for example http://127.0.0.1:8790/#RELIANCE
+const hashSymbol = decodeURIComponent(location.hash.replace('#','')).trim().toUpperCase();
+// Open the backend status directly: http://127.0.0.1:8790/#system
+if(hashSymbol === 'SYSTEM' || hashSymbol === 'BACKEND'){
+  document.querySelector('#mode').value = 'system';
+  document.querySelector('#q').placeholder = 'Backend status shows below…';
+  document.querySelector('#date').style.display = 'none';
+  showSystem();
+} else if(hashSymbol){
+  document.querySelector('#mode').value = 'brief';
+  document.querySelector('#q').value = hashSymbol;
+  document.querySelector('#q').placeholder = 'Symbol, for example RELIANCE…';
+  document.querySelector('#date').style.display = 'none';
+  loadDates();
+  showBrief(hashSymbol);
+} else {
+  loadDates().then(() => doSearch(''));
+}
 
 document.querySelector('#rebuild').addEventListener('click', async () => {
   const st = document.querySelector('#status');
@@ -123,5 +343,3 @@ document.querySelector('#rebuild').addEventListener('click', async () => {
 </script>
 </body>
 </html>
-EOF
-echo done

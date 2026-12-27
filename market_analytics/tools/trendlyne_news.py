@@ -21,6 +21,12 @@ import requests
 from bs4 import BeautifulSoup
 
 from market_analytics import PROJECT_ROOT
+from market_analytics.tools.news_schema import (
+    SymbolTagger,
+    ensure_news_columns,
+    make_summary,
+    to_utc_iso,
+)
 
 ROOT = PROJECT_ROOT
 DEFAULT_DATABASE = ROOT / "nse_stock_prices.sqlite3"
@@ -59,6 +65,7 @@ def _ensure_schema(db: sqlite3.Connection) -> None:
         "CREATE INDEX IF NOT EXISTS idx_trendlyne_news_category "
         "ON trendlyne_news(category)"
     )
+    ensure_news_columns(db, "trendlyne_news")
     db.commit()
 
 
@@ -255,6 +262,7 @@ def scrape_range(start: datetime | None = None, end: datetime | None = None,
 
 def save(db: sqlite3.Connection, rows: list[dict[str, Any]]) -> int:
     _ensure_schema(db)
+    tagger = SymbolTagger(db)
     scraped_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     count = 0
     for row in rows:
@@ -264,15 +272,22 @@ def save(db: sqlite3.Connection, rows: list[dict[str, Any]]) -> int:
         ).fetchone()
         if existing:
             continue
+        title = row.get("title")
+        content = row.get("content")
         db.execute(
             """INSERT INTO trendlyne_news(
                 post_id, title, url, image_url, author, published_at,
-                category, content, scraped_at
-            ) VALUES(?,?,?,?,?,?,?,?,?)""",
+                category, content, scraped_at, published_at_utc, symbols,
+                summary, source, fetch_status, fetch_error
+            ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (
-                row["post_id"], row.get("title"), row.get("url"),
+                row["post_id"], title, row.get("url"),
                 row.get("image_url"), row.get("author"), row.get("published_at"),
-                row.get("category"), row.get("content"), scraped_at,
+                row.get("category"), content, scraped_at,
+                to_utc_iso(row.get("published_at")),
+                tagger.tag(f"{title or ''} {content or ''}", row.get("author")) or None,
+                make_summary(content, title), "trendlyne",
+                "ok" if content else "partial", None,
             ),
         )
         count += 1

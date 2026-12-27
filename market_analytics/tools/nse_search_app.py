@@ -11,10 +11,75 @@ from urllib.parse import parse_qs, urlparse
 
 from market_analytics import PROJECT_ROOT
 from market_analytics.tools.nse_search_index import ensure_schema, build_index, search
+from market_analytics.tools.research_context import build_context
+from market_analytics.tools.twitter_news import to_ist as _twitter_to_ist
 
 ROOT = PROJECT_ROOT
 DATABASE = ROOT / "nse_stock_prices.sqlite3"
 HTML = ROOT / "web" / "nse_search.html"
+DOCS = ROOT / "docs"
+BACKTEST_STATE = ROOT / "logs" / "backtest-run.pid"
+
+
+def _now_ist() -> str:
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    return datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%-d %b %Y, %-I:%M %p IST")
+
+
+def _read_json(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _backtest_pid() -> int | None:
+    """Return the running backtest pid, or None when nothing runs."""
+    import os
+    import subprocess
+
+    try:
+        pid = int(BACKTEST_STATE.read_text().strip())
+    except (OSError, ValueError):
+        return None
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return None
+    # A finished child of this server stays as a zombie, so check the state.
+    try:
+        state = subprocess.run(
+            ["ps", "-o", "stat=", "-p", str(pid)],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return pid
+    if not state or state.startswith("Z"):
+        return None
+    return pid
+
+
+def _start_backtest() -> tuple[bool, str]:
+    """Run the swing backtest in the background and save its JSON result."""
+    import subprocess
+    import sys
+
+    if _backtest_pid():
+        return False, "A backtest is already running."
+    BACKTEST_STATE.parent.mkdir(parents=True, exist_ok=True)
+    log = (ROOT / "logs" / "backtest-run.log").open("a", encoding="utf-8")
+    process = subprocess.Popen(
+        [sys.executable, "-m", "market_analytics.momentum.swing_backtest"],
+        cwd=str(ROOT),
+        stdout=log,
+        stderr=subprocess.STDOUT,
+    )
+    BACKTEST_STATE.write_text(str(process.pid))
+    return True, f"Backtest started (pid {process.pid})."
 
 
 class NseSearchHandler(BaseHTTPRequestHandler):
@@ -61,6 +126,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
         if route == "/api/news":
             q = query.get("q", [""])[0].strip()
             date = query.get("date", [""])[0].strip()
+            symbol = query.get("symbol", [""])[0].strip().upper()
             try:
                 limit = int(query.get("limit", ["50"])[0])
             except ValueError:
@@ -76,7 +142,14 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 if date:
                     where.append("published_at LIKE ?")
                     params.append(date + "%")
-                sql = "SELECT post_id, title, url, image_url, author, published_at, category, content FROM trendlyne_news"
+                if symbol:
+                    where.append("symbols LIKE ?")
+                    params.append(f"%{symbol}%")
+                sql = (
+                    "SELECT post_id, title, url, image_url, author, published_at, "
+                    "category, content, published_at_utc, symbols, summary, "
+                    "source, fetch_status FROM trendlyne_news"
+                )
                 if where:
                     sql += " WHERE " + " AND ".join(where)
                 sql += " ORDER BY rowid ASC"
@@ -92,6 +165,12 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 import re as _re
                 from datetime import datetime as _dt
                 def _key(r):
+                    utc = r.get("published_at_utc")
+                    if utc:
+                        try:
+                            return _dt.fromisoformat(utc)
+                        except ValueError:
+                            pass
                     pa = r.get("published_at") or ""
                     m = _re.search(r"(\d{1,2}) (\w{3}),? (\d{4}).*?(\d{1,2}):(\d{2}) (AM|PM)", pa)
                     if m:
@@ -119,6 +198,228 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 db.close()
             body = json.dumps({"results": results}).encode()
             self._respond_json(body)
+            return
+
+        if route == "/api/twitter":
+            q = query.get("q", [""])[0].strip()
+            handle = query.get("handle", [""])[0].strip()
+            symbol = query.get("symbol", [""])[0].strip().upper()
+            try:
+                limit = int(query.get("limit", ["50"])[0])
+            except ValueError:
+                limit = 50
+            db = sqlite3.connect(self.database_path, timeout=30)
+            db.row_factory = sqlite3.Row
+            try:
+                where = []
+                params = []
+                if q:
+                    where.append(
+                        "(text LIKE ? OR handle LIKE ? OR author LIKE ? "
+                        "OR url LIKE ? OR published_at LIKE ?)"
+                    )
+                    params += [f"%{q}%"] * 5
+                if handle:
+                    where.append("handle = ?")
+                    params.append(handle)
+                if symbol:
+                    where.append("symbols LIKE ?")
+                    params.append(f"%{symbol}%")
+                sql = (
+                    "SELECT post_id, handle, author, text, url, published_at, "
+                    "scraped_at, published_at_utc, symbols, summary, source, "
+                    "fetch_status FROM twitter_news"
+                )
+                if where:
+                    sql += " WHERE " + " AND ".join(where)
+                rows = db.execute(sql, params).fetchall()
+                results = [dict(r) for r in rows]
+                for _r in results:
+                    _r["published_at"] = _twitter_to_ist(_r.get("published_at"))
+                # Sort by published date/time descending (latest first).
+                import re as _re
+                from datetime import datetime as _dt
+                def _key(r):
+                    utc = r.get("published_at_utc")
+                    if utc:
+                        try:
+                            return _dt.fromisoformat(utc)
+                        except ValueError:
+                            pass
+                    pa = r.get("published_at") or ""
+                    m = _re.search(
+                        r"(\w{3}) (\d{1,2}),? (\d{4}).*?(\d{1,2}):(\d{2}) (AM|PM)",
+                        pa,
+                    )
+                    if m:
+                        mon, day, year, hh, mm, ap = m.groups()
+                        try:
+                            base = _dt.strptime(
+                                f"{day} {mon} {year}", "%d %b %Y"
+                            )
+                            h = int(hh); mnt = int(mm)
+                            if ap == "PM" and h != 12:
+                                h += 12
+                            if ap == "AM" and h == 12:
+                                h = 0
+                            return base.replace(hour=h, minute=mnt)
+                        except ValueError:
+                            pass
+                    m2 = _re.search(r"(\w{3}) (\d{1,2}),? (\d{4})", pa)
+                    if m2:
+                        try:
+                            return _dt.strptime(
+                                f"{m2.group(2)} {m2.group(1)} {m2.group(3)}",
+                                "%d %b %Y",
+                            )
+                        except ValueError:
+                            pass
+                    return _dt.min
+                results.sort(key=_key, reverse=True)
+                results = results[: max(1, min(limit, 500))]
+            finally:
+                db.close()
+            body = json.dumps({"results": results}).encode()
+            self._respond_json(body)
+            return
+
+        if route == "/api/twitter/handles":
+            db = sqlite3.connect(self.database_path, timeout=30)
+            db.row_factory = sqlite3.Row
+            try:
+                rows = db.execute(
+                    "SELECT DISTINCT handle FROM twitter_news "
+                    "WHERE handle IS NOT NULL ORDER BY handle"
+                ).fetchall()
+            finally:
+                db.close()
+            body = json.dumps(
+                {"handles": [r["handle"] for r in rows]}
+            ).encode()
+            self._respond_json(body)
+            return
+
+        if route == "/api/telegram":
+            q = query.get("q", [""])[0].strip()
+            channel = query.get("channel", [""])[0].strip()
+            symbol = query.get("symbol", [""])[0].strip().upper()
+            try:
+                limit = int(query.get("limit", ["50"])[0])
+            except ValueError:
+                limit = 50
+            db = sqlite3.connect(self.database_path, timeout=30)
+            db.row_factory = sqlite3.Row
+            try:
+                where = []
+                params = []
+                if q:
+                    where.append(
+                        "(text LIKE ? OR channel LIKE ? OR author LIKE ? "
+                        "OR url LIKE ? OR published_at LIKE ?)"
+                    )
+                    params += [f"%{q}%"] * 5
+                if channel:
+                    where.append("channel = ?")
+                    params.append(channel)
+                if symbol:
+                    where.append("symbols LIKE ?")
+                    params.append(f"%{symbol}%")
+                sql = (
+                    "SELECT post_id, channel, author, text, url, published_at, "
+                    "scraped_at, published_at_utc, symbols, summary, source, "
+                    "fetch_status FROM telegram_news"
+                )
+                if where:
+                    sql += " WHERE " + " AND ".join(where)
+                rows = db.execute(sql, params).fetchall()
+                results = [dict(r) for r in rows]
+                import re as _re
+                from datetime import datetime as _dt
+                def _key(r):
+                    utc = r.get("published_at_utc")
+                    if utc:
+                        try:
+                            return _dt.fromisoformat(utc)
+                        except ValueError:
+                            pass
+                    pa = r.get("published_at") or ""
+                    # ISO 8601, e.g. 2026-05-14T16:08:31+00:00
+                    m = _re.search(r"(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})", pa)
+                    if m:
+                        y, mo, d, hh, mm = m.groups()
+                        try:
+                            return _dt(int(y), int(mo), int(d), int(hh), int(mm))
+                        except ValueError:
+                            pass
+                    m2 = _re.search(r"(\d{4})-(\d{2})-(\d{2})", pa)
+                    if m2:
+                        try:
+                            return _dt.strptime(m2.group(0), "%Y-%m-%d")
+                        except ValueError:
+                            pass
+                    return _dt.min
+                results.sort(key=_key, reverse=True)
+                results = results[: max(1, min(limit, 500))]
+            finally:
+                db.close()
+            body = json.dumps({"results": results}).encode()
+            self._respond_json(body)
+            return
+
+        if route == "/api/telegram/channels":
+            db = sqlite3.connect(self.database_path, timeout=30)
+            db.row_factory = sqlite3.Row
+            try:
+                rows = db.execute(
+                    "SELECT DISTINCT channel FROM telegram_news "
+                    "WHERE channel IS NOT NULL ORDER BY channel"
+                ).fetchall()
+            finally:
+                db.close()
+            body = json.dumps(
+                {"channels": [r["channel"] for r in rows]}
+            ).encode()
+            self._respond_json(body)
+            return
+
+        if route == "/api/context":
+            symbol = query.get("symbol", [""])[0].strip().upper()
+            if not symbol:
+                self._respond_json(
+                    json.dumps({"error": "symbol is required"}).encode(),
+                    status=400,
+                )
+                return
+            try:
+                brief = build_context(symbol, self.database_path)
+            except Exception as error:  # noqa: BLE001 - report, do not crash
+                self._respond_json(
+                    json.dumps({"error": str(error)}).encode(), status=500
+                )
+                return
+            status = 404 if brief.get("error") else 200
+            self._respond_json(
+                json.dumps(brief, ensure_ascii=False).encode(), status=status
+            )
+            return
+
+        if route == "/api/system":
+            self._respond_json(json.dumps(self._system_state(), ensure_ascii=False).encode())
+            return
+
+        if route == "/api/backtest":
+            payload = _read_json(DOCS / "swing-backtest.json")
+            body = json.dumps(
+                {"running": _backtest_pid(), "result": payload}, ensure_ascii=False
+            ).encode()
+            self._respond_json(body)
+            return
+
+        if route == "/api/backtest/run":
+            started, note = _start_backtest()
+            self._respond_json(
+                json.dumps({"started": started, "note": note}).encode()
+            )
             return
 
         if route == "/api/search":
@@ -164,6 +465,87 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             return
 
         self.send_error(404, "Not found")
+
+    def _system_state(self) -> dict:
+        size = self.database_path.stat().st_size if self.database_path.exists() else 0
+        wal_path = self.database_path.with_name(self.database_path.name + "-wal")
+        db = sqlite3.connect(self.database_path, timeout=60)
+        db.row_factory = sqlite3.Row
+        try:
+            tables = db.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' "
+                "AND name NOT LIKE 'sqlite_%' ORDER BY name"
+            ).fetchall()
+            empty = []
+            for row in tables:
+                if db.execute(f'SELECT 1 FROM "{row["name"]}" LIMIT 1').fetchone() is None:
+                    empty.append(row["name"])
+            history = {}
+            for row in db.execute(
+                "SELECT model, COUNT(*) rows, COUNT(DISTINCT snapshot_date) days, "
+                "MIN(snapshot_date) first, MAX(snapshot_date) last "
+                "FROM momentum_rank_history GROUP BY model"
+            ):
+                history[row["model"]] = dict(row)
+            counts = {}
+            for table in (
+                "daily_prices",
+                "trendlyne_news",
+                "twitter_news",
+                "news_alerts",
+                "news_signals",
+                "rank_forward_outcomes",
+            ):
+                row = db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()
+                counts[table] = row[0]
+            latest = db.execute(
+                "SELECT snapshot_date, COUNT(*) symbols FROM momentum_rank_history "
+                "WHERE model='V2' GROUP BY snapshot_date "
+                "ORDER BY snapshot_date DESC LIMIT 1"
+            ).fetchone()
+        finally:
+            db.close()
+
+        refresh = None
+        runs = _read_json(ROOT / "reports" / "run-history.json")
+        if isinstance(runs, list) and runs:
+            refresh = runs[-1]
+
+        alert_log = ROOT / "logs" / "alerts.log"
+        alert_lines = 0
+        last_alert = ""
+        if alert_log.exists():
+            with alert_log.open("r", encoding="utf-8", errors="replace") as handle:
+                for line in handle:
+                    if line.strip():
+                        alert_lines += 1
+                        last_alert = line.strip()
+
+        backtest = _read_json(DOCS / "swing-backtest.json") or {}
+        return {
+            "generated_at_ist": _now_ist(),
+            "database": {
+                "path": str(self.database_path),
+                "size_mb": round(size / 1048576, 1),
+                "wal_mb": round(wal_path.stat().st_size / 1048576, 1) if wal_path.exists() else 0,
+                "tables": len(tables),
+                "empty_tables": empty,
+            },
+            "table_rows": counts,
+            "momentum_history": {
+                "models": history,
+                "latest_snapshot": latest["snapshot_date"] if latest else None,
+                "latest_symbols": latest["symbols"] if latest else 0,
+            },
+            "alerts_log": {"lines": alert_lines, "last": last_alert[:200]},
+            "last_refresh": refresh,
+            "backtest": {
+                "running": _backtest_pid(),
+                "generated_at_ist": backtest.get("generated_at_ist"),
+                "config": backtest.get("config"),
+                "summary": backtest.get("summary"),
+            },
+        }
 
     def _respond_json(self, body: bytes, status: int = 200) -> None:
         self.send_response(status)

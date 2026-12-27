@@ -577,6 +577,29 @@ def main() -> int:
     except (subprocess.CalledProcessError, OSError) as error:
         print(f"52-week high regeneration failed ({error}); continuing.", flush=True)
 
+    # Refresh the data quality table, the data manifest, and the alert log.
+    for label, command in (
+        (
+            "Data quality",
+            [sys.executable, "-u", "-m", "market_analytics.tools.quality_views",
+             "--views", "--refresh"],
+        ),
+        (
+            "Data manifest",
+            [sys.executable, "-u", "-m", "market_analytics.tools.data_manifest"],
+        ),
+        (
+            "News alerts",
+            [sys.executable, "-u", "-m", "market_analytics.tools.news_alerts",
+             "--write", "--deliver"],
+        ),
+    ):
+        try:
+            subprocess.run(command, cwd=ROOT, check=True)
+            print(f"{label} updated.", flush=True)
+        except (subprocess.CalledProcessError, OSError) as error:
+            print(f"{label} failed ({error}); continuing.", flush=True)
+
     if snapshot != expected_market_date.isoformat() or latest_price_date != expected_market_date.isoformat():
         record_run_status(status="completed_not_published", reason="momentum snapshot mismatch",
                           momentum_snapshot=snapshot, latest_price_date=latest_price_date,

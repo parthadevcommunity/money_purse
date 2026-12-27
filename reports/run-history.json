@@ -55,5 +55,36 @@
     "published": true,
     "momentum_snapshot": "2026-12-22",
     "latest_price_date": "2026-12-22"
+  },
+  {
+    "started_at": "2026-12-23T17:00:05.730357+05:30",
+    "pid": 96595,
+    "status": "success",
+    "date": "2026-12-23",
+    "expected_market_date": "2026-12-23",
+    "published": true,
+    "momentum_snapshot": "2026-12-23",
+    "finished_at": "2026-12-23T19:10:59.108123+05:30",
+    "exit_code": 0
+  },
+  {
+    "started_at": "2026-12-24T17:00:05.831239+05:30",
+    "pid": 60658,
+    "status": "success",
+    "date": "2026-12-24",
+    "expected_market_date": "2026-12-24",
+    "published": true,
+    "momentum_snapshot": "2026-12-24",
+    "finished_at": "2026-12-24T18:41:34.215802+05:30",
+    "exit_code": 0
+  },
+  {
+    "started_at": "2026-12-25T17:10:27.967791+05:30",
+    "pid": 10484,
+    "status": "skipped",
+    "date": "2026-12-25",
+    "reason": "NSE market holiday: Christmas",
+    "finished_at": "2026-12-25T17:10:28.509044+05:30",
+    "exit_code": 0
   }
 ]

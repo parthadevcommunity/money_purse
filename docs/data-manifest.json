@@ -1,0 +1,405 @@
+{
+  "generated_at_ist": "27 Dec 2026, 02:57 PM IST",
+  "database": "/Users/parthagundarpi/Documents/money_purse/nse_stock_prices.sqlite3",
+  "database_bytes": 4478603264,
+  "table_count": 53,
+  "tables": [
+    {
+      "table": "app_metadata",
+      "grain": "key and value settings",
+      "key": "key",
+      "date_column": null,
+      "rows": 1
+    },
+    {
+      "table": "daily_prices",
+      "grain": "one row per symbol per trade day",
+      "key": "symbol, trade_date",
+      "date_column": "trade_date",
+      "rows": 4724680,
+      "date_min": "2016-01-01",
+      "date_max": "2026-12-24"
+    },
+    {
+      "table": "data_quality",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 26
+    },
+    {
+      "table": "fii_holdings",
+      "grain": "one row per symbol and period",
+      "key": "symbol, period",
+      "date_column": null,
+      "rows": 44499
+    },
+    {
+      "table": "fundamentals_snapshot",
+      "grain": "one row per symbol and snapshot",
+      "key": "symbol, snapshot",
+      "date_column": null,
+      "rows": 673
+    },
+    {
+      "table": "growth_financials",
+      "grain": "one row per symbol and period",
+      "key": "symbol, period",
+      "date_column": null,
+      "rows": 12378
+    },
+    {
+      "table": "growth_refresh_log",
+      "grain": "one row per growth refresh",
+      "key": "run id",
+      "date_column": null,
+      "rows": 38
+    },
+    {
+      "table": "growth_scores",
+      "grain": "one row per snapshot and symbol",
+      "key": "snapshot_date, symbol",
+      "date_column": "snapshot_date",
+      "rows": 39481,
+      "date_min": "2026-12-03",
+      "date_max": "2026-12-24"
+    },
+    {
+      "table": "index_daily_prices",
+      "grain": "one row per index per day",
+      "key": "index, trade_date",
+      "date_column": "trade_date",
+      "rows": 4289,
+      "date_min": "2025-07-14",
+      "date_max": "2026-12-24"
+    },
+    {
+      "table": "macro_factor_decisions",
+      "grain": "one row per decision date",
+      "key": "date",
+      "date_column": null,
+      "rows": 18
+    },
+    {
+      "table": "macro_indicator_observations",
+      "grain": "one row per indicator and date",
+      "key": "indicator, date",
+      "date_column": null,
+      "rows": 38
+    },
+    {
+      "table": "macro_refresh_log",
+      "grain": "one row per macro refresh",
+      "key": "run id",
+      "date_column": null,
+      "rows": 128
+    },
+    {
+      "table": "market_cap_categories",
+      "grain": "one row per symbol and day",
+      "key": "symbol, date",
+      "date_column": null,
+      "rows": 2709
+    },
+    {
+      "table": "momentum_rank_history",
+      "grain": "one row per snapshot, model and symbol",
+      "key": "snapshot_date, model, symbol",
+      "date_column": "snapshot_date",
+      "rows": 1673959,
+      "date_min": "2024-01-01",
+      "date_max": "2026-12-24"
+    },
+    {
+      "table": "momentum_scan_results",
+      "grain": "one row per run and symbol",
+      "key": "run, symbol",
+      "date_column": null,
+      "rows": 0
+    },
+    {
+      "table": "momentum_scan_runs",
+      "grain": "one row per momentum scan run",
+      "key": "run id",
+      "date_column": null,
+      "rows": 23
+    },
+    {
+      "table": "news_alerts",
+      "grain": "one row per post and symbol",
+      "key": "post_id, symbol",
+      "date_column": "published_at_utc",
+      "rows": 32,
+      "date_min": "2026-06-22T08:05:00+00:00",
+      "date_max": "2026-12-26T03:13:00+00:00"
+    },
+    {
+      "table": "news_signals",
+      "grain": "one row per symbol per day",
+      "key": "signal_date, symbol",
+      "date_column": "signal_date",
+      "rows": 32,
+      "date_min": "2026-06-22",
+      "date_max": "2026-12-26"
+    },
+    {
+      "table": "nse_search_index",
+      "grain": "one row per NSE symbol",
+      "key": "symbol",
+      "date_column": null,
+      "rows": 2661
+    },
+    {
+      "table": "rank_evaluation_runs",
+      "grain": "one row per backtest run",
+      "key": "run id",
+      "date_column": null,
+      "rows": 553
+    },
+    {
+      "table": "rank_forward_outcomes",
+      "grain": "one row per snapshot, model, symbol and horizon",
+      "key": "snapshot_date, model, symbol, horizon",
+      "date_column": "snapshot_date",
+      "rows": 1199037,
+      "date_min": "2026-08-12",
+      "date_max": "2026-12-23"
+    },
+    {
+      "table": "stock_classifications",
+      "grain": "one row per symbol",
+      "key": "symbol",
+      "date_column": null,
+      "rows": 2685
+    },
+    {
+      "table": "stock_data_issues",
+      "grain": "one open issue per symbol",
+      "key": "issue id",
+      "date_column": null,
+      "rows": 454
+    },
+    {
+      "table": "sync_state",
+      "grain": "one row per job",
+      "key": "job",
+      "date_column": null,
+      "rows": 2685
+    },
+    {
+      "table": "telegram_news",
+      "grain": "one row per Telegram message",
+      "key": "post_id",
+      "date_column": "published_at_utc",
+      "rows": 0,
+      "date_min": null,
+      "date_max": null
+    },
+    {
+      "table": "trendlyne_news",
+      "grain": "one row per Trendlyne post",
+      "key": "post_id",
+      "date_column": "published_at_utc",
+      "rows": 3083,
+      "date_min": "2026-06-18T03:40:00+00:00",
+      "date_max": "2026-12-23T18:30:00+00:00"
+    },
+    {
+      "table": "twitter_news",
+      "grain": "one row per tweet",
+      "key": "post_id",
+      "date_column": "published_at_utc",
+      "rows": 222,
+      "date_min": "2023-02-01T16:50:00+00:00",
+      "date_max": "2026-12-26T11:09:00+00:00"
+    },
+    {
+      "table": "upstox_fundamentals_history",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 3825
+    },
+    {
+      "table": "upstox_fundamentals_request_starts",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 1430
+    },
+    {
+      "table": "upstox_instrument_master",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 673
+    },
+    {
+      "table": "upstox_instrument_master_metadata",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 1
+    },
+    {
+      "table": "upstox_market_quote_snapshots",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 673
+    },
+    {
+      "table": "upstox_quote_collection_batches",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 2
+    },
+    {
+      "table": "upstox_quote_collection_runs",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 1
+    },
+    {
+      "table": "upstox_quote_missing_instruments",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 62
+    },
+    {
+      "table": "upstox_rate_limit_requests",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 2
+    },
+    {
+      "table": "upstox_refresh_runs",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 8
+    },
+    {
+      "table": "upstox_symbol_refresh_status",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 3292
+    },
+    {
+      "table": "value_bse_pdf_extractions",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 159
+    },
+    {
+      "table": "value_external_financial_facts",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 2
+    },
+    {
+      "table": "value_factor_scores",
+      "grain": "one row per snapshot and symbol",
+      "key": "snapshot_date, symbol",
+      "date_column": "snapshot_date",
+      "rows": 32215,
+      "date_min": "2026-12-04",
+      "date_max": "2026-12-24"
+    },
+    {
+      "table": "value_filing_registry",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 1017
+    },
+    {
+      "table": "value_financials",
+      "grain": "one row per symbol and NSE filing",
+      "key": "symbol, period_end, filing_date, statement_basis, source_url",
+      "date_column": "filing_date",
+      "rows": 15812,
+      "date_min": "2025-04-08",
+      "date_max": "2026-12-24"
+    },
+    {
+      "table": "value_metric_input_inventory",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 2685
+    },
+    {
+      "table": "value_metric_snapshots",
+      "grain": "one row per symbol and snapshot date",
+      "key": "snapshot_date, symbol",
+      "date_column": "snapshot_date",
+      "rows": 29546,
+      "date_min": "2026-12-04",
+      "date_max": "2026-12-24"
+    },
+    {
+      "table": "value_provisional_peer_stats",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 1530
+    },
+    {
+      "table": "value_provisional_rank_preview",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 40458
+    },
+    {
+      "table": "value_rendered_filing_imports",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 15826
+    },
+    {
+      "table": "value_stock_universe",
+      "grain": "one row per symbol in the value universe",
+      "key": "symbol",
+      "date_column": null,
+      "rows": 2683
+    },
+    {
+      "table": "value_taxonomy_registry",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 0
+    },
+    {
+      "table": "value_upstox_checks",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 0
+    },
+    {
+      "table": "value_xbrl_fact_staging",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 0
+    },
+    {
+      "table": "yahoo_fundamentals_history",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 3028
+    }
+  ]
+}
