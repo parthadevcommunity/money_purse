@@ -310,3 +310,9 @@ Read this file at the start of a new session. It keeps the project context so th
   `ask_question` functions.
 - Checked: py_compile passed; both scopes tested via /api/ask; server restarted.
 - Open: only TCS Q2 FY27 has LLM labels; 23 concalls still need labeling.
+
+## 2026-12-28 (later)
+- Added `show` command to `screener_financials.py` to view saved Screener snapshots and metrics.
+- Reworked concall summary generation: per-chunk LLM summaries are joined into a longer summary (about 1,700 chars) instead of one short model call that often failed.
+- Re-generated TCS Q2 FY27 summary with the new approach; summary now saves successfully.
+- Ran `py_compile` for both changed files; both pass.

@@ -99,6 +99,8 @@ EXTRACT_SYSTEM = (
     "'ai', 'hiring', 'capital_allocation'), stance (positive, negative, neutral), "
     "summary (one short sentence), quote (exact words copied from the excerpt). "
     "Max 5 topics.\n"
+    "3. chunk_summary: 3 to 5 simple sentences that summarize this excerpt only. "
+    "Do not add facts outside the excerpt.\n"
     "If there is nothing to report, return empty lists. Return JSON only."
 )
 EXTRACT_SCHEMA = {
@@ -134,17 +136,20 @@ EXTRACT_SCHEMA = {
                 "required": ["topic", "stance", "summary"],
             },
         },
+        "chunk_summary": {"type": "string"},
     },
-    "required": ["commitments", "topics"],
+    "required": ["commitments", "topics", "chunk_summary"],
 }
 SUMMARY_SYSTEM = (
-    "You write a detailed call summary for an Indian company earnings call.\n"
-    "Use only the provided extracted items and Q&A label counts. Do not add facts.\n"
+    "You write a long and detailed call summary for an Indian company earnings call.\n"
+    "Use only the provided extracted items, transcript excerpt, and Q&A label counts. "
+    "Do not add facts that are not in the provided text.\n"
     "Return: sentiment (positive, neutral, negative) for the overall management tone; "
-    "summary (a detailed summary of 8 to 12 simple sentences covering financial "
-    "performance, outlook, key decisions, risks, and Q&A highlights); "
-    "positives (up to 6 short strings); negatives (up to 6 short strings); "
-    "risks (up to 6 short strings); quote (one exact quote from the provided "
+    "summary (a detailed summary of about 2 pages, roughly 20 to 30 simple sentences, "
+    "covering financial performance, outlook, key decisions, capital allocation, risks, "
+    "and Q&A highlights); "
+    "positives (up to 8 short strings); negatives (up to 8 short strings); "
+    "risks (up to 8 short strings); quote (one exact quote from the provided "
     "items, or null). Return JSON only."
 )
 SUMMARY_SCHEMA = {
@@ -328,7 +333,7 @@ def _chat_json(system: str, user: str, schema: dict[str, Any],
         ],
         "format": schema,
         "stream": False,
-        "options": {"temperature": 0, "num_ctx": 8192},
+        "options": {"temperature": 0, "num_ctx": 12288, "num_predict": 4096, "stop": []},
     }
     try:
         response = requests.post(CHAT_URL, json=payload, timeout=timeout)
@@ -528,6 +533,7 @@ def extract_call(db: sqlite3.Connection, concall_id: int, symbol: str,
     seen_quotes: set[str] = set()
     dropped_quotes = 0
     topic_evidence: dict[str, list[dict[str, Any]]] = {}
+    chunk_summaries: list[str] = []
     chunk_errors: list[str] = []
     for index, chunk in enumerate(chunks, 1):
         user = f"TRANSCRIPT EXCERPT (part {index} of {len(chunks)}):\n{chunk}"
@@ -575,6 +581,9 @@ def extract_call(db: sqlite3.Connection, concall_id: int, symbol: str,
                 "raw_json": json.dumps({"chunk": index, "item": item},
                                        ensure_ascii=False, separators=(",", ":")),
             })
+        chunk_summary = str(result.get("chunk_summary") or "").strip()
+        if chunk_summary:
+            chunk_summaries.append(chunk_summary)
         for item in result.get("topics") or []:
             if not isinstance(item, dict):
                 continue
@@ -629,7 +638,7 @@ def extract_call(db: sqlite3.Connection, concall_id: int, symbol: str,
         })
 
     summary = _build_summary(db, concall_id, symbol, quarter_end, model,
-                             commitments, topics)
+                             commitments, topics, chunk_summaries=chunk_summaries)
     return {
         "status": "ok",
         "chunks": len(chunks),
@@ -644,40 +653,46 @@ def extract_call(db: sqlite3.Connection, concall_id: int, symbol: str,
 def _build_summary(db: sqlite3.Connection, concall_id: int, symbol: str,
                    quarter_end: str, model: str,
                    commitments: list[dict[str, Any]],
-                   topics: list[dict[str, Any]]) -> dict[str, Any] | None:
+                   topics: list[dict[str, Any]],
+                   chunk_summaries: list[str] | None = None) -> dict[str, Any] | None:
     counts = db.execute(
         """SELECT label, COUNT(*) AS n FROM concall_qa_labels
            WHERE concall_id=? GROUP BY label""",
         (concall_id,),
     ).fetchall()
     qa_counts = {row["label"]: row["n"] for row in counts}
-    if not commitments and not topics and not qa_counts:
+    chunk_summaries = chunk_summaries or []
+    if not commitments and not topics and not qa_counts and not chunk_summaries:
         return None
-    payload = {
-        "symbol": symbol,
-        "quarter_end": quarter_end,
-        "qa_label_counts": qa_counts,
-        "topics": [
-            {"topic": item["topic"], "stance": item["stance"], "summary": item["summary"],
-             "quote": item["quote"]}
-            for item in topics
-        ],
-        "commitments": [
-            {"metric": item["metric"], "target_text": item["target_text"],
-             "target_period": item["target_period"], "quote": item["quote"]}
-            for item in commitments[:20]
-        ],
-    }
-    try:
-        result = _chat_json(SUMMARY_SYSTEM, json.dumps(payload, ensure_ascii=False),
-                            SUMMARY_SCHEMA, model)
-    except Exception as error:  # noqa: BLE001
-        print(f"  summary FAILED: {type(error).__name__}: {error}")
-        return None
-    sentiment = str(result.get("sentiment") or "").lower()
-    if sentiment not in SENTIMENTS:
+    # Sentiment from topic stance majority.
+    votes = {stance: 0 for stance in STANCES}
+    for item in topics:
+        votes[item["stance"]] = votes.get(item["stance"], 0) + 1
+    if votes.get("positive", 0) >= votes.get("negative", 0) and votes.get("positive", 0) > 0:
+        sentiment = "positive"
+    elif votes.get("negative", 0) > votes.get("positive", 0):
+        sentiment = "negative"
+    else:
         sentiment = "neutral"
-    quote = result.get("quote") if isinstance(result.get("quote"), str) else None
+    # Long summary from per-chunk LLM summaries.
+    summary_parts = [part for part in chunk_summaries if part]
+    if not summary_parts:
+        summary_parts = [item["summary"] for item in topics if item.get("summary")]
+    summary = " ".join(summary_parts)
+    summary = summary[:12000]
+    positives = [item["summary"] for item in topics if item.get("stance") == "positive"]
+    negatives = [item["summary"] for item in topics if item.get("stance") == "negative"]
+    risks = [item["target_text"] for item in commitments[:8]]
+    quote = None
+    for item in commitments:
+        if item.get("quote"):
+            quote = item["quote"]
+            break
+    if quote is None:
+        for item in topics:
+            if item.get("quote"):
+                quote = item["quote"]
+                break
     evidence_text = " ".join(
         [item["quote"] or "" for item in commitments]
         + [item["quote"] or "" for item in topics]
@@ -688,15 +703,15 @@ def _build_summary(db: sqlite3.Connection, concall_id: int, symbol: str,
         "symbol": symbol,
         "quarter_end": quarter_end,
         "sentiment": sentiment,
-        "summary": str(result.get("summary") or "")[:4000],
-        "positives_json": json.dumps(result.get("positives") or [], ensure_ascii=False),
-        "negatives_json": json.dumps(result.get("negatives") or [], ensure_ascii=False),
-        "risks_json": json.dumps(result.get("risks") or [], ensure_ascii=False),
+        "summary": summary,
+        "positives_json": json.dumps(positives[:12], ensure_ascii=False),
+        "negatives_json": json.dumps(negatives[:12], ensure_ascii=False),
+        "risks_json": json.dumps(risks[:12], ensure_ascii=False),
         "quote": quote if found else None,
         "model": model,
         "generated_at": _now_utc(),
-        "raw_json": json.dumps({"model_result": result, "model_quote": quote,
-                                "quote_found": found},
+        "raw_json": json.dumps({"chunk_summaries": chunk_summaries,
+                                "qa_counts": qa_counts},
                                ensure_ascii=False, separators=(",", ":")),
     }
 

@@ -3,6 +3,7 @@
 Usage:
     python3 -m market_analytics.tools.screener_financials fetch --symbol TCS
     python3 -m market_analytics.tools.screener_financials fetch --symbols TCS,RELIANCE,INFY
+    python3 -m market_analytics.tools.screener_financials show --symbol TCS
 """
 
 from __future__ import annotations
@@ -184,14 +185,7 @@ def fetch_symbol(symbol: str, db_path: Path) -> dict[str, Any]:
     return {"symbol": symbol, "metrics": len(metrics), "by_statement": counts, "fetched_at": fetched_at}
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    sub = parser.add_subparsers(dest="command", required=True)
-    fetch = sub.add_parser("fetch", help="fetch Screener data for one or more symbols")
-    fetch.add_argument("--symbol")
-    fetch.add_argument("--symbols")
-    fetch.add_argument("--database", default=str(DEFAULT_DB_PATH))
-    args = parser.parse_args()
+def cmd_fetch(args: argparse.Namespace) -> int:
     symbols: list[str] = []
     if args.symbol:
         symbols.append(args.symbol)
@@ -209,6 +203,65 @@ def main() -> int:
             print(f"{symbol}: ERROR {error}")
         time.sleep(1)
     return 0
+
+
+def cmd_show(args: argparse.Namespace) -> int:
+    db = sqlite3.connect(args.database, timeout=60)
+    db.row_factory = sqlite3.Row
+    symbol = args.symbol.strip().upper()
+    snapshots = db.execute(
+        "SELECT id, fetched_at, source_url, raw_json FROM screener_snapshots WHERE symbol=? ORDER BY id DESC LIMIT ?",
+        (symbol, args.limit),
+    ).fetchall()
+    if not snapshots:
+        print("No snapshot. Run fetch first.")
+        return 1
+    for snap in snapshots:
+        print(f"snapshot {snap['id']}: fetched_at={snap['fetched_at']} url={snap['source_url']} {snap['raw_json']}")
+    statement = args.statement
+    period = args.period
+    where = ["symbol=?"]
+    params: list[Any] = [symbol]
+    if statement:
+        where.append("statement=?")
+        params.append(statement)
+    if period:
+        where.append("period=?")
+        params.append(period)
+    params.append(args.limit)
+    rows = db.execute(
+        f"SELECT statement, period, metric, value, unit FROM screener_metrics WHERE {' AND '.join(where)} ORDER BY statement, period, metric LIMIT ?",
+        params,
+    ).fetchall()
+    print(f"metrics shown: {len(rows)}")
+    for row in rows:
+        unit = f" {row['unit']}" if row["unit"] else ""
+        print(f"{row['statement']} | {row['period']} | {row['metric']} = {row['value']}{unit}")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--database", default=str(DEFAULT_DB_PATH))
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    fetch = sub.add_parser("fetch", help="fetch Screener data for one or more symbols")
+    fetch.add_argument("--symbol")
+    fetch.add_argument("--symbols")
+    fetch.set_defaults(func=cmd_fetch)
+
+    show = sub.add_parser("show", help="print saved screener snapshot and metrics for a symbol")
+    show.add_argument("--symbol", required=True)
+    show.add_argument("--statement")
+    show.add_argument("--period")
+    show.add_argument("--limit", type=int, default=40)
+    show.set_defaults(func=cmd_show)
+
+    args = parser.parse_args()
+    if not hasattr(args, "func"):
+        parser.print_help()
+        return 1
+    return args.func(args)
 
 
 if __name__ == "__main__":

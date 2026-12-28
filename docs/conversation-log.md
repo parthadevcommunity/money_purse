@@ -195,3 +195,11 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Open: none
 - Next: none
 
+## 2026-12-28 - Add screener show command and make concall summary longer and reliable
+
+- Time: 09:51 IST
+- Changed: market_analytics/tools/screener_financials.py, market_analytics/tools/concall_ai.py, CHAT_SUMMARY.md
+- Checked: py_compile passed for both files; extract TCS Q2 FY27 saved summary of 1756 chars
+- Open: Only TCS Q2 FY27 has LLM labels; 23 concalls still need labeling; no automatic goal-met check yet
+- Next: Run extract for more calls if approved; commit and push changes
+
