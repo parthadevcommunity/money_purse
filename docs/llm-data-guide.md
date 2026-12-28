@@ -43,6 +43,9 @@ missing, say it is missing.
 | "Did management reach their goal?" / management goals | `concall_commitments` (`quarter_end`, `category`, `metric`, `target_text`, `target_value`, `target_unit`, `target_period`, `direction`, `quote`). Compare with `quarterly_results` for the later quarters. Commitments are extracted by an LLM, not checked automatically yet. Extract: `concall_ai extract --symbol TCS --quarter 2026-09-30 --apply`. |
 | "Is management changing decisions across quarters?" | `concall_topic_stance` (one row per call and `topic` with `stance` = positive/negative/neutral, `summary`, `quote`, `evidence_count`). Read the same topic across `quarter_end` values. |
 | Concall good or bad sentiment | `concall_summary` (one row per call: `sentiment`, `summary`, `positives_json`, `negatives_json`, `risks_json`, `quote`). Read the `quote` and source turns before trusting it. |
+| Tone / sentiment of management in a concall | `concall_summary` joined to `concall_transcripts` on `concall_id`. Filter by `symbol` and `quarter_end`. Columns: `sentiment`, `summary`, `positives_json`, `negatives_json`, `risks_json`. |
+| What did X say about Y / did X mention Y | Use `concall_ai ask --symbol X --question "..."` for a checked answer. For SQL, search `concall_segments` (`text`, `speaker`, `role`, `section`) and `concall_qa` (`question_text`, `answer_text`) joined to `concall_transcripts` on `concall_id`. Filter text with `LIKE '%topic%'`. Do not invent tables or columns. |
+| Topic stance across quarters | `concall_topic_stance` (`topic`, `stance`, `summary`, `quote`, `quarter_end`). Filter by `symbol` and `topic LIKE '%topic%'`. |
 | Ask a free-form question about one call, for example "what did they say about margins?" | `python3 -m market_analytics.tools.concall_ai ask --symbol TCS --quarter 2026-09-30 --question "..."`. It finds the matching Q&A pairs and management turns, asks the local model, and prints the answer with checked quotes (`[QA 9]`, `[TURN 12]`). Answers are saved in `concall_ask_log`. Leave out `--quarter` to search all quarters of that symbol. |
 | Ask any question about the database, for example "how many concall transcripts do we have?" | `python3 -m market_analytics.tools.db_ask query --question "..."`. It reads this guide and the table schema, writes one read-only SELECT query, runs it, and prints the SQL, the rows, and a short answer. Answers are saved in `db_query_log`. Add `--show-rows` to always print rows. |
 | Sector, company name, symbol lookup | `nse_search_index` (`symbol`, `company`, `sector`, `aliases`) or the brief `identity` part. |
@@ -66,20 +69,20 @@ missing, say it is missing.
 -- Latest momentum rank for one symbol
 SELECT rank, score, momentum_status, snapshot_date
 FROM momentum_rank_history
-WHERE model='V2' AND symbol='TCS'
+WHERE model='V2' AND symbol='SYMBOL'
   AND snapshot_date=(SELECT MAX(snapshot_date) FROM momentum_rank_history)
 ORDER BY snapshot_date DESC LIMIT 1;
 
 -- Latest value metrics for one symbol
 SELECT snapshot_date, pe, pb, ev_ebitda, fcf_yield, roe, roce, debt_equity
 FROM value_metric_snapshots
-WHERE symbol='TCS'
+WHERE symbol='SYMBOL'
 ORDER BY snapshot_date DESC LIMIT 1;
 
 -- News with a great/worst tag for one symbol
 SELECT symbol, severity, score, impact, title, published_at_utc
 FROM news_alerts
-WHERE symbol='TCS'
+WHERE symbol='SYMBOL'
 ORDER BY published_at_utc DESC LIMIT 10;
 
 -- Quarterly numbers next to the concall of the same quarter (goal check)
@@ -89,7 +92,7 @@ SELECT q.symbol, q.quarter_end, q.revenue_cr, q.ebitda_cr, q.ebitda_margin_pct,
         JOIN concall_transcripts t ON t.id = a.concall_id
         WHERE t.symbol = q.symbol AND t.quarter_end = q.quarter_end) AS qa_count
 FROM quarterly_results q
-WHERE q.symbol='TCS'
+WHERE q.symbol='SYMBOL'
 ORDER BY q.quarter_end DESC;
 
 -- Concall goals and later quarterly numbers for one symbol
@@ -99,7 +102,7 @@ SELECT c.quarter_end AS said_on, c.category, c.metric, c.target_text,
 FROM concall_commitments c
 LEFT JOIN quarterly_results r
   ON r.symbol = c.symbol AND r.quarter_end >= c.quarter_end
-WHERE c.symbol='TCS'
+WHERE c.symbol='SYMBOL'
 ORDER BY c.quarter_end, r.quarter_end DESC;
 
 -- Q&A label counts per call
@@ -108,10 +111,32 @@ FROM concall_qa_labels l
 JOIN concall_transcripts t ON t.id = l.concall_id
 GROUP BY 1, 2, 3 ORDER BY 1, 2, 3;
 
+-- What did management say about a topic (concall text search)
+SELECT t.symbol, t.quarter_end, s.speaker, s.role, s.section,
+       substr(s.text, 1, 300) AS snippet
+FROM concall_segments s
+JOIN concall_transcripts t ON t.id = s.concall_id
+WHERE t.symbol='SYMBOL' AND s.text LIKE '%topic%'
+ORDER BY t.quarter_end DESC, s.seq
+LIMIT 20;
+
+-- Topic stance for one symbol across quarters
+SELECT quarter_end, topic, stance, summary
+FROM concall_topic_stance
+WHERE symbol='SYMBOL' AND topic LIKE '%margin%'
+ORDER BY quarter_end;
+
+-- Tone / sentiment of management for one symbol and quarter
+SELECT t.symbol, t.quarter_end, c.sentiment, c.summary,
+       c.positives_json, c.negatives_json
+FROM concall_summary c
+JOIN concall_transcripts t ON t.id = c.concall_id
+WHERE t.symbol='SYMBOL' AND t.quarter_end='YYYY-MM-DD';
+
 -- Screener P&L metric for one symbol and period
 SELECT metric, value
 FROM screener_metrics
-WHERE symbol='TCS' AND statement='profit_loss' AND period='Mar 2026'
+WHERE symbol='SYMBOL' AND statement='profit_loss' AND period='Mar 2026'
 ORDER BY metric;
 ```
 
@@ -139,4 +164,6 @@ ORDER BY metric;
 - LLM labels exist only for TCS Q2 FY27 (2026-09-30) now: 28 Q&A labels, 16 commitments, 5 topics, 1 summary. The model is local `llama3:latest` through Ollama (`brew services start ollama`). Labels are model output, not checked facts. A quote is stored only when it is found word for word in the source (`quote_found=1`). There is no automatic "goal met / missed" verdict yet; compare `concall_commitments` with `quarterly_results` yourself.
 - `concall_ai ask` searches by keywords (with a few synonyms) and sends only the top matching parts (about 9,000 characters) to the model. It is not a full semantic search. If the words in the question do not match the call, it can miss a true answer or say "Not found in the call." Check the printed quote.
 - `db_ask` writes one SELECT query from this guide and the live schema. It runs in read-only mode and caps rows at 50. The model can still pick the wrong table or column, so read the SQL and rows before trusting the answer. It uses the local `llama3:latest` model through Ollama.
+- The database has no target price, buy/sell recommendation, stop loss, entry price, or exit price. For those, set sql to null.
+- In the SQL examples, SYMBOL is a placeholder for the requested ticker. Replace it with the actual symbol.
 - The keyword tag is a filter, not advice. Read the post before acting.

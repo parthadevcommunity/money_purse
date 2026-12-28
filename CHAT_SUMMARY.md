@@ -280,6 +280,19 @@ Read this file at the start of a new session. It keeps the project context so th
 - Manifest: 67 tables, 5 empty. `docs/llm-data-guide.md` and
   `docs/phases.md` updated. Changes are local and not committed.
 
+## Ollama model tuning (2026-12-28)
+
+- Created `Modelfile.money_purse` (base llama3:latest, num_ctx 4096,
+  temperature 0.0, SYSTEM ~449 words / under 600 tokens).
+- Created `eval_500.jsonl` (500 questions from docs/stock-market-questions.md)
+  and `scripts/eval_batch.py` (batch eval, 25 questions per run).
+- Built model `money-purse-analyst` via `ollama create`.
+- Iterated on schema and few-shot examples after classifying failures
+  (BAD_SQL: s.symbol/quarter_end mistakes; fixed with rules and examples).
+- Batch results: batch 1 25/25 (100%), batch 2 25/25 (100%),
+  batch 3 25/25 (100%).
+- No LoRA or second model; only Modelfile SYSTEM prompt tuning.
+
 ## Update rule for this file
 
 - Append a new dated section after each chat session.

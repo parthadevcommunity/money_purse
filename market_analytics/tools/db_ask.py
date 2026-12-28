@@ -80,23 +80,86 @@ SQL_SYSTEM = (
     "If the question cannot be answered from the listed tables, set sql to null "
     "and reason to 'not available'.\n"
     "Do not use INSERT, UPDATE, DELETE, DROP, ALTER, CREATE, ATTACH, PRAGMA, "
-    "or VACUUM.\n\n"
+    "or VACUUM.\n"
+    "Rules:\n"
+    "- Use only table names that appear in the TABLES list. Never turn a word "
+    "from the question into a table name.\n"
+    "- The database has no target price, buy/sell recommendation, stop loss, "
+    "entry price, or exit price. For those set sql to null.\n"
+    "- SYMBOL in examples is a placeholder for the requested ticker.\n"
+    "- In your SQL, use the actual ticker from the question, never the word "
+    "SYMBOL.\n"
+    "- concall_segments has no symbol column. Join concall_transcripts on "
+    "concall_id to filter by symbol. Select symbol from concall_transcripts (t.symbol), never from concall_segments.\n"
+    "Filter by quarter using concall_transcripts.quarter_end, never with LIKE on text.\n"
+    "Tone or sentiment questions use concall_summary joined to concall_transcripts.\n"
+    "- For tone or sentiment of a concall, use concall_summary (sentiment, "
+    "summary) joined to concall_transcripts on concall_id. Filter by "
+    "t.symbol and t.quarter_end. Do not filter section or text.\n"
+    "- concall_segments has no symbol or quarter_end column. Always use "
+    "t.symbol and t.quarter_end from concall_transcripts. Never write "
+    "s.symbol or s.quarter_end.\n"
+    "- speaker is a person name, not a symbol. Never filter speaker by a "
+    "ticker.\n"
+    "- section is one of management, qa, media. Do not filter section by the "
+    "topic. Filter the topic with LIKE on text.\n"
+    "- For topic stance questions (positive/negative topics), filter by "
+    "stance='positive' or stance='negative' or stance='neutral'. Do not "
+    "filter topic by a word from the question.\n"
+    "- For concall summary points (positives/negatives/risks), select "
+    "positives_json, negatives_json or risks_json from concall_summary. "
+    "Do not select only sentiment and summary.\n"
+    "- For commitments mentioning a topic, search metric, target_text, "
+    "category and quote with LIKE. Do not search only category or metric.\n"
+    "- For 'what did X say about Y', join concall_segments to "
+    "concall_transcripts and use text LIKE '%Y%'.\n\n"
     "Examples (copy the style, change only names and dates):\n"
     "Q: How many concall transcripts do we have and for which symbols?\n"
     "SQL: SELECT symbol, COUNT(*) AS calls FROM concall_transcripts "
     "WHERE fetch_status='ok' GROUP BY symbol ORDER BY symbol\n"
-    "Q: What is the TCS Q2 FY27 concall summary sentiment?\n"
+    "Q: What is the SYMBOL Q2 FY27 concall summary sentiment?\n"
     "SQL: SELECT sentiment, summary, positives_json, negatives_json FROM "
-    "concall_summary WHERE symbol='TCS' AND quarter_end='2026-09-30'\n"
-    "Q: Which TCS commitments mention margins?\n"
-    "SQL: SELECT seq, goal, metric, target_value, target_period, quote FROM "
-    "concall_commitments WHERE symbol='TCS' AND quarter_end='2026-09-30' "
-    "AND (goal LIKE '%margin%' OR metric LIKE '%margin%')\n"
+    "concall_summary WHERE symbol='SYMBOL' AND quarter_end='2026-09-30'\n"
+    "Q: Which SYMBOL commitments mention margins?\n"
+    "SQL: SELECT id, category, metric, target_text, target_value, "
+    "target_period, quote FROM concall_commitments "
+    "WHERE symbol='SYMBOL' AND quarter_end='2026-09-30' "
+    "AND (metric LIKE '%margin%' OR target_text LIKE '%margin%' "
+    "OR category LIKE '%margin%' OR quote LIKE '%margin%')\n"
     "Q: How many rows are in value_financials?\n"
     "SQL: SELECT COUNT(*) AS rows FROM value_financials\n"
-    "Q: What is the latest momentum rank for TCS?\n"
+    "Q: What is the latest momentum rank for SYMBOL?\n"
     "SQL: SELECT snapshot_date, symbol, rank, score FROM momentum_rank_history "
-    "WHERE symbol='TCS' ORDER BY snapshot_date DESC LIMIT 1"
+    "WHERE symbol='SYMBOL' ORDER BY snapshot_date DESC LIMIT 1\n"
+    "Q: What did SYMBOL say about margins in the concall?\n"
+    "SQL: SELECT t.symbol, t.quarter_end, s.speaker, s.role, "
+    "substr(s.text,1,200) AS snippet FROM concall_segments s "
+    "JOIN concall_transcripts t ON t.id=s.concall_id "
+    "WHERE t.symbol='SYMBOL' AND s.text LIKE '%margin%' "
+    "ORDER BY t.quarter_end DESC, s.seq LIMIT 20\n"
+    "Q: What is the topic stance for SYMBOL on margins?\n"
+    "SQL: SELECT quarter_end, topic, stance, summary FROM concall_topic_stance "
+    "WHERE symbol='SYMBOL' AND topic LIKE '%margin%' ORDER BY quarter_end\n"
+    "Q: What was the tone of SYMBOL management in the YYYY-MM-DD concall?\n"
+    "SQL: SELECT t.symbol, t.quarter_end, c.sentiment, c.summary FROM "
+    "concall_summary c JOIN concall_transcripts t ON t.id=c.concall_id "
+    "WHERE t.symbol='SYMBOL' AND t.quarter_end='YYYY-MM-DD'\n"
+    "Q: Which topics had a positive stance in the SYMBOL Q2 FY27 concall?\n"
+    "SQL: SELECT topic, stance, summary FROM concall_topic_stance "
+    "WHERE symbol='SYMBOL' AND quarter_end='2026-09-30' "
+    "AND stance='positive'\n"
+    "Q: List the positive points from the SYMBOL Q2 FY27 concall.\n"
+    "SQL: SELECT positives_json FROM concall_summary "
+    "WHERE symbol='SYMBOL' AND quarter_end='2026-09-30'\n"
+    "Q: List the negative points from the SYMBOL Q2 FY27 concall.\n"
+    "SQL: SELECT negatives_json FROM concall_summary "
+    "WHERE symbol='SYMBOL' AND quarter_end='2026-09-30'\n"
+    "Q: List the risks from the SYMBOL Q2 FY27 concall.\n"
+    "SQL: SELECT risks_json FROM concall_summary "
+    "WHERE symbol='SYMBOL' AND quarter_end='2026-09-30'\n"
+    "Note: SYMBOL is a placeholder for the requested ticker.\n"
+    "Q: What is the target price for SYMBOL?\n"
+    "SQL: null (not available: no target price in the database)"
 )
 
 SQL_SCHEMA = {
@@ -137,6 +200,16 @@ STOP_WORDS = {
 }
 MAX_GUIDE_CHARS = 2000
 MAX_SCHEMA_CHARS = 3000
+META_PHRASES = (
+    "what tables", "list tables", "show tables", "all tables",
+    "tables do you", "tables you have", "tables available",
+    "available tables", "what data", "access to", "what all",
+)
+
+
+def _is_meta_question(question: str) -> bool:
+    low = (question or "").lower()
+    return any(phrase in low for phrase in META_PHRASES)
 
 
 def ensure_schema(db: sqlite3.Connection) -> None:
@@ -248,10 +321,8 @@ def _build_context(db: sqlite3.Connection, question: str,
             break
     if not chosen_tables:
         for name in _table_names(db):
-            if any(token in name.replace("_", " ").lower() for token in distinct) \
-                    or not distinct:
-                chosen_tables.append(f"{name}: {', '.join(_columns(db, name))}")
-                table_names.append(name)
+            chosen_tables.append(f"{name}: {', '.join(_columns(db, name))}")
+            table_names.append(name)
     context = (
         "GUIDE EXCERPTS:\n" + ("\n".join(chosen_guide) or "(none)")
         + "\n\nTABLES AND COLUMNS (SQLite):\n" + ("\n".join(chosen_tables) or "(none)")
@@ -259,10 +330,18 @@ def _build_context(db: sqlite3.Connection, question: str,
     return context, table_names
 
 
+def _repair_sql(text: str) -> str:
+    # Fix common column mistakes made by the model.
+    text = re.sub(r"\bs\.symbol\b", "t.symbol", text, flags=re.I)
+    text = re.sub(r"\bs\.quarter_end\b", "t.quarter_end", text, flags=re.I)
+    return text
+
+
 def _validate_sql(sql: Any, known_tables: set[str]) -> tuple[str | None, str | None]:
     if sql is None:
         return None, "model returned no SQL"
     text = str(sql).strip()
+    text = _repair_sql(text)
     if text.endswith(";"):
         text = text[:-1].strip()
     if not text:
@@ -351,6 +430,18 @@ def ask_question(question: str, database: Any = DEFAULT_DATABASE,
         result["error"] = "Question is empty."
         db.close()
         return result
+    if _is_meta_question(question):
+        names = _table_names(db)
+        answer = "Tables available: " + ", ".join(names) + "."
+        result.update({"answer": answer, "row_count": 0})
+        db.execute(
+            "INSERT INTO db_query_log (question, sql, row_count, answer, model, "
+            "asked_at, error) VALUES (?,?,?,?,?,?,?)",
+            (question, None, 0, answer, model, _now_utc(), None),
+        )
+        db.commit()
+        db.close()
+        return result
     context, matched_tables = _build_context(db, question)
     known_tables = set(_table_names(db)) | set(matched_tables)
     sql: str | None = None
@@ -378,6 +469,12 @@ def ask_question(question: str, database: Any = DEFAULT_DATABASE,
             previous_sql = None
             break
         candidate = llm.get("sql")
+        reason = llm.get("reason") if isinstance(llm, dict) else None
+        if candidate is None:
+            sql = None
+            error = None
+            result["answer"] = str(reason or "Not available from the database.")
+            break
         previous_sql = candidate if isinstance(candidate, str) else None
         sql, error = _validate_sql(candidate, known_tables)
         if error:
@@ -402,7 +499,7 @@ def ask_question(question: str, database: Any = DEFAULT_DATABASE,
         return result
 
     if sql is None:
-        reason = "No SQL was produced for this question."
+        reason = result.get("answer") or "No SQL was produced for this question."
         result.update({"answer": reason})
         db.execute(
             "INSERT INTO db_query_log (question, sql, row_count, answer, model, "

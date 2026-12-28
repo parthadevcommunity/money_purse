@@ -203,3 +203,35 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Open: Only TCS Q2 FY27 has LLM labels; 23 concalls still need labeling; no automatic goal-met check yet
 - Next: Run extract for more calls if approved; commit and push changes
 
+
+## 2026-12-28 (IST) — db_ask meta-question fix
+
+- Goal: Fix `db_ask` returning a wrong answer when asked "what all tables do you have access to".
+- Changed: `market_analytics/tools/db_ask.py` — added `_is_meta_question()` and a branch in `ask_question()` that returns the full table list directly; broadened fallback in `_build_context()` to include all tables when no keyword matches.
+- Checked: `python3 -m py_compile` passed; tested meta question (lists tables) and a normal question (still works).
+- Open: other vague questions may still pick wrong tables; guide excerpt matching is keyword-based.
+- Next: consider improving table selection with embeddings or a richer guide.
+
+## 2026-12-28 (IST) — 500 stock market questions
+
+- Goal: Create a list of 500 stock-market analysis questions in an MD file for the next step.
+- Changed: `docs/stock-market-questions.md` (500 unique questions); `scripts/generate_questions.py` (generator).
+- Checked: 500 numbered lines, all unique; file reads correctly.
+- Open: Questions are template-based; may need curation for the next step.
+- Next: Use the list to test LLM question answering or build a benchmark.
+
+## 2026-12-28 (IST) — LLM question test + guide updates
+
+- Goal: Test if Ollama answers sampled stock questions and improve MD instructions.
+- Changed: `docs/llm-data-guide.md` (added concall text-search and topic-stance rows and SQL examples); `market_analytics/tools/db_ask.py` SQL_SYSTEM (added rules and examples); `scripts/test_llm_questions.py` (test harness); `reports/llm_question_test.json`.
+- Checked: 15/15 sampled questions returned SQL without errors after guide/prompt changes; 3 previously failing questions now work.
+- Open: Ollama (llama3) still sometimes picks wrong columns; not all 500 questions are answerable from the DB.
+- Next: Run a larger sample or build a benchmark over the 500 questions.
+
+## 2026-12-28 - Ollama model tuning (money-purse-analyst)
+
+- Goal: Tune a local Ollama model for SQL generation on the NSE research DB using a 500-question benchmark.
+- Changed: Modelfile.money_purse (new), eval_500.jsonl (new), scripts/build_eval_500.py (new), scripts/eval_batch.py (new), CHAT_SUMMARY.md.
+- Checked: ollama create succeeded; batch 1 (25 questions) 25/25 valid SQL; batch 2 (25) 25/25; batch 3 (25) 25/25. System prompt ~449 words (under 600 tokens). num_ctx 4096, temperature 0.0.
+- Open: only 75 of 500 questions evaluated so far; hallucination check on final answers not yet measured (model outputs SQL only).
+- Next: run more batches or wire money-purse-analyst into db_ask.py as an optional model.
