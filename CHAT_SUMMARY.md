@@ -191,7 +191,122 @@ Read this file at the start of a new session. It keeps the project context so th
 - Trendlyne `content` is now the title for all 3,083 rows (was NULL).
 - Added rule 0 to `AGENTS.md`: ask the user before any action.
 
+## News tag filter (2026-12-27)
+
+- Added a `Tagged only` checkbox to the News, Twitter, Telegram, and
+  Symbol brief views in `web/nse_search.html`.
+- `/api/news`, `/api/twitter`, and `/api/telegram` accept `tagged=1`
+  and add a `severity` field per result. Symbol brief items also carry
+  `severity`.
+- Checked: news tagged filter returns 25 posts, Twitter 3, BSE brief
+  has 3 tagged items. Browser view not checked. Changes are local.
+
+## Twitter date filter fix (2026-12-27)
+
+- Fixed the date dropdown in Twitter and Telegram modes. Added
+  `/api/twitter/dates` and `/api/telegram/dates`, and a `date` filter on
+  `/api/twitter` and `/api/telegram`. The page reloads dates per mode.
+- Checked: 26 Dec 2026 returns 8 tweets, 25 Dec 2026 returns 19.
+  Browser view not checked. Changes are local.
+
+## LLM data guide (2026-12-27)
+
+- Added `docs/llm-data-guide.md`. It maps likely stock questions to the
+  right file, API endpoint, table, or command. Linked from `AGENTS.md`.
+
+## Concall transcripts test (2026-12-27)
+
+- Added `market_analytics/tools/concalls.py` to fetch NSE earnings call
+  PDFs, extract text, and store them in `concall_transcripts` plus an
+  FTS index. YouTube fallback exists but YouTube blocked the transcript
+  request by IP.
+- Test: 3 symbols (TCS, RELIANCE, INFY), 8 quarters each, 24 rows, all
+  from NSE with full text. Raw PDFs in `data/raw/concalls/` (ignored).
+- Readers: `concalls show/search`, `/api/concall`, `/api/concall/search`,
+  and the brief `concalls` block. Not checked in a browser.
+- Open: full crawl not run; no `--quarters` for other symbols yet.
+  All changes are local and uncommitted.
+
+## Concall turn and Q&A parser (2026-12-27)
+
+- Added `market_analytics/tools/concall_parser.py`. Generic parser:
+  line layout, bold speaker labels, participant lists, role names.
+- Wrote `concall_segments` (2,563 turns; mgmt 1,333, analyst 1,011,
+  moderator 219) and `concall_qa` (663 Q&A pairs) for TCS, RELIANCE,
+  INFY (24 calls). All 663 pairs have a management answer turn.
+- Sections: earnings 1,521, main 552 (RELIANCE), media 490 (INFY).
+  Q&A uses earnings/main only. INFY media-call Q&A is excluded.
+- Checked: all 24 PDFs parsed, no empty section, second apply gave the
+  same counts. RELIANCE Q3 FY25 has no Q&A in the PDF (7 turns, 0 Q&A).
+- Manifest 62 tables, 5 empty. `docs/llm-data-guide.md` has the new rows.
+- Open: no labels yet (answered/partial/not answered), no goal check.
+  Changes are local and uncommitted.
+
+## Concall step 2: quarterly results (2026-12-27)
+
+- Added `market_analytics/tools/quarterly_results.py`. It reads NSE
+  quarterly result XBRL from the Integrated Filing feed (2025-03-31
+  onward) and the Financial Results feed (older quarters).
+- Wrote `quarterly_results`: 24 rows for TCS, RELIANCE, INFY, 8
+  quarters each (2024-12-31 to 2026-09-30), all ok. Money in INR crore.
+- Consolidated is preferred; Standalone is the fallback. Columns:
+  revenue, other income, total expenses, finance cost, depreciation,
+  PBT, tax, PAT, PAT to owners, EBITDA, EBITDA margin %, basic EPS,
+  total debt, cash, equity, YTD operating cash flow, YTD capex.
+- `ebitda_cr` = PBT + finance cost + depreciation - other income. OCF
+  and capex are year-to-date (`ytd_start`), not quarter only.
+- P&L fields 24/24. Debt, cash, equity, OCF and capex are 12/24:
+  Q1 and Q3 filings carry only the P&L, so those cells are NULL with
+  the reason in `raw_json.missing`.
+- Commands: `quarterly_results run --symbols TCS RELIANCE INFY
+  --quarters 8 [--apply]`; `quarterly_results show --symbol TCS`.
+- Manifest: 63 tables, 5 empty. `docs/llm-data-guide.md` and
+  `docs/phases.md` updated. Changes are local and not committed.
+
+## Concall step 3: LLM labels and extraction (2026-12-27)
+
+- Added `market_analytics/tools/concall_ai.py`. It uses local Ollama
+  `llama3:latest` over HTTP (no API key). Ollama installed via Homebrew
+  and runs with `brew services start ollama`.
+- Tables: `concall_qa_labels` (answered / partial / not_answered, reason,
+  quote), `concall_commitments` (goal, metric, value, period, quote),
+  `concall_topic_stance` (topic, stance, summary, quote),
+  `concall_summary` (sentiment, summary, positives, negatives, risks).
+- A quote is stored only if it matches the source word for word
+  (`quote_found=1`); the model quote stays in `raw_json`.
+- Test: TCS Q2 FY27 only. 28 Q&A labels (15 answered, 13 partial, 0
+  not_answered; 27 quotes matched), 16 commitments (4 dropped),
+  5 topics, 1 summary. Re-run skips labeled pairs.
+- Manifest: 67 tables, 5 empty. `docs/llm-data-guide.md` and
+  `docs/phases.md` updated. Changes are local and not committed.
+
 ## Update rule for this file
 
 - Append a new dated section after each chat session.
 - Keep entries short and factual.
+
+## Generic database question tool (2026-12-27)
+
+- Added `market_analytics/tools/db_ask.py`. It reads `docs/llm-data-guide.md`
+  and the live schema, asks local Ollama `llama3:latest` for one read-only
+  SELECT, runs it read-only, and prints the SQL, rows, and a short answer.
+  Each question is saved in `db_query_log`.
+- Command: `python3 -m market_analytics.tools.db_ask query --question "..."`.
+  Add `--show-rows` to always print rows.
+- Checked: py_compile passed; transcript counts, TCS Q2 FY27 summary,
+  `value_financials` rows, TCS margin commitments, latest TCS momentum rank;
+  non-data question returned "model returned no SQL"; read-only mode blocked
+  writes. Manifest now 69 tables, 5 empty.
+- Open: only TCS Q2 FY27 has LLM summary rows; other calls need
+  `concall_ai extract`; llama3 can still pick a wrong table on a vague
+  question, so read the SQL and rows. Changes are local and not committed.
+
+## AI question box in local app (2026-12-28)
+
+- Added an Ask AI panel to `web/nse_search.html` and `/api/ask` endpoint in
+  `market_analytics/tools/nse_search_app.py`.
+- Supports database scope (uses db_ask) and transcript scope (uses concall_ai ask).
+- Refactored `concall_ai.cmd_ask` and `db_ask.cmd_query` into reusable
+  `ask_question` functions.
+- Checked: py_compile passed; both scopes tested via /api/ask; server restarted.
+- Open: only TCS Q2 FY27 has LLM labels; 23 concalls still need labeling.

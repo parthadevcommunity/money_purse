@@ -43,6 +43,41 @@
 <main>
   <h1>NSE Ticker Search</h1>
   <div class="sub">Search Trendlyne news (and NSE tickers), read a symbol brief, or check the backend.</div>
+  <div class="block" id="ask-block" style="margin-bottom:18px">
+    <h3>Ask AI</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <select id="ask-scope" aria-label="Ask scope">
+        <option value="db" selected>Database (any table)</option>
+        <option value="transcript">Transcript (one call)</option>
+      </select>
+      <input id="ask-symbol" type="text" placeholder="Symbol (transcript)" style="max-width:140px">
+      <input id="ask-quarter" type="text" placeholder="Quarter end (optional)" style="max-width:160px">
+    </div>
+    <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <select id="ask-samples" aria-label="Sample questions" style="min-width:220px">
+        <option value="">Sample questions…</option>
+        <optgroup label="Database">
+          <option value="db|How many concall transcripts do we have?">How many concall transcripts do we have?</option>
+          <option value="db|What is the TCS Q2 FY27 concall summary sentiment?">What is the TCS Q2 FY27 concall summary sentiment?</option>
+          <option value="db|Which TCS commitments mention margins?">Which TCS commitments mention margins?</option>
+          <option value="db|What is the latest momentum rank for TCS?">What is the latest momentum rank for TCS?</option>
+          <option value="db|How many rows are in value_financials?">How many rows are in value_financials?</option>
+          <option value="db|What is TCS sales for Mar 2026 from screener?">What is TCS sales for Mar 2026 from screener?</option>
+          <option value="db|Show TCS profit and loss metrics for Mar 2026">Show TCS profit and loss metrics for Mar 2026</option>
+          <option value="db|What is TCS net profit for Mar 2026?">What is TCS net profit for Mar 2026?</option>
+        </optgroup>
+        <optgroup label="Transcript (TCS 2026-09-30)">
+          <option value="transcript|What did they say about margins?">What did they say about margins?</option>
+          <option value="transcript|Did management reach their margin goal?">Did management reach their margin goal?</option>
+          <option value="transcript|What are the key risks mentioned?">What are the key risks mentioned?</option>
+          <option value="transcript|What is the outlook for next quarter?">What is the outlook for next quarter?</option>
+        </optgroup>
+      </select>
+      <input id="ask-q" type="text" placeholder="Type your question…" style="flex:1;min-width:200px">
+      <button id="ask-btn" type="button">Ask</button>
+    </div>
+    <div id="ask-result" class="status" style="margin-top:10px;white-space:pre-wrap"></div>
+  </div>
   <div class="toolbar">
     <select id="mode" aria-label="Search mode">
       <option value="news" selected>News</option>
@@ -53,6 +88,7 @@
       <option value="system">Backend status</option>
     </select>
     <select id="date" aria-label="News date"></select>
+    <label id="tagged-label" style="display:flex;align-items:center;gap:6px;font-size:13px"><input id="tagged" type="checkbox"> Tagged only</label>
     <input id="q" type="search" placeholder="Search news…" aria-label="Search" autofocus>
     <button id="rebuild" type="button">Rebuild index</button>
   </div>
@@ -63,15 +99,17 @@
 const $ = s => document.querySelector(s);
 let timer = null;
 function currentMode(){ return document.querySelector('#mode').value; }
-async function loadDates(){
+async function loadDates(mode){
   try {
-    const r = await fetch('/api/news/dates');
+    const url = mode === 'twitter' ? '/api/twitter/dates' : mode === 'telegram' ? '/api/telegram/dates' : '/api/news/dates';
+    const r = await fetch(url);
     const d = await r.json();
     const sel = document.querySelector('#date');
     sel.innerHTML = '<option value="">Latest (all)</option>' + (d.dates||[]).map(x=>`<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join('');
   } catch(e){}
 }
 function currentDate(){ return document.querySelector('#date').value; }
+function taggedOnly(){ return document.querySelector('#tagged').checked; }
 function num(v, digits=2){ return (v === null || v === undefined) ? '—' : Number(v).toFixed(digits); }
 function pctCell(label, v){
   if(v === null || v === undefined) return `<div class="cell"><div class="k">${label}</div><div class="v flat">—</div></div>`;
@@ -94,8 +132,12 @@ async function showBrief(symbol){
   const gaps = (d.missing || []).map(x=>`<span class="tag miss">${escapeHtml(x)} missing</span>`).join('');
   const mom = m.status === 'ok' ? Object.entries(m.models||{}).map(([model,x]) => `
       <div class="cell"><div class="k">Momentum ${escapeHtml(model)}</div><div class="v">#${escapeHtml(x.rank)} / ${escapeHtml(x.universe)}</div><div class="k">${escapeHtml(x.status || '')} · score ${num(x.score)}</div></div>`).join('') : '';
-  const newsItems = (n.items||[]).map(i => `<li><div>${escapeHtml(i.title || '')}</div><div class="when">${escapeHtml(i.published_at_ist || '')} · ${escapeHtml(i.source || '')}${i.url ? ' · <a href="' + escapeHtml(i.url) + '" target="_blank" rel="noopener">open</a>' : ''}</div></li>`).join('');
+  const onlyTagged = taggedOnly();
+  const briefItems = onlyTagged ? (n.items||[]).filter(i => i.severity) : (n.items||[]);
+  const newsItems = briefItems.map(i => `<li>${i.severity ? `<span class="tag ${i.severity === 'great' ? 'great' : 'worst'}">${escapeHtml(i.severity)}</span> ` : ''}<div>${escapeHtml(i.title || '')}</div><div class="when">${escapeHtml(i.published_at_ist || '')} · ${escapeHtml(i.source || '')}${i.url ? ' · <a href="' + escapeHtml(i.url) + '" target="_blank" rel="noopener">open</a>' : ''}</div></li>`).join('');
   const alerts = (n.alerts||[]).map(a => `<li><span class="tag ${a.severity === 'great' ? 'great' : 'worst'}">${escapeHtml(a.severity)}</span> ${escapeHtml(a.title || '')} <span class="when">${escapeHtml(a.published_at_ist || '')}</span></li>`).join('');
+  const concallList = (d.concalls && d.concalls.items) || [];
+  const concallBlock = concallList.map(c => `<li><div><span class="tag">${escapeHtml(c.quarter)} ${escapeHtml(c.fy)}</span> ${escapeHtml(c.title || '')}</div><div class="when">Filed ${escapeHtml(c.filed_date || '—')} · ${escapeHtml(c.source || '')} · ${escapeHtml(c.transcript_chars || 0)} chars${c.source_url ? ' · <a href="' + escapeHtml(c.source_url) + '" target="_blank" rel="noopener">open PDF</a>' : ''}</div></li>`).join('');
   const others = (d.candidates || []).filter(c => c.symbol !== d.symbol);
   const matchLine = d.match ? `<div class="status">Matched “${escapeHtml(d.match.query)}” to ${escapeHtml(d.match.symbol)} (${escapeHtml(d.match.method)}).</div>` : '';
   const otherLine = others.length ? `<div class="status">Also found: ${others.map(c => `<a href="#" onclick="showBrief('${escapeHtml(c.symbol)}');return false;">${escapeHtml(c.symbol)}</a>`).join(' · ')}</div>` : '';
@@ -127,8 +169,11 @@ async function showBrief(symbol){
       </div></div>
     <div class="block"><h3>News (${n.count || 0})</h3>
       ${alerts ? `<ul class="news">${alerts}</ul>` : ''}
-      ${newsItems ? `<ul class="news">${newsItems}</ul>` : '<div class="status">No recent news for this symbol.</div>'}
+      ${newsItems ? `<ul class="news">${newsItems}</ul>` : (onlyTagged && alerts ? '' : `<div class="status">${onlyTagged ? 'No tagged news for this symbol.' : 'No recent news for this symbol.'}</div>`)}
       ${n.status !== 'ok' ? `<div class="status">News status: ${escapeHtml(n.status || 'unknown')}</div>` : ''}
+    </div>
+    <div class="block"><h3>Concalls (${(d.concalls && d.concalls.count) || 0})</h3>
+      ${concallBlock ? `<ul class="news">${concallBlock}</ul>` : '<div class="status">No concall transcripts saved for this symbol.</div>'}
     </div>`;
 }
 async function showSystem(){
@@ -210,6 +255,7 @@ async function doSearch(q){
     const params = new URLSearchParams();
     if(q) params.set('q', q);
     if(date) params.set('date', date);
+    if(taggedOnly()) params.set('tagged','1');
     params.set('limit','50');
     try {
       const r = await fetch(`/api/news?${params.toString()}`);
@@ -218,7 +264,7 @@ async function doSearch(q){
       if(!rows.length){ res.innerHTML = '<div class="empty">No matches.</div>'; return; }
       res.innerHTML = rows.map(r => `
         <div class="result">
-          <div class="symbol">${escapeHtml(r.title || '—')}</div>
+          <div class="symbol">${r.severity ? `<span class="tag ${r.severity === 'great' ? 'great' : 'worst'}">${escapeHtml(r.severity)}</span> ` : ''}${escapeHtml(r.title || '—')}</div>
           <div class="company">${escapeHtml(r.published_at || '')} · ${escapeHtml(r.category || '')}${r.author ? ' · ' + escapeHtml(r.author) : ''}</div>
           ${r.symbols ? `<div class="meta">Symbols: ${escapeHtml(r.symbols)}</div>` : ''}
           <div class="meta">${escapeHtml(r.content || '')}</div>
@@ -228,8 +274,11 @@ async function doSearch(q){
     return;
   }
   if(mode === 'twitter'){
+    const date = currentDate();
     const params = new URLSearchParams();
     if(q) params.set('q', q);
+    if(date) params.set('date', date);
+    if(taggedOnly()) params.set('tagged','1');
     params.set('limit','50');
     try {
       const r = await fetch(`/api/twitter?${params.toString()}`);
@@ -239,7 +288,7 @@ async function doSearch(q){
       res.innerHTML = rows.map(r => `
         <div class="result">
           <div class="symbol">${escapeHtml(r.handle || '—')} · ${escapeHtml(r.published_at || '')}</div>
-          <div class="company">${escapeHtml(r.text || '')}</div>
+          <div class="company">${r.severity ? `<span class="tag ${r.severity === 'great' ? 'great' : 'worst'}">${escapeHtml(r.severity)}</span> ` : ''}${escapeHtml(r.text || '')}</div>
           <div class="meta">${escapeHtml(r.author || '')}${r.symbols ? ' · Symbols: ' + escapeHtml(r.symbols) : ''}</div>
           ${r.url ? `<div class="meta"><a href="${escapeHtml(r.url)}" target="_blank" rel="noopener">Open post</a></div>` : ''}
         </div>`).join('');
@@ -247,8 +296,11 @@ async function doSearch(q){
     return;
   }
   if(mode === 'telegram'){
+    const date = currentDate();
     const params = new URLSearchParams();
     if(q) params.set('q', q);
+    if(date) params.set('date', date);
+    if(taggedOnly()) params.set('tagged','1');
     params.set('limit','50');
     try {
       const r = await fetch(`/api/telegram?${params.toString()}`);
@@ -258,7 +310,7 @@ async function doSearch(q){
       res.innerHTML = rows.map(r => `
         <div class="result">
           <div class="symbol">${escapeHtml(r.channel || '—')} · ${escapeHtml(r.published_at || '')}</div>
-          <div class="company">${escapeHtml(r.text || '')}</div>
+          <div class="company">${r.severity ? `<span class="tag ${r.severity === 'great' ? 'great' : 'worst'}">${escapeHtml(r.severity)}</span> ` : ''}${escapeHtml(r.text || '')}</div>
           <div class="meta">${escapeHtml(r.author || '')}${r.symbols ? ' · Symbols: ' + escapeHtml(r.symbols) : ''}</div>
           ${r.url ? `<div class="meta"><a href="${escapeHtml(r.url)}" target="_blank" rel="noopener">Open post</a></div>` : ''}
         </div>`).join('');
@@ -290,10 +342,12 @@ function modePlaceholder(){
   if(mode === 'system') return 'Backend status shows below…';
   return 'Search company or ticker…';
 }
-document.querySelector('#mode').addEventListener('change', () => {
+document.querySelector('#mode').addEventListener('change', async () => {
   const q = document.querySelector('#q').value.trim();
   document.querySelector('#date').style.display = (currentMode() === 'brief' || currentMode() === 'system') ? 'none' : '';
+  document.querySelector('#tagged-label').style.display = ['news','twitter','telegram','brief'].includes(currentMode()) ? 'flex' : 'none';
   document.querySelector('#q').placeholder = modePlaceholder();
+  if(['news','twitter','telegram'].includes(currentMode())) await loadDates(currentMode());
   doSearch(q);
 });
 function escapeHtml(v){ return String(v??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -306,10 +360,59 @@ document.querySelector('#date').addEventListener('change', () => {
   const q = document.querySelector('#q').value.trim();
   doSearch(q);
 });
+document.querySelector('#tagged').addEventListener('change', () => {
+  const q = document.querySelector('#q').value.trim();
+  doSearch(q);
+});
 document.querySelector('#q').addEventListener('input', e => {
   clearTimeout(timer);
   const q = e.target.value.trim();
   timer = setTimeout(() => doSearch(q), 150);
+});
+function updateAskFields(){
+  const scope = document.querySelector('#ask-scope').value;
+  const show = scope === 'transcript';
+  document.querySelector('#ask-symbol').style.display = show ? '' : 'none';
+  document.querySelector('#ask-quarter').style.display = show ? '' : 'none';
+}
+document.querySelector('#ask-scope').addEventListener('change', updateAskFields);
+updateAskFields();
+document.querySelector('#ask-btn').addEventListener('click', async () => {
+  const res = document.querySelector('#ask-result');
+  const q = document.querySelector('#ask-q').value.trim();
+  if(!q){ res.textContent = 'Type a question first.'; return; }
+  const scope = document.querySelector('#ask-scope').value;
+  const params = new URLSearchParams({ q, scope });
+  const symbol = document.querySelector('#ask-symbol').value.trim().toUpperCase();
+  const quarter = document.querySelector('#ask-quarter').value.trim();
+  if(symbol) params.set('symbol', symbol);
+  if(quarter) params.set('quarter', quarter);
+  res.textContent = 'Thinking… (this can take a minute)';
+  try {
+    const r = await fetch(`/api/ask?${params.toString()}`);
+    const d = await r.json();
+    if(d.error){ res.textContent = 'Error: ' + d.error; return; }
+    let out = d.answer || '';
+    if(d.sql) out += '\n\nSQL: ' + d.sql;
+    if(d.sources && d.sources.length){
+      out += '\n\nSources:';
+      for(const s of d.sources){
+        if(s.quote_found && s.quote){ out += '\n- [' + (s.source||'') + '] "' + s.quote + '"'; }
+      }
+    }
+    res.textContent = out || 'No answer.';
+  } catch(e){ res.textContent = 'Ask failed.'; }
+});
+document.querySelector('#ask-samples').addEventListener('change', (e) => {
+  const v = e.target.value;
+  if(!v) return;
+  const idx = v.indexOf('|');
+  const scope = idx > 0 ? v.slice(0, idx) : 'db';
+  const q = idx > 0 ? v.slice(idx + 1) : v;
+  document.querySelector('#ask-scope').value = scope;
+  document.querySelector('#ask-q').value = q;
+  updateAskFields();
+  e.target.value = '';
 });
 window.showBrief = showBrief;
 // Open a brief directly, for example http://127.0.0.1:8790/#RELIANCE

@@ -80,6 +80,54 @@ TABLE_SPECS: dict[str, tuple[str, str, str | None]] = {
                               "snapshot_date, symbol", "snapshot_date"),
     "app_metadata": ("key and value settings", "key", None),
     "sync_state": ("one row per job", "job", None),
+    "concall_transcripts": (
+        "one row per symbol, quarter end and source with full transcript text",
+        "symbol, quarter_end, source", "fetched_at",
+    ),
+    "concall_segments": (
+        "one speaker turn in a concall transcript",
+        "concall_id, seq", "parsed_at",
+    ),
+    "concall_qa": (
+        "one analyst question and the management answer that follows",
+        "concall_id, seq", "parsed_at",
+    ),
+    "quarterly_results": (
+        "one row per symbol and quarter end (Consolidated preferred, INR crore)",
+        "symbol, quarter_end", "quarter_end",
+    ),
+    "concall_qa_labels": (
+        "one label per concall analyst question and answer",
+        "concall_id, seq", "labeled_at",
+    ),
+    "concall_commitments": (
+        "one forward-looking management commitment with a quote",
+        "id", "extracted_at",
+    ),
+    "concall_topic_stance": (
+        "one topic stance per concall",
+        "concall_id, topic", "extracted_at",
+    ),
+    "concall_summary": (
+        "one overall tone summary per concall",
+        "concall_id", "generated_at",
+    ),
+    "concall_ask_log": (
+        "one question asked with the concall_ai ask command",
+        "id", "asked_at",
+    ),
+    "db_query_log": (
+        "one question asked with the db_ask tool",
+        "id", "asked_at",
+    ),
+    "screener_snapshots": (
+        "one fetch of a company page from Screener.in",
+        "id", "fetched_at",
+    ),
+    "screener_metrics": (
+        "one metric value for a company, statement, and period from Screener.in",
+        "symbol, statement, period, metric", "fetched_at",
+    ),
 }
 
 SKIP_PREFIXES = ("sqlite_", "nse_search_fts")

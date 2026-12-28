@@ -207,6 +207,38 @@ def _momentum(db: sqlite3.Connection, symbol: str) -> dict[str, Any]:
     return {"status": "ok", "snapshot_date": snapshot, "models": models}
 
 
+def _concalls(db: sqlite3.Connection, symbol: str) -> dict[str, Any]:
+    """Last saved concall transcripts for the symbol."""
+    try:
+        rows = db.execute(
+            "SELECT quarter_end, fy, quarter, filed_date, title, source, "
+            "source_url, transcript_chars FROM concall_transcripts "
+            "WHERE symbol=? ORDER BY quarter_end DESC, source LIMIT 8",
+            (symbol,),
+        ).fetchall()
+        total = db.execute(
+            "SELECT COUNT(*) FROM concall_transcripts WHERE symbol=?", (symbol,)
+        ).fetchone()[0]
+    except sqlite3.Error as error:
+        return {"status": "missing", "reason": str(error), "count": 0, "items": []}
+    if not rows:
+        return {"status": "missing", "count": 0, "items": []}
+    items = [
+        {
+            "quarter_end": row[0],
+            "fy": row[1],
+            "quarter": row[2],
+            "filed_date": row[3],
+            "title": row[4],
+            "source": row[5],
+            "source_url": row[6],
+            "transcript_chars": row[7],
+        }
+        for row in rows
+    ]
+    return {"status": "ok", "count": total, "items": items}
+
+
 def _growth(db: sqlite3.Connection, symbol: str) -> dict[str, Any]:
     latest = db.execute("SELECT MAX(snapshot_date) FROM growth_scores").fetchone()
     snapshot = latest[0] if latest else None
@@ -326,6 +358,19 @@ def _news(db: sqlite3.Connection, symbol: str, days: int = 30) -> dict[str, Any]
             )
     items.sort(key=lambda i: i["published_at_utc"] or "", reverse=True)
     items = items[:10]
+
+    try:
+        tag_map = {
+            (row[0], str(row[1])): row[2]
+            for row in db.execute(
+                "SELECT source, post_id, severity FROM news_alerts WHERE symbol=?",
+                (symbol,),
+            )
+        }
+    except sqlite3.Error:
+        tag_map = {}
+    for item in items:
+        item["severity"] = tag_map.get((item.get("source"), str(item.get("post_id"))))
 
     alerts: list[dict[str, Any]] = []
     try:
@@ -449,6 +494,7 @@ def build_context(
         brief["momentum"] = _momentum(db, symbol)
         brief["growth"] = _growth(db, symbol)
         brief["news"] = _news(db, symbol)
+        brief["concalls"] = _concalls(db, symbol)
     finally:
         db.close()
 
@@ -529,6 +575,16 @@ def _print_text(brief: dict[str, Any]) -> None:
         print(f"  - {item['published_at_ist']} [{item['source']}] {item['title']}")
     for alert in news.get("alerts") or []:
         print(f"  ! {alert['severity']} {alert['score']} {alert['title']}")
+    concalls = brief.get("concalls", {})
+    if concalls.get("status") == "ok":
+        print(f"Concalls: {concalls['count']} saved transcript(s)")
+        for call in (concalls.get("items") or [])[:4]:
+            print(
+                f"  - {call['quarter']} {call['fy']} ({call['quarter_end']}) "
+                f"[{call['source']}] {(call.get('title') or '')[:90]}"
+            )
+    else:
+        print("Concalls: missing")
     if brief.get("missing"):
         print("MISSING: " + ", ".join(brief["missing"]))
     if brief.get("stale"):

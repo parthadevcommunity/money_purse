@@ -115,3 +115,83 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Open: Telegram keys not set; 285 Value symbols have no filing; 5 tables empty; news body text is only the title; rank_forward_outcomes starts 2026-08-12
 - Next: Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID, or run NSE filing discovery for the 285 symbols
 
+## 2026-12-27 - Add a Tagged only news filter to the page and news APIs
+
+- Time: 15:15 IST
+- Changed: web/nse_search.html (Tagged only checkbox in News, Twitter, Telegram, Symbol brief); market_analytics/tools/nse_search_app.py (tagged=1 and severity field on /api/news, /api/twitter, /api/telegram); market_analytics/tools/research_context.py (severity on brief news items); docs/phases.md; CHAT_SUMMARY.md
+- Checked: py_compile passed for both Python files; /api/news?tagged=1 returns 25 tagged posts, /api/news plain has severity null/non-null; /api/twitter?tagged=1 returns 3; /api/telegram?tagged=1 returns 0 (table empty); BSE brief has 6 items, 3 tagged; page HTML has the checkbox and filter code
+- Open: Checkbox not viewed in a browser; changes are local and not committed; Telegram keys not set; 285 Value symbols have no filing; 5 tables empty
+- Next: Open the page in a browser and test Tagged only in News and a symbol brief; ask before commit and push
+
+## 2026-12-27 - Fix the date dropdown in Twitter and Telegram modes
+
+- Time: 15:21 IST
+- Changed: market_analytics/tools/nse_search_app.py (/api/twitter/dates, /api/telegram/dates, date filter on /api/twitter and /api/telegram); web/nse_search.html (load dates per mode, send date for Twitter and Telegram); docs/phases.md; CHAT_SUMMARY.md
+- Checked: py_compile passed; /api/twitter/dates has 87 days; date 26 Dec 2026 gives 8 rows, 25 Dec 2026 gives 19, no date gives 50; /api/telegram/dates empty (table empty); page HTML has the new code; app restarted
+- Open: Dropdown not viewed in a browser; changes are local and not committed; Telegram table empty; 285 Value symbols have no filing; 5 tables empty
+- Next: Reload the page, switch to Twitter and pick a date; ask before commit and push
+
+## 2026-12-27 - Add an LLM guide that maps stock questions to data sources
+
+- Time: 15:31 IST
+- Changed: docs/llm-data-guide.md (new); AGENTS.md (file map link); CHAT_SUMMARY.md
+- Checked: Ran the three SQL examples from the guide: momentum, value metrics worked; TCS has no news_alerts rows; file lists all API routes and views
+- Open: Tag filter and Twitter date fix are still uncommitted; Telegram keys not set; 285 Value symbols have no filing; 5 tables empty
+- Next: Ask before commit and push
+
+## 2026-12-27 - Add concall transcript fetch, storage, search, and brief block (3-symbol test)
+
+- Time: 16:01 IST
+- Changed: market_analytics/tools/concalls.py (new); concall_transcripts and concall_search tables (24 rows); market_analytics/tools/research_context.py (concalls section); market_analytics/tools/nse_search_app.py (/api/concall, /api/concall/search); web/nse_search.html (Concalls block); data/raw/concalls/ (raw PDFs, git-ignored); docs/llm-data-guide.md; docs/phases.md; CHAT_SUMMARY.md; docs/data-manifest.json; .gitignore
+- Checked: py_compile passed; 24 rows over 3 symbols and 8 quarters, all nse/ok, no empty text; show/search returned rows; /api/concall?symbol=TCS returned 8, /api/concall/search?q=data centre returned 2; TCS brief concalls ok count 8; research.py TCS shows Concalls; YouTube fallback failed IpBlocked then NSE covered; manifest 60 tables, 5 empty
+- Open: Only 3 symbols have concalls; YouTube needs cookies or another IP; browser view not checked; earlier tag filter and Twitter date fix are still uncommitted
+- Next: Confirm full crawl scope (Nifty 500 or watchlist) and ask before commit/push or a browser check
+
+
+## 2026-12-27 - Concall turn and Q&A parser (step 1)
+
+- Time: 17:16 IST
+- Changed: market_analytics/tools/concall_parser.py (new generic parser with turns/qa CLI); tables concall_segments (2,563 rows) and concall_qa (663 rows) in nse_stock_prices.sqlite3; market_analytics/tools/data_manifest.py (concall table specs); docs/llm-data-guide.md (concall Q&A rows); docs/data-manifest.json; CHAT_SUMMARY.md
+- Checked: py_compile passed; all 24 saved PDFs (TCS, RELIANCE, INFY) parsed with no empty sections; roles mgmt 1,333, analyst 1,011, moderator 219; 663 Q&A pairs, all 663 have a management answer; sections earnings 1,521, main 552, media 490; all Q&A is earnings/main only; second --apply gave the same counts; manifest 62 tables, 5 empty; CLI turns/qa returned rows
+- Open: Q&A labels (answered/partial/not answered) are not built; goals vs results and topic stance are not built; no LLM extraction yet; full concall crawl not run; all changes since 8cb2b75 are local and uncommitted
+- Next: Review sample Q&A pairs with the user, then add step 2 (quarterly results for goal checks) or step 3 (LLM labels and extraction)
+## 2026-12-27 - Add NSE quarterly results table for concall goal checks (step 2)
+
+- Time: 21:59 IST
+- Changed: market_analytics/tools/quarterly_results.py (new); quarterly_results table in nse_stock_prices.sqlite3 (24 rows); market_analytics/tools/data_manifest.py (spec); docs/llm-data-guide.md; docs/phases.md; docs/data-manifest.json; CHAT_SUMMARY.md; also staged missing 2025-06-30, 2025-12-31, 2026-06-30 rendered filings for TCS, RELIANCE, INFY in value_rendered_filing_imports
+- Checked: py_compile passed; dry run 8/8 ok for TCS, RELIANCE, INFY; second --apply kept 24 rows; P&L 24/24, debt/cash/equity/OCF/capex 12/24 (Q1 and Q3 filings have P&L only, NULL reason in raw_json.missing); TCS Q3 FY25 revenue 63,973 cr and PAT to owners 12,380 cr match the filed XBRL; manifest 63 tables, 5 empty
+- Open: Only 3 symbols have quarterly results; full crawl not run; banks and NBFCs not tested; Q&A labels and goal extraction (step 3) not built; all changes since 8cb2b75 are local and uncommitted
+- Next: Ask the user to pick step 3 (LLM labels and goal extraction) and confirm the full concall/results crawl scope; ask before commit and push
+
+## 2026-12-27 - Add LLM labels and extraction for concalls (step 3, TCS Q2 FY27 test)
+
+- Time: 22:44 IST
+- Changed: market_analytics/tools/concall_ai.py (new); tables concall_qa_labels (28), concall_commitments (16), concall_topic_stance (5), concall_summary (1) in nse_stock_prices.sqlite3; market_analytics/tools/data_manifest.py; docs/data-manifest.json; docs/llm-data-guide.md; docs/phases.md; CHAT_SUMMARY.md; installed Ollama via Homebrew and started brew service sh.brew.ollama
+- Checked: py_compile passed; local llama3:latest via Ollama; TCS Q2 FY27 (2026-09-30): 28 Q&A labels = 15 answered/13 partial/0 not_answered, 27 quotes match source; 16 commitments, 4 model quotes dropped for no exact match; 5 topics; 1 positive summary; re-run skips labeled pairs; show and the 3 guide SQL queries return rows; manifest 67 tables, 5 empty
+- Open: Only TCS Q2 FY27 is labeled; 23 calls still to label; llama3 labels can be wrong or weak (read the quote); no automatic goal met/missed verdict yet; Ollama must be running for new labels; all changes since 8cb2b75 are local and uncommitted
+- Next: Ask before running the full 24-call labeling (about 1 to 2 hours) or test a second call; ask before commit and push
+
+## 2026-12-27 - Add free-form database question tool (db_ask) that follows the data guide, runs read-only SQL, and answers from the rows
+
+- Time: 23:19 IST
+- Changed: market_analytics/tools/db_ask.py (new); db_query_log table in nse_stock_prices.sqlite3 (8 rows); market_analytics/tools/data_manifest.py (spec); docs/data-manifest.json (69 tables, 5 empty); docs/llm-data-guide.md; docs/phases.md; CHAT_SUMMARY.md
+- Checked: py_compile passed; db_ask answered: concall transcript counts (INFY/RELIANCE/TCS 8 each), TCS Q2 FY27 summary sentiment (positive), value_financials rows (15,812), TCS margin commitments (5 rows), latest TCS momentum rank (718, 2026-12-24); non-data question returned 'model returned no SQL'; read-only connection blocked writes; manifest regenerated
+- Open: db_ask still relies on llama3 and keyword-matched guide/schema excerpts, so a vague question can pick a wrong table; only TCS Q2 FY27 has LLM summary rows; phases/CHAT_SUMMARY/conversation-log DOCX copies not regenerated; all changes since 8cb2b75 are local and uncommitted; pipeline_history.db-shm and -wal must not be committed
+- Next: Regenerate DOCX copies, then ask before commit/push; consider running concall_ai extract for more calls so summary questions work for them
+
+## 2026-12-28 - Add AI question box to local NSE search app
+
+- Time: 08:48 IST
+- Changed: market_analytics/tools/nse_search_app.py, web/nse_search.html, market_analytics/tools/concall_ai.py, market_analytics/tools/db_ask.py (refactored ask logic into reusable ask_question functions)
+- Checked: py_compile passed for nse_search_app.py, concall_ai.py, db_ask.py; /api/ask db scope returned answer; /api/ask transcript scope TCS Q2 FY27 returned answer; local server restarted via launchd
+- Open: Only TCS Q2 FY27 has LLM labels; 23 concalls still need labeling; db_ask may pick wrong table for vague questions; .gitignore may not ignore pipeline_history.db-wal/shm
+- Next: Optionally add UI controls for model/symbol; run labeling for more calls if user approves
+
+## 2026-12-28 - Add sample question dropdown to Ask AI panel
+
+- Time: 08:52 IST
+- Changed: web/nse_search.html
+- Checked: curl / returned ask-samples present (2 matches)
+- Open: none
+- Next: none
+

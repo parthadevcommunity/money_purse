@@ -1,8 +1,8 @@
 {
-  "generated_at_ist": "27 Dec 2026, 02:57 PM IST",
+  "generated_at_ist": "28 Dec 2026, 09:07 AM IST",
   "database": "/Users/parthagundarpi/Documents/money_purse/nse_stock_prices.sqlite3",
-  "database_bytes": 4478603264,
-  "table_count": 53,
+  "database_bytes": 4489019392,
+  "table_count": 71,
   "tables": [
     {
       "table": "app_metadata",
@@ -10,6 +10,120 @@
       "key": "key",
       "date_column": null,
       "rows": 1
+    },
+    {
+      "table": "concall_ask_log",
+      "grain": "one question asked with the concall_ai ask command",
+      "key": "id",
+      "date_column": "asked_at",
+      "rows": 12,
+      "date_min": "2026-12-27T17:28:58+00:00",
+      "date_max": "2026-12-28T03:36:39+00:00"
+    },
+    {
+      "table": "concall_commitments",
+      "grain": "one forward-looking management commitment with a quote",
+      "key": "id",
+      "date_column": "extracted_at",
+      "rows": 16,
+      "date_min": "2026-12-27T17:08:50+00:00",
+      "date_max": "2026-12-27T17:09:43+00:00"
+    },
+    {
+      "table": "concall_qa",
+      "grain": "one analyst question and the management answer that follows",
+      "key": "concall_id, seq",
+      "date_column": "parsed_at",
+      "rows": 663,
+      "date_min": "2026-12-27T11:44:37+00:00",
+      "date_max": "2026-12-27T11:45:23+00:00"
+    },
+    {
+      "table": "concall_qa_labels",
+      "grain": "one label per concall analyst question and answer",
+      "key": "concall_id, seq",
+      "date_column": "labeled_at",
+      "rows": 28,
+      "date_min": "2026-12-27T17:05:13+00:00",
+      "date_max": "2026-12-27T17:06:18+00:00"
+    },
+    {
+      "table": "concall_search",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 24
+    },
+    {
+      "table": "concall_search_config",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 1
+    },
+    {
+      "table": "concall_search_content",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 24
+    },
+    {
+      "table": "concall_search_data",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 539
+    },
+    {
+      "table": "concall_search_docsize",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 24
+    },
+    {
+      "table": "concall_search_idx",
+      "grain": "not documented yet",
+      "key": "not documented",
+      "date_column": null,
+      "rows": 511
+    },
+    {
+      "table": "concall_segments",
+      "grain": "one speaker turn in a concall transcript",
+      "key": "concall_id, seq",
+      "date_column": "parsed_at",
+      "rows": 2563,
+      "date_min": "2026-12-27T11:44:37+00:00",
+      "date_max": "2026-12-27T11:45:23+00:00"
+    },
+    {
+      "table": "concall_summary",
+      "grain": "one overall tone summary per concall",
+      "key": "concall_id",
+      "date_column": "generated_at",
+      "rows": 1,
+      "date_min": "2026-12-27T17:09:50+00:00",
+      "date_max": "2026-12-27T17:09:50+00:00"
+    },
+    {
+      "table": "concall_topic_stance",
+      "grain": "one topic stance per concall",
+      "key": "concall_id, topic",
+      "date_column": "extracted_at",
+      "rows": 5,
+      "date_min": "2026-12-27T17:09:43+00:00",
+      "date_max": "2026-12-27T17:09:43+00:00"
+    },
+    {
+      "table": "concall_transcripts",
+      "grain": "one row per symbol, quarter end and source with full transcript text",
+      "key": "symbol, quarter_end, source",
+      "date_column": "fetched_at",
+      "rows": 24,
+      "date_min": "2026-12-27T10:23:07+00:00",
+      "date_max": "2026-12-27T10:29:36+00:00"
     },
     {
       "table": "daily_prices",
@@ -26,6 +140,15 @@
       "key": "not documented",
       "date_column": null,
       "rows": 26
+    },
+    {
+      "table": "db_query_log",
+      "grain": "one question asked with the db_ask tool",
+      "key": "id",
+      "date_column": "asked_at",
+      "rows": 21,
+      "date_min": "2026-12-27T17:43:31+00:00",
+      "date_max": "2026-12-28T03:36:52+00:00"
     },
     {
       "table": "fii_holdings",
@@ -150,6 +273,15 @@
       "rows": 2661
     },
     {
+      "table": "quarterly_results",
+      "grain": "one row per symbol and quarter end (Consolidated preferred, INR crore)",
+      "key": "symbol, quarter_end",
+      "date_column": "quarter_end",
+      "rows": 24,
+      "date_min": "2024-12-31",
+      "date_max": "2026-09-30"
+    },
+    {
       "table": "rank_evaluation_runs",
       "grain": "one row per backtest run",
       "key": "run id",
@@ -164,6 +296,24 @@
       "rows": 1199037,
       "date_min": "2026-08-12",
       "date_max": "2026-12-23"
+    },
+    {
+      "table": "screener_metrics",
+      "grain": "one metric value for a company, statement, and period from Screener.in",
+      "key": "symbol, statement, period, metric",
+      "date_column": "fetched_at",
+      "rows": 2197,
+      "date_min": "2026-12-28T03:30:01+00:00",
+      "date_max": "2026-12-28T03:30:04+00:00"
+    },
+    {
+      "table": "screener_snapshots",
+      "grain": "one fetch of a company page from Screener.in",
+      "key": "id",
+      "date_column": "fetched_at",
+      "rows": 3,
+      "date_min": "2026-12-28T03:30:01+00:00",
+      "date_max": "2026-12-28T03:30:04+00:00"
     },
     {
       "table": "stock_classifications",
@@ -209,9 +359,9 @@
       "grain": "one row per tweet",
       "key": "post_id",
       "date_column": "published_at_utc",
-      "rows": 222,
-      "date_min": "2023-02-01T16:50:00+00:00",
-      "date_max": "2026-12-26T11:09:00+00:00"
+      "rows": 250,
+      "date_min": "2022-07-08T04:11:00+00:00",
+      "date_max": "2026-12-28T03:03:00+00:00"
     },
     {
       "table": "upstox_fundamentals_history",
@@ -364,7 +514,7 @@
       "grain": "not documented yet",
       "key": "not documented",
       "date_column": null,
-      "rows": 15826
+      "rows": 15835
     },
     {
       "table": "value_stock_universe",

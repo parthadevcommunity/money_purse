@@ -6,6 +6,8 @@ __pycache__/
 *.sqlite3
 *.sqlite3-shm
 *.sqlite3-wal
+*.db-shm
+*.db-wal
 *_Momentum*.csv
 *_Momentum*.xlsx
 NSE_Value_Ranking.csv
@@ -33,3 +35,4 @@ reports/value_incomplete_stock_names_*.txt
 _run_daily_no_publish.py
 .DS_Store
 .env
+data/raw/concalls/

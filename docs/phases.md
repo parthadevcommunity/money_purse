@@ -275,3 +275,137 @@ next. Update this file when a phase is done.
   symbols and 7 period ends (15,814 filings seen, 2 skipped for missing
   URL). Telegram delivery was added to `news_alerts.py` (`--telegram`),
   but it needs `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` to run.
+
+## News tag filter (2026-12-27)
+
+- Added a `Tagged only` checkbox to the local page. It shows on the News,
+  Twitter, Telegram, and Symbol brief views. It hides posts with no
+  `great` / `worst` alert tag.
+- `/api/news`, `/api/twitter`, and `/api/telegram` take `tagged=1` and
+  return only tagged posts. Every result now has a `severity` field
+  (`great`, `worst`, or `null`).
+- Symbol brief news items now have `severity` from `news_alerts`.
+- Checked: `/api/news?tagged=1` returned 25 posts (all with a tag);
+  `/api/twitter?tagged=1` returned 3; `/api/telegram?tagged=1` returned
+  0; BSE brief has 6 items and 3 are tagged. Page HTML has the checkbox.
+- Not checked: the checkbox in a browser. `.py` compile passed.
+
+## Twitter and Telegram date filter (2026-12-27)
+
+- Fixed: the date dropdown in Twitter and Telegram modes did nothing.
+  Those APIs ignored `date`, and the list came only from Trendlyne.
+- Added `/api/twitter/dates` and `/api/telegram/dates`. Each lists the
+  IST dates of its own table ("26 Dec 2026").
+- `/api/twitter` and `/api/telegram` accept `date=DD Mon YYYY` and filter
+  on the IST day of `published_at_utc`.
+- The page reloads the date list when you switch modes and sends the
+  chosen date for Twitter and Telegram.
+- Checked: compile passed; Twitter dates list has 87 days; 26 Dec 2026
+  returns 8 tweets, 25 Dec 2026 returns 19; no date returns 50; Telegram
+  dates is empty because the table is empty. Page HTML has the new code.
+- Not checked: the dropdown in a browser.
+
+## Concall step 2 - Quarterly results for goal checks (DONE 2026-12-27)
+
+- Added `market_analytics/tools/quarterly_results.py`. It reads NSE
+  quarterly result XBRL from two public feeds: the Integrated Filing
+  feed (2025-03-31 onward) and the Financial Results feed (older
+  quarters, for example 2024-12-31).
+- One row per symbol and quarter end in `quarterly_results`, money in
+  INR crore. Consolidated is used when filed; Standalone is the
+  fallback. Columns: revenue, other income, total expenses, finance
+  cost, depreciation, PBT, tax, PAT, PAT to owners, EBITDA, EBITDA
+  margin %, basic EPS, total debt, cash, equity, YTD operating cash
+  flow, YTD capex.
+- `ebitda_cr` = PBT + finance cost + depreciation - other income. OCF
+  and capex are year-to-date (start date in `ytd_start`), not quarter
+  only. `total_debt_cr` is borrowings current + non-current; it does
+  not add lease liabilities.
+- Result: 24 rows for TCS, RELIANCE, INFY, 8 quarters each
+  (2024-12-31 to 2026-09-30), all `fetch_status='ok'`.
+- Coverage: all P&L fields 24/24. Debt, cash, equity, OCF and capex
+  are 12/24: Q1 and Q3 filings carry only the P&L, so those cells are
+  NULL and the reason is in `raw_json.missing` (also true for the
+  older 2024-12-31 quarterly XBRL).
+- Missing value stays NULL with the tags checked or the ambiguity in
+  `raw_json.missing`. A failed fetch is stored as an error row.
+- Commands: `python3 -m market_analytics.tools.quarterly_results run
+  --symbols TCS RELIANCE INFY --quarters 8 [--apply]`;
+  `quarterly_results show --symbol TCS`.
+- Checked: py_compile passed; dry run 8/8 ok for all 3 symbols;
+  second `--apply` kept 24 rows; TCS Q3 FY25 revenue 63,973 cr and PAT
+  to owners 12,380 cr match the filed XBRL; TCS Q2 FY27 revenue
+  73,188 cr; manifest 63 tables, 5 empty.
+- Limit: only 3 symbols now. The full universe crawl is not run.
+  Banks and NBFCs are not tested. Their revenue and finance-cost tags
+  may differ, so those fields may stay NULL until mapped.
+
+## Concall transcripts test (2026-12-27)
+
+- Added `market_analytics/tools/concalls.py`. It finds earnings call
+  transcripts on NSE corporate announcements, downloads the PDF, extracts
+  text, detects the quarter, and stores one row per symbol per quarter.
+  Dry run by default; `--apply` writes. YouTube is a fallback when NSE
+  has no call for a quarter.
+- Test scope: 3 symbols (TCS, RELIANCE, INFY) and the last 8 quarters
+  (2024-12-31 to 2026-09-30). Result: 24 rows, 8 per symbol, all
+  `source=nse` and `fetch_status=ok`, text 45k to 127k chars. Raw PDFs
+  in `data/raw/concalls/` (33 MB, git-ignored).
+- Tables: `concall_transcripts` (full text, source_url, quarter, FY,
+  filed date) and `concall_search` (FTS5 index).
+- Read path: `concalls show --symbol TCS`, `concalls search "data centre"
+  --symbol TCS`, `/api/concall?symbol=TCS`, `/api/concall/search?q=...`,
+  and a `Concalls` block in the symbol brief and `research.py`.
+- Checked: py_compile passed; row counts 8/8/8; no empty text; search
+  returned hits; brief and endpoint returned rows; manifest 60 tables
+  (FTS adds shadow tables).
+- Limit: YouTube fallback was tried for RELIANCE Q3 FY25 and failed
+  (`IpBlocked`); NSE then covered that quarter, so the error row was
+  removed. YouTube needs cookies or another IP to work.
+- Not checked: the brief in a browser.
+
+## Concall step 3 - LLM labels and extraction (DONE 2026-12-27, 1-call test)
+
+- Added `market_analytics/tools/concall_ai.py`. It calls a local Ollama
+  model (`llama3:latest`) over HTTP; no API key is needed. Ollama is
+  installed with Homebrew and runs as `brew services start ollama`.
+- Tables: `concall_qa_labels` (label `answered` / `partial` /
+  `not_answered`, reason, quote), `concall_commitments` (forward goals:
+  category, metric, target_text, value, unit, period, direction, quote),
+  `concall_topic_stance` (topic, stance, summary, quote, evidence),
+  `concall_summary` (sentiment, summary, positives, negatives, risks).
+- Every row has the model name and time. A quote is stored only when it
+  is found word for word in the source (`quote_found=1`); the model
+  quote is kept in `raw_json`.
+- Test scope: TCS Q2 FY27 (2026-09-30) only. Result: 28 Q&A labels
+  (15 answered, 13 partial, 0 not_answered; 27 quotes matched), 16
+  commitments (4 dropped for no exact quote), 5 topics (ai positive,
+  demand positive, growth positive, capex neutral, margin neutral), 1
+  summary (positive).
+- Checked: py_compile passed; re-run skips labeled pairs; `show`
+  prints labels, commitments, topics, and summary; manifest 67 tables,
+  5 empty. Manual look at seq 2 and 3: both partial, fair.
+- Limit: only one call is processed. Model output can be wrong or weak:
+  some commitments are general plans, and the summary lists "margin
+  discipline" as a negative. Read the quote before trusting a label.
+  There is no automatic "goal met / missed" verdict yet.
+- Commands: `concall_ai qa --symbol TCS --quarter 2026-09-30 --apply`;
+  `concall_ai extract --symbol TCS --quarter 2026-09-30 --apply`;
+  `concall_ai show --symbol TCS`.
+
+## Concall step 3 follow-up: generic database question tool (2026-12-27)
+
+- Added `market_analytics/tools/db_ask.py`. It reads `docs/llm-data-guide.md`
+  and the live table schema, asks local Ollama `llama3:latest` for one
+  read-only SELECT query, runs it in read-only mode, and then asks the model
+  for a short answer from the rows. Answers are saved in `db_query_log`.
+- Command: `python3 -m market_analytics.tools.db_ask query --question "..."`.
+  Add `--show-rows` to always print the result rows.
+- Checked: py_compile passed; questions answered correctly for concall
+  transcript counts, TCS Q2 FY27 summary sentiment, `value_financials` row
+  count, TCS margin commitments, latest TCS momentum rank; a non-data
+  question returned "model returned no SQL"; read-only mode blocked writes.
+- Manifest: 69 tables, 5 empty. `docs/llm-data-guide.md` updated.
+- Open: only TCS Q2 FY27 has LLM summary rows; other calls need
+  `concall_ai extract`; llama3 can still pick a wrong table on a vague
+  question, so read the SQL and rows. Changes are local and not committed.

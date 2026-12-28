@@ -77,6 +77,7 @@ file under `docs/` and link it from the log entry.
 - `CHAT_SUMMARY.md`: short rolling project state.
 - `docs/conversation-log.md`: append-only list of AI sessions.
 - `docs/project-audit-and-roadmap.md`: analysis and plan.
+- `docs/llm-data-guide.md`: where an LLM gets each kind of stock data.
 - `docs/data-contract.md`: how to store data for fast AI use.
 - `scripts/md_to_docx.py`: Markdown to DOCX converter.
 - `scripts/log_session.py`: appends a dated entry to the log.

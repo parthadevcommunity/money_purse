@@ -10,8 +10,11 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from market_analytics import PROJECT_ROOT
+DEFAULT_MODEL = "llama3:latest"
 from market_analytics.tools.nse_search_index import ensure_schema, build_index, search
 from market_analytics.tools.research_context import build_context
+from market_analytics.tools.concall_ai import ask_question as ask_concall
+from market_analytics.tools.db_ask import ask_question as ask_database
 from market_analytics.tools.twitter_news import to_ist as _twitter_to_ist
 
 ROOT = PROJECT_ROOT
@@ -127,6 +130,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             q = query.get("q", [""])[0].strip()
             date = query.get("date", [""])[0].strip()
             symbol = query.get("symbol", [""])[0].strip().upper()
+            tagged = query.get("tagged", [""])[0].strip().lower() in ("1", "true", "yes")
             try:
                 limit = int(query.get("limit", ["50"])[0])
             except ValueError:
@@ -193,6 +197,19 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                             pass
                     return _dt.min
                 results.sort(key=_key, reverse=True)
+                try:
+                    severities = {
+                        str(row[0]): row[1]
+                        for row in db.execute(
+                            "SELECT post_id, severity FROM news_alerts"
+                        )
+                    }
+                except sqlite3.Error:
+                    severities = {}
+                for result in results:
+                    result["severity"] = severities.get(str(result.get("post_id")))
+                if tagged:
+                    results = [r for r in results if r.get("severity")]
                 results = results[:_limit]
             finally:
                 db.close()
@@ -200,10 +217,32 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             self._respond_json(body)
             return
 
+        if route == "/api/twitter/dates":
+            db = sqlite3.connect(self.database_path, timeout=30)
+            try:
+                rows = db.execute(
+                    "SELECT DISTINCT date(published_at_utc, '+330 minutes') AS day "
+                    "FROM twitter_news WHERE published_at_utc IS NOT NULL "
+                    "ORDER BY day DESC"
+                ).fetchall()
+            finally:
+                db.close()
+            from datetime import datetime as _dt
+            dates = []
+            for (day,) in rows:
+                try:
+                    dates.append(_dt.strptime(day, "%Y-%m-%d").strftime("%d %b %Y"))
+                except (TypeError, ValueError):
+                    pass
+            self._respond_json(json.dumps({"dates": dates}).encode())
+            return
+
         if route == "/api/twitter":
             q = query.get("q", [""])[0].strip()
             handle = query.get("handle", [""])[0].strip()
+            date = query.get("date", [""])[0].strip()
             symbol = query.get("symbol", [""])[0].strip().upper()
+            tagged = query.get("tagged", [""])[0].strip().lower() in ("1", "true", "yes")
             try:
                 limit = int(query.get("limit", ["50"])[0])
             except ValueError:
@@ -225,6 +264,17 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 if symbol:
                     where.append("symbols LIKE ?")
                     params.append(f"%{symbol}%")
+                if date:
+                    try:
+                        from datetime import datetime as _dtp
+                        day_iso = _dtp.strptime(date, "%d %b %Y").date().isoformat()
+                    except ValueError:
+                        day_iso = ""
+                    if day_iso:
+                        where.append(
+                            "date(published_at_utc, '+330 minutes') = ?"
+                        )
+                        params.append(day_iso)
                 sql = (
                     "SELECT post_id, handle, author, text, url, published_at, "
                     "scraped_at, published_at_utc, symbols, summary, source, "
@@ -276,6 +326,19 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                             pass
                     return _dt.min
                 results.sort(key=_key, reverse=True)
+                try:
+                    severities = {
+                        str(row[0]): row[1]
+                        for row in db.execute(
+                            "SELECT post_id, severity FROM news_alerts"
+                        )
+                    }
+                except sqlite3.Error:
+                    severities = {}
+                for result in results:
+                    result["severity"] = severities.get(str(result.get("post_id")))
+                if tagged:
+                    results = [r for r in results if r.get("severity")]
                 results = results[: max(1, min(limit, 500))]
             finally:
                 db.close()
@@ -299,10 +362,32 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             self._respond_json(body)
             return
 
+        if route == "/api/telegram/dates":
+            db = sqlite3.connect(self.database_path, timeout=30)
+            try:
+                rows = db.execute(
+                    "SELECT DISTINCT date(published_at_utc, '+330 minutes') AS day "
+                    "FROM telegram_news WHERE published_at_utc IS NOT NULL "
+                    "ORDER BY day DESC"
+                ).fetchall()
+            finally:
+                db.close()
+            from datetime import datetime as _dt
+            dates = []
+            for (day,) in rows:
+                try:
+                    dates.append(_dt.strptime(day, "%Y-%m-%d").strftime("%d %b %Y"))
+                except (TypeError, ValueError):
+                    pass
+            self._respond_json(json.dumps({"dates": dates}).encode())
+            return
+
         if route == "/api/telegram":
             q = query.get("q", [""])[0].strip()
             channel = query.get("channel", [""])[0].strip()
+            date = query.get("date", [""])[0].strip()
             symbol = query.get("symbol", [""])[0].strip().upper()
+            tagged = query.get("tagged", [""])[0].strip().lower() in ("1", "true", "yes")
             try:
                 limit = int(query.get("limit", ["50"])[0])
             except ValueError:
@@ -324,6 +409,17 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 if symbol:
                     where.append("symbols LIKE ?")
                     params.append(f"%{symbol}%")
+                if date:
+                    try:
+                        from datetime import datetime as _dtp
+                        day_iso = _dtp.strptime(date, "%d %b %Y").date().isoformat()
+                    except ValueError:
+                        day_iso = ""
+                    if day_iso:
+                        where.append(
+                            "date(published_at_utc, '+330 minutes') = ?"
+                        )
+                        params.append(day_iso)
                 sql = (
                     "SELECT post_id, channel, author, text, url, published_at, "
                     "scraped_at, published_at_utc, symbols, summary, source, "
@@ -359,6 +455,19 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                             pass
                     return _dt.min
                 results.sort(key=_key, reverse=True)
+                try:
+                    severities = {
+                        str(row[0]): row[1]
+                        for row in db.execute(
+                            "SELECT post_id, severity FROM news_alerts"
+                        )
+                    }
+                except sqlite3.Error:
+                    severities = {}
+                for result in results:
+                    result["severity"] = severities.get(str(result.get("post_id")))
+                if tagged:
+                    results = [r for r in results if r.get("severity")]
                 results = results[: max(1, min(limit, 500))]
             finally:
                 db.close()
@@ -378,6 +487,115 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 db.close()
             body = json.dumps(
                 {"channels": [r["channel"] for r in rows]}
+            ).encode()
+            self._respond_json(body)
+            return
+
+        if route == "/api/concall":
+            symbol = query.get("symbol", [""])[0].strip().upper()
+            try:
+                limit = int(query.get("limit", ["8"])[0])
+            except ValueError:
+                limit = 8
+            limit = max(1, min(limit, 50))
+            db = sqlite3.connect(self.database_path, timeout=30)
+            db.row_factory = sqlite3.Row
+            try:
+                where = "WHERE symbol=?" if symbol else ""
+                params = [symbol] if symbol else []
+                rows = db.execute(
+                    "SELECT symbol, quarter_end, fy, quarter, filed_date, title, "
+                    "source, source_url, transcript_chars, fetched_at, "
+                    "fetch_status, fetch_error FROM concall_transcripts "
+                    + where + " ORDER BY quarter_end DESC, symbol LIMIT ?",
+                    params + [limit],
+                ).fetchall()
+                total = db.execute(
+                    "SELECT COUNT(*) FROM concall_transcripts " + where, params
+                ).fetchone()[0]
+            except sqlite3.Error as error:
+                db.close()
+                self._respond_json(
+                    json.dumps({"error": str(error)}).encode(), status=500
+                )
+                return
+            finally:
+                try:
+                    db.close()
+                except sqlite3.Error:
+                    pass
+            body = json.dumps(
+                {
+                    "symbol": symbol or None,
+                    "count": total,
+                    "results": [dict(r) for r in rows],
+                },
+                ensure_ascii=False,
+            ).encode()
+            self._respond_json(body)
+            return
+
+        if route == "/api/concall/search":
+            q = query.get("q", [""])[0].strip()
+            symbol = query.get("symbol", [""])[0].strip().upper()
+            try:
+                limit = int(query.get("limit", ["5"])[0])
+            except ValueError:
+                limit = 5
+            limit = max(1, min(limit, 25))
+            if not q:
+                self._respond_json(
+                    json.dumps({"error": "q is required"}).encode(), status=400
+                )
+                return
+            import re as _re
+            db = sqlite3.connect(self.database_path, timeout=30)
+            try:
+                try:
+                    rows = db.execute(
+                        "SELECT c.symbol, c.quarter, c.fy, c.quarter_end, c.source, "
+                        "c.title, c.source_url, c.transcript_text "
+                        "FROM concall_search s JOIN concall_transcripts c "
+                        "ON c.id=s.rowid WHERE concall_search MATCH ?"
+                        + (" AND c.symbol=?" if symbol else "")
+                        + " LIMIT ?",
+                        [q] + ([symbol] if symbol else []) + [limit],
+                    ).fetchall()
+                except sqlite3.OperationalError:
+                    rows = db.execute(
+                        "SELECT symbol, quarter, fy, quarter_end, source, title, "
+                        "source_url, transcript_text FROM concall_transcripts "
+                        "WHERE transcript_text LIKE ?"
+                        + (" AND symbol=?" if symbol else "")
+                        + " LIMIT ?",
+                        [f"%{q}%"] + ([symbol] if symbol else []) + [limit],
+                    ).fetchall()
+            except sqlite3.Error as error:
+                db.close()
+                self._respond_json(
+                    json.dumps({"error": str(error)}).encode(), status=500
+                )
+                return
+            finally:
+                try:
+                    db.close()
+                except sqlite3.Error:
+                    pass
+            results = []
+            for sym, quarter, fy, quarter_end, source, title, url, text in rows:
+                match = _re.search(_re.escape(q), text or "", _re.I)
+                start = max(0, (match.start() if match else 0) - 120)
+                snippet = " ".join((text or "")[start:start + 300].split())
+                results.append(
+                    {
+                        "symbol": sym, "quarter": quarter, "fy": fy,
+                        "quarter_end": quarter_end, "source": source,
+                        "title": title, "source_url": url, "snippet": snippet,
+                    }
+                )
+            body = json.dumps(
+                {"q": q, "symbol": symbol or None, "results": results},
+                ensure_ascii=False,
             ).encode()
             self._respond_json(body)
             return
@@ -449,6 +667,38 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 db.close()
             body = json.dumps(result).encode()
             self._respond_json(body)
+            return
+
+        if route == "/api/ask":
+            question = query.get("q", [""])[0].strip()
+            if not question:
+                question = query.get("question", [""])[0].strip()
+            scope = query.get("scope", ["db"])[0].strip().lower()
+            symbol = query.get("symbol", [""])[0].strip().upper()
+            quarter = query.get("quarter", [""])[0].strip() or None
+            model = query.get("model", [DEFAULT_MODEL])[0].strip() or DEFAULT_MODEL
+            try:
+                if scope == "transcript":
+                    if not symbol:
+                        self._respond_json(
+                            json.dumps({"error": "symbol is required for transcript scope"}).encode(),
+                            status=400,
+                        )
+                        return
+                    result = ask_concall(
+                        symbol, question, quarter=quarter,
+                        database=self.database_path, model=model,
+                    )
+                else:
+                    result = ask_database(
+                        question, database=str(self.database_path), model=model,
+                    )
+            except Exception as error:  # noqa: BLE001 - report, do not crash
+                self._respond_json(
+                    json.dumps({"error": str(error)}).encode(), status=500
+                )
+                return
+            self._respond_json(json.dumps(result, ensure_ascii=False).encode())
             return
 
         if route in ("/", "/index.html"):
