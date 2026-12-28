@@ -1,0 +1,285 @@
+{
+  "start": 0,
+  "count": 25,
+  "buckets": {
+    "OK": 24,
+    "BAD_SQL": 1
+  },
+  "results": [
+    {
+      "id": 1,
+      "question": "What did TCS management say about growth outlook in the latest concall?",
+      "category": "concall",
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%growth outlook%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "status": "OK",
+      "error": null,
+      "rows": 0,
+      "bucket": "OK",
+      "seconds": 7.6
+    },
+    {
+      "id": 2,
+      "question": "What is the sentiment of the TCS Q2 FY27 concall summary?",
+      "category": "concall",
+      "sql": "SELECT c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON t.id=c.concall_id WHERE t.symbol='TCS' AND t.quarter_end='2026-09-30'",
+      "status": "OK",
+      "error": null,
+      "rows": 1,
+      "bucket": "OK",
+      "seconds": 2.1
+    },
+    {
+      "id": 3,
+      "question": "List the positive points from the TCS Q2 FY27 concall.",
+      "category": "concall",
+      "sql": "SELECT positives_json FROM concall_summary WHERE symbol='TCS' AND quarter_end='2026-09-30'",
+      "status": "OK",
+      "error": null,
+      "rows": 1,
+      "bucket": "OK",
+      "seconds": 1.3
+    },
+    {
+      "id": 4,
+      "question": "List the negative points from the TCS Q2 FY27 concall.",
+      "category": "concall",
+      "sql": "SELECT c.negatives_json FROM concall_summary c JOIN concall_transcripts t ON t.id=c.concall_id WHERE t.symbol='TCS' AND t.quarter_end='2026-09-30'",
+      "status": "OK",
+      "error": null,
+      "rows": 1,
+      "bucket": "OK",
+      "seconds": 2.0
+    },
+    {
+      "id": 5,
+      "question": "List the risks mentioned in the TCS Q2 FY27 concall.",
+      "category": "concall",
+      "sql": "SELECT risks_json FROM concall_summary WHERE symbol='TCS' AND quarter_end='2026-09-30'",
+      "status": "OK",
+      "error": null,
+      "rows": 1,
+      "bucket": "OK",
+      "seconds": 1.4
+    },
+    {
+      "id": 6,
+      "question": "Did TCS management answer the question on margins in Q2 FY27?",
+      "category": "concall",
+      "sql": "SELECT c.symbol, c.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts c ON c.id=s.concall_id WHERE c.symbol='TCS' AND c.quarter_end='2026-09-30' AND s.text LIKE '%margins%' ORDER BY c.quarter_end DESC, s.seq LIMIT 20",
+      "status": "OK",
+      "error": null,
+      "rows": 7,
+      "bucket": "OK",
+      "seconds": 3.4
+    },
+    {
+      "id": 7,
+      "question": "Which TCS Q&A pairs in Q2 FY27 were only partially answered?",
+      "category": "general",
+      "sql": "SELECT c.id, c.question_turn_id, c.answer_turn_id FROM concall_qa c JOIN concall_transcripts t ON t.id=c.concall_id WHERE t.symbol='TCS' AND t.quarter_end='2026-09-30' AND c.fetch_status='partially_answered' LIMIT 50",
+      "status": "BAD_SQL",
+      "error": "no such column: c.question_turn_id",
+      "rows": 0,
+      "bucket": "BAD_SQL",
+      "seconds": 3.1
+    },
+    {
+      "id": 8,
+      "question": "What commitments did TCS make in the Q2 FY27 concall?",
+      "category": "concall",
+      "sql": "SELECT c.symbol, c.quarter_end, c.category, c.metric, c.target_text, c.quote FROM concall_commitments c JOIN concall_transcripts t ON t.id=c.concall_id WHERE t.symbol='TCS' AND t.quarter_end='2026-09-30' AND c.category LIKE '%topic%' OR c.category LIKE '%metric%' OR c.category LIKE '%target%' OR c.category LIKE '%direction%' ORDER BY t.quarter_end DESC, c.category LIMIT 50",
+      "status": "OK",
+      "error": null,
+      "rows": 0,
+      "bucket": "OK",
+      "seconds": 3.9
+    },
+    {
+      "id": 9,
+      "question": "Which TCS commitments mention AI?",
+      "category": "concall",
+      "sql": "SELECT c.symbol, c.quarter_end, c.category, c.metric, c.target_text, c.quote FROM concall_commitments c WHERE c.symbol='TCS' AND c.target_text LIKE '%AI%' ORDER BY c.quarter_end DESC LIMIT 50",
+      "status": "OK",
+      "error": null,
+      "rows": 0,
+      "bucket": "OK",
+      "seconds": 2.2
+    },
+    {
+      "id": 10,
+      "question": "How many Q&A pairs are there in the TCS Q2 FY27 concall?",
+      "category": "concall",
+      "sql": "SELECT COUNT(*) FROM concall_qa WHERE concall_id IN (SELECT id FROM concall_transcripts WHERE symbol='TCS' AND quarter_end='2026-09-30')",
+      "status": "OK",
+      "error": null,
+      "rows": 1,
+      "bucket": "OK",
+      "seconds": 1.7
+    },
+    {
+      "id": 11,
+      "question": "Does the TCS Q2 FY27 concall discuss AI?",
+      "category": "concall",
+      "sql": "SELECT t.symbol, t.quarter_end, s.text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND t.quarter_end='2026-09-30' AND s.text LIKE '%AI%'",
+      "status": "OK",
+      "error": null,
+      "rows": 40,
+      "bucket": "OK",
+      "seconds": 3.3
+    },
+    {
+      "id": 12,
+      "question": "Does the TCS Q2 FY27 concall discuss cloud?",
+      "category": "concall",
+      "sql": "SELECT t.symbol, t.quarter_end, s.text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND t.quarter_end='2026-09-30' AND s.text LIKE '%cloud%'",
+      "status": "OK",
+      "error": null,
+      "rows": 3,
+      "bucket": "OK",
+      "seconds": 3.3
+    },
+    {
+      "id": 13,
+      "question": "Does the TCS Q2 FY27 concall discuss 5G?",
+      "category": "concall",
+      "sql": "SELECT t.symbol, t.quarter_end, s.text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND t.quarter_end='2026-09-30' AND s.text LIKE '%5G%'",
+      "status": "OK",
+      "error": null,
+      "rows": 0,
+      "bucket": "OK",
+      "seconds": 2.4
+    },
+    {
+      "id": 14,
+      "question": "Does the TCS Q2 FY27 concall discuss digital?",
+      "category": "concall",
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND t.quarter_end='2026-09-30' AND s.text LIKE '%digital%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "status": "OK",
+      "error": null,
+      "rows": 2,
+      "bucket": "OK",
+      "seconds": 3.4
+    },
+    {
+      "id": 15,
+      "question": "Does the TCS Q2 FY27 concall discuss BFSI?",
+      "category": "concall",
+      "sql": "SELECT t.symbol, t.quarter_end, s.text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND t.quarter_end='2026-09-30' AND s.text LIKE '%BFSI%'",
+      "status": "OK",
+      "error": null,
+      "rows": 5,
+      "bucket": "OK",
+      "seconds": 2.4
+    },
+    {
+      "id": 16,
+      "question": "Does the TCS Q2 FY27 concall discuss retail?",
+      "category": "concall",
+      "sql": "SELECT t.symbol, t.quarter_end, s.text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND t.quarter_end='2026-09-30' AND s.text LIKE '%retail%'",
+      "status": "OK",
+      "error": null,
+      "rows": 1,
+      "bucket": "OK",
+      "seconds": 2.3
+    },
+    {
+      "id": 17,
+      "question": "What was the tone of TCS management in the 2024-12-31 concall?",
+      "category": "concall",
+      "sql": "SELECT t.symbol, t.quarter_end, c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON t.id=c.concall_id WHERE t.symbol='TCS' AND t.quarter_end='2024-12-31'",
+      "status": "OK",
+      "error": null,
+      "rows": 0,
+      "bucket": "OK",
+      "seconds": 2.2
+    },
+    {
+      "id": 18,
+      "question": "What was the tone of TCS management in the 2025-03-31 concall?",
+      "category": "concall",
+      "sql": "SELECT t.symbol, t.quarter_end, c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON t.id=c.concall_id WHERE t.symbol='TCS' AND t.quarter_end='2025-03-31'",
+      "status": "OK",
+      "error": null,
+      "rows": 0,
+      "bucket": "OK",
+      "seconds": 2.3
+    },
+    {
+      "id": 19,
+      "question": "What was the tone of TCS management in the 2025-06-30 concall?",
+      "category": "concall",
+      "sql": "SELECT t.symbol, t.quarter_end, c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON t.id=c.concall_id WHERE t.symbol='TCS' AND t.quarter_end='2025-06-30'",
+      "status": "OK",
+      "error": null,
+      "rows": 0,
+      "bucket": "OK",
+      "seconds": 2.3
+    },
+    {
+      "id": 20,
+      "question": "What was the tone of TCS management in the 2025-09-30 concall?",
+      "category": "concall",
+      "sql": "SELECT t.symbol, t.quarter_end, c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON t.id=c.concall_id WHERE t.symbol='TCS' AND t.quarter_end='2025-09-30'",
+      "status": "OK",
+      "error": null,
+      "rows": 0,
+      "bucket": "OK",
+      "seconds": 2.2
+    },
+    {
+      "id": 21,
+      "question": "Compare TCS management tone between Q1 FY27 and Q2 FY27.",
+      "category": "concall",
+      "sql": "SELECT t.symbol, t.quarter_end, c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON t.id=c.concall_id WHERE t.symbol='TCS' AND (t.quarter_end='2026-03-31' OR t.quarter_end='2026-09-30')",
+      "status": "OK",
+      "error": null,
+      "rows": 1,
+      "bucket": "OK",
+      "seconds": 3.2
+    },
+    {
+      "id": 22,
+      "question": "What guidance did TCS give for revenue growth?",
+      "category": "concall",
+      "sql": "SELECT c.symbol, c.quarter_end, c.summary FROM concall_summary c JOIN concall_transcripts t ON t.id=c.concall_id WHERE t.symbol='TCS' AND c.sentiment LIKE '%positive%' AND c.summary LIKE '%revenue growth%'",
+      "status": "OK",
+      "error": null,
+      "rows": 1,
+      "bucket": "OK",
+      "seconds": 2.3
+    },
+    {
+      "id": 23,
+      "question": "Did TCS revise its margin guidance in the last concall?",
+      "category": "concall",
+      "sql": "SELECT c.symbol, c.quarter_end, c.summary FROM concall_summary c JOIN concall_transcripts t ON t.id=c.concall_id WHERE t.symbol='TCS' AND c.sentiment LIKE '%revised%' AND c.summary LIKE '%margin guidance%'",
+      "status": "OK",
+      "error": null,
+      "rows": 0,
+      "bucket": "OK",
+      "seconds": 2.7
+    },
+    {
+      "id": 24,
+      "question": "What did TCS say about hiring plans?",
+      "category": "concall",
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%hiring plans%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "status": "OK",
+      "error": null,
+      "rows": 0,
+      "bucket": "OK",
+      "seconds": 3.1
+    },
+    {
+      "id": 25,
+      "question": "What did TCS say about pricing pressure?",
+      "category": "concall",
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%pricing pressure%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "status": "OK",
+      "error": null,
+      "rows": 3,
+      "bucket": "OK",
+      "seconds": 3.0
+    }
+  ]
+}

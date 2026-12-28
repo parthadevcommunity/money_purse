@@ -1,0 +1,2709 @@
+{
+  "total": 500,
+  "done": 300,
+  "ok": 295,
+  "fail": 5,
+  "exc": 0,
+  "results": [
+    {
+      "q": "What did TCS management say about growth outlook in the latest concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%growth outlook%' AND s.section='management' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 4.4
+    },
+    {
+      "q": "What is the sentiment of the TCS Q2 FY27 concall summary?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT sentiment, summary FROM concall_summary WHERE symbol='TCS' AND quarter_end='2026-09-30' LIMIT 50",
+      "rows": 1,
+      "answer": "The sentiment is positive.",
+      "seconds": 5.7
+    },
+    {
+      "q": "List the positive points from the TCS Q2 FY27 concall.",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON t.id=c.concall_id WHERE t.symbol='TCS' AND t.quarter_end='2026-09-30' LIMIT 50",
+      "rows": 1,
+      "answer": "The positive points from the TCS Q2 FY27 concall are: sustained growth momentum, broad-based growth across its core portfolio, and a healthy financial performance.",
+      "seconds": 8.4
+    },
+    {
+      "q": "List the negative points from the TCS Q2 FY27 concall.",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='TCS' AND t.quarter_end='2026-09-30' ORDER BY c.sentiment LIMIT 50",
+      "rows": 1,
+      "answer": "There is no data.",
+      "seconds": 7.3
+    },
+    {
+      "q": "List the risks mentioned in the TCS Q2 FY27 concall.",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT risks_json FROM concall_summary WHERE symbol='TCS' AND quarter_end='2026-09-30' LIMIT 50",
+      "rows": 1,
+      "answer": "The risks mentioned in the TCS Q2 FY27 concall are: Hiring of subcontractors, growth momentum, and growth can...",
+      "seconds": 7.0
+    },
+    {
+      "q": "Did TCS management answer the question on margins in Q2 FY27?",
+      "status": "FAIL",
+      "error": "no such column: c.symbol",
+      "sql": "SELECT c.symbol, c.quarter_end, l.label FROM concall_qa_labels l JOIN concall_qa c ON l.concall_id = c.concall_id AND l.seq = c.seq WHERE c.symbol='TCS' AND c.quarter_end='2026-09-30' AND l.label='answered' AND l.reason LIKE '%margins%' LIMIT 1",
+      "rows": 0,
+      "answer": "",
+      "seconds": 11.9
+    },
+    {
+      "q": "Which TCS Q&A pairs in Q2 FY27 were only partially answered?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.label, c.reason, c.quote FROM concall_qa_labels c JOIN concall_qa l ON c.concall_id = l.concall_id AND c.seq = l.seq WHERE c.symbol='TCS' AND c.quarter_end='2026-09-30' AND c.label='partial' LIMIT 50",
+      "rows": 13,
+      "answer": "The following TCS Q&A pairs in Q2 FY27 were only partially answered: management answers only part of the question and gives a vague side response, management answers only part of the question, mention",
+      "seconds": 24.0
+    },
+    {
+      "q": "What commitments did TCS make in the Q2 FY27 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT * FROM concall_commitments WHERE symbol='TCS' AND quarter_end='2026-09-30' LIMIT 50",
+      "rows": 16,
+      "answer": "TCS made commitments to increase hiring of subcontractors, grow talent and capability creation, achieve 25% to 30% faster implementation, increase self-serve adoption from less than 10% to 30%, and ma",
+      "seconds": 14.7
+    },
+    {
+      "q": "Which TCS commitments mention AI?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT * FROM concall_commitments WHERE symbol='TCS' AND quarter_end='2026-09-30' AND (category LIKE '%AI%' OR metric LIKE '%AI%') LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 5.2
+    },
+    {
+      "q": "How many Q&A pairs are there in the TCS Q2 FY27 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT COUNT(*) AS calls FROM concall_qa_labels WHERE symbol='TCS' AND quarter_end='2026-09-30' AND label='answered' GROUP BY symbol, quarter_end LIMIT 50",
+      "rows": 1,
+      "answer": "There are 15 Q&A pairs in the TCS Q2 FY27 concall.",
+      "seconds": 7.6
+    },
+    {
+      "q": "Does the TCS Q2 FY27 concall discuss AI?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND t.quarter_end='2026-09-30' AND s.text LIKE '%AI%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 20,
+      "answer": "Yes, the TCS Q2 FY27 concall discusses AI.",
+      "seconds": 11.8
+    },
+    {
+      "q": "Does the TCS Q2 FY27 concall discuss cloud?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND t.quarter_end='2026-09-30' AND s.text LIKE '%cloud%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 3,
+      "answer": "Yes, the TCS Q2 FY27 concall discusses cloud.",
+      "seconds": 9.1
+    },
+    {
+      "q": "Does the TCS Q2 FY27 concall discuss 5G?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND t.quarter_end='2026-09-30' AND s.text LIKE '%5G%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "No, the TCS Q2 FY27 concall does not discuss 5G.",
+      "seconds": 8.4
+    },
+    {
+      "q": "Does the TCS Q2 FY27 concall discuss digital?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND t.quarter_end='2026-09-30' AND s.text LIKE '%digital%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 2,
+      "answer": "Yes, the TCS Q2 FY27 concall discusses digital.",
+      "seconds": 8.5
+    },
+    {
+      "q": "Does the TCS Q2 FY27 concall discuss BFSI?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.label FROM concall_qa_labels c WHERE c.symbol='TCS' AND c.quarter_end='2026-09-30' AND c.label LIKE '%BFSI%' LIMIT 20",
+      "rows": 0,
+      "answer": "No, the TCS Q2 FY27 concall does not discuss BFSI.",
+      "seconds": 7.3
+    },
+    {
+      "q": "Does the TCS Q2 FY27 concall discuss retail?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND t.quarter_end='2026-09-30' AND s.text LIKE '%retail%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 1,
+      "answer": "Yes, the TCS Q2 FY27 concall discusses retail.",
+      "seconds": 8.4
+    },
+    {
+      "q": "What was the tone of TCS management in the 2024-12-31 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='TCS' AND t.quarter_end='2024-12-31' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.9
+    },
+    {
+      "q": "What was the tone of TCS management in the 2025-03-31 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='TCS' AND t.quarter_end='2025-03-31' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.8
+    },
+    {
+      "q": "What was the tone of TCS management in the 2025-06-30 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='TCS' AND t.quarter_end='2025-06-30' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.8
+    },
+    {
+      "q": "What was the tone of TCS management in the 2025-09-30 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='TCS' AND t.quarter_end='2025-09-30' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.9
+    },
+    {
+      "q": "Compare TCS management tone between Q1 FY27 and Q2 FY27.",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON t.id=c.concall_id WHERE t.symbol='TCS' AND (t.quarter_end='2026-06-30' OR t.quarter_end='2026-09-30') ORDER BY t.quarter_end LIMIT 50",
+      "rows": 1,
+      "answer": "The management tone in Q2 FY27 was positive, indicating sustained growth momentum and broad-based growth across TCS' core portfolio.",
+      "seconds": 7.5
+    },
+    {
+      "q": "What guidance did TCS give for revenue growth?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='TCS' AND c.quarter_end=(SELECT MAX(quarter_end) FROM quarterly_results WHERE symbol='TCS') LIMIT 50",
+      "rows": 1,
+      "answer": "TCS gave guidance for revenue growth, with sustained growth momentum and broad-based growth across its core portfolio.",
+      "seconds": 9.3
+    },
+    {
+      "q": "Did TCS revise its margin guidance in the last concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='TCS' AND c.quarter_end=(SELECT MAX(quarter_end) FROM concall_summary WHERE symbol='TCS') LIMIT 50",
+      "rows": 1,
+      "answer": "No, there is no indication of margin guidance revision in the provided concall summary.",
+      "seconds": 7.7
+    },
+    {
+      "q": "What did TCS say about hiring plans?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%hiring%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 20,
+      "answer": "TCS plans to hire to meet demand, especially for next-gen skills, and has onboarded 10,000 graduates from universities globally.",
+      "seconds": 24.7
+    },
+    {
+      "q": "What did TCS say about pricing pressure?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%pricing pressure%' LIMIT 50",
+      "rows": 3,
+      "answer": "TCS mentioned that pricing pressure is a weakness seen across a range of industries.",
+      "seconds": 22.0
+    },
+    {
+      "q": "Which topics had a positive stance in the TCS Q2 FY27 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT topic, stance FROM concall_topic_stance WHERE symbol='TCS' AND quarter_end='2026-09-30' AND topic LIKE '%topic%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 11.1
+    },
+    {
+      "q": "Which topics had a negative stance in the TCS Q2 FY27 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT topic, stance FROM concall_topic_stance WHERE symbol='TCS' AND quarter_end='2026-09-30' AND stance='negative' ORDER BY topic LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.8
+    },
+    {
+      "q": "How many commitments did TCS make in Q2 FY27?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT COUNT(*) AS commitments FROM concall_commitments WHERE symbol='TCS' AND quarter_end='2026-09-30' LIMIT 50",
+      "rows": 1,
+      "answer": "TCS made 16 commitments in Q2 FY27.",
+      "seconds": 4.8
+    },
+    {
+      "q": "Did TCS meet its prior quarter commitments?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.symbol, c.quarter_end, c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='TCS' AND c.quarter_end='2026-09-30' LIMIT 50",
+      "rows": 1,
+      "answer": "Yes, TCS met its prior quarter commitments, as indicated by a positive sentiment in its Q2FY27 performance.",
+      "seconds": 8.5
+    },
+    {
+      "q": "What is the biggest risk flagged by TCS management?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.symbol, c.quarter_end, c.risks_json FROM concall_summary c WHERE c.symbol='TCS' ORDER BY c.quarter_end DESC LIMIT 50",
+      "rows": 1,
+      "answer": "Hiring of subcontractors",
+      "seconds": 19.2
+    },
+    {
+      "q": "What is the biggest opportunity flagged by TCS management?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.symbol, c.quarter_end, c.category, c.metric, c.target_text, c.target_value, c.direction, c.quote FROM concall_commitments c WHERE c.symbol='TCS' AND c.direction='opportunity' AND c.category='management' ORDER BY c.quarter_end DESC LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.4
+    },
+    {
+      "q": "Did TCS mention competition in the latest concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%competition%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 2,
+      "answer": "Yes, TCS mentioned competition in the latest con-call.",
+      "seconds": 8.7
+    },
+    {
+      "q": "What did TCS say about capex plans?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%capex%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 5,
+      "answer": "TCS plans to invest in capex in phases, targeting 1 gigawatt, with no specific timeline mentioned.",
+      "seconds": 10.6
+    },
+    {
+      "q": "What did TCS say about debt reduction?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%debt reduction%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 2,
+      "answer": "TCS did not explicitly mention debt reduction in the provided transcript.",
+      "seconds": 10.5
+    },
+    {
+      "q": "What did TCS say about dividend policy?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.text, c.speaker, c.role FROM concall_segments c JOIN concall_transcripts t ON c.concall_id = t.id WHERE t.symbol='TCS' AND c.text LIKE '%dividend policy%' LIMIT 50",
+      "rows": 1,
+      "answer": "TCS did not explicitly mention its dividend policy.",
+      "seconds": 19.2
+    },
+    {
+      "q": "What did TCS say about share buyback?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%share buyback%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 12.0
+    },
+    {
+      "q": "What did TCS say about M&A plans?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.text, c.speaker, c.role FROM concall_segments c JOIN concall_transcripts t ON c.concall_id = t.id WHERE t.symbol='TCS' AND c.text LIKE '%M&A%' ORDER BY t.quarter_end DESC, c.seq LIMIT 20",
+      "rows": 6,
+      "answer": "TCS has undertaken M&A initiatives, which are reflecting in its gross margin, according to Samir Seksaria, management.",
+      "seconds": 21.3
+    },
+    {
+      "q": "Did TCS give forward guidance for FY27?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.symbol, c.quarter_end, c.category, c.metric, c.target_text, c.target_value, c.target_unit, c.target_period, c.direction, c.quote FROM concall_commitments c WHERE c.symbol='TCS' AND c.quarter_end='2026-09-30' AND c.category LIKE '%guidance%' AND c.metric LIKE '%FY27%' LIMIT 50",
+      "rows": 0,
+      "answer": "No, there is no data to suggest that TCS gave forward guidance for FY27.",
+      "seconds": 11.4
+    },
+    {
+      "q": "What is TCS management's view on the macro environment?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.symbol, c.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts c ON c.id=s.concall_id WHERE c.symbol='TCS' AND s.section='management' AND s.text LIKE '%macro environment%' ORDER BY c.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 7.8
+    },
+    {
+      "q": "Did TCS mention AI in the latest concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%AI%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 20,
+      "answer": "Yes, TCS mentioned AI in the latest concall.",
+      "seconds": 12.7
+    },
+    {
+      "q": "Did TCS mention cloud in the latest concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%cloud%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 20,
+      "answer": "Yes, TCS mentioned cloud in the latest concall.",
+      "seconds": 8.1
+    },
+    {
+      "q": "Did TCS mention 5G in the latest concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%5G%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 1,
+      "answer": "Yes, TCS mentioned 5G in the latest concall.",
+      "seconds": 8.4
+    },
+    {
+      "q": "What did TCS say about order book?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%order book%' LIMIT 50",
+      "rows": 13,
+      "answer": "TCS said that their order book is in the range of about US$28 billion so far in the first three quarters of this year.",
+      "seconds": 4.3
+    },
+    {
+      "q": "What did TCS say about deal pipeline?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%deal pipeline%' LIMIT 50",
+      "rows": 5,
+      "answer": "The mega deal pipeline is looking good, according to Ravi Menon, analyst, in the 2024-12-31 transcript.",
+      "seconds": 5.1
+    },
+    {
+      "q": "What did TCS say about client concentration?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.text, c.speaker, c.role FROM concall_segments c JOIN concall_transcripts t ON c.concall_id = t.id WHERE t.symbol='TCS' AND c.text LIKE '%client concentration%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 3.2
+    },
+    {
+      "q": "What did TCS say about attrition?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%attrition%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 9,
+      "answer": "TCS mentioned that the 20,000 net head count decline is a factor of voluntary and involuntary attrition.",
+      "seconds": 4.7
+    },
+    {
+      "q": "What did TCS say about utilisation?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%utilisation%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 4.5
+    },
+    {
+      "q": "What did TCS say about pricing?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%pricing%' LIMIT 50",
+      "rows": 11,
+      "answer": "Ank, pricing has been reasonably stable at an overall level.",
+      "seconds": 6.0
+    },
+    {
+      "q": "What did TCS say about cost optimisation?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%cost optimisation%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.9
+    },
+    {
+      "q": "What did TCS say about wage hikes?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%wage hikes%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 9,
+      "answer": "TCS announced a wage hike for over 80% of its workforce with effect from Quarter 2, FY26.",
+      "seconds": 21.8
+    },
+    {
+      "q": "What did TCS say about subcontractor costs?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%subcontractor costs%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 1,
+      "answer": "TCS did not explicitly mention subcontractor costs.",
+      "seconds": 11.1
+    },
+    {
+      "q": "What did TCS say about offshore mix?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%offshore mix%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.7
+    },
+    {
+      "q": "What did TCS say about onshore mix?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%onshore mix%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 23.3
+    },
+    {
+      "q": "What did TCS say about new geographies?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%new geographies%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 10.8
+    },
+    {
+      "q": "What did TCS say about BFSI vertical?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.text, c.speaker, c.role FROM concall_segments c JOIN concall_transcripts t ON c.concall_id = t.id WHERE t.symbol='TCS' AND c.text LIKE '%BFSI%' ORDER BY t.quarter_end DESC, c.seq LIMIT 20",
+      "rows": 20,
+      "answer": "TCS said that BFSI delivered good growth and continues to grow globally, particularly BFSI North America.",
+      "seconds": 22.7
+    },
+    {
+      "q": "What did TCS say about retail vertical?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%retail%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 20,
+      "answer": "TCS mentioned that non-essential retail is one of the areas that comes under stress.",
+      "seconds": 28.3
+    },
+    {
+      "q": "What did TCS say about telecom vertical?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%telecom%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 3,
+      "answer": "TCS mentioned that scaling Enterprise AI adoption in the telecom vertical requires organizations to address technology debt, data readiness, and other factors.",
+      "seconds": 25.4
+    },
+    {
+      "q": "What did TCS say about manufacturing vertical?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%manufacturing%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 20,
+      "answer": "TCS did not specifically mention the manufacturing vertical, but it did mention the automotive sector, which faced significant challenges and reduced spending. However, the manufacturing vertical as a",
+      "seconds": 29.3
+    },
+    {
+      "q": "What did TCS say about energy vertical?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%energy%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 13,
+      "answer": "TCS did not specifically mention the energy vertical in the provided transcript snippets.",
+      "seconds": 27.0
+    },
+    {
+      "q": "What did TCS say about public sector?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%public sector%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 2,
+      "answer": "TCS mentioned public sector in their conversation, but did not provide any specific information about it.",
+      "seconds": 14.5
+    },
+    {
+      "q": "What did TCS say about Europe business?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%Europe%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 20,
+      "answer": "TCS did not specifically mention its Europe business, but it did mention that BFSI (Banking, Financial Services, and Insurance) clients in America are cautious with tech investments due to economic un",
+      "seconds": 25.6
+    },
+    {
+      "q": "What did TCS say about US business?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%US business%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 23.3
+    },
+    {
+      "q": "What did TCS say about UK business?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%UK business%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 23.5
+    },
+    {
+      "q": "What did TCS say about Asia Pacific business?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%Asia Pacific%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 2,
+      "answer": "TCS mentioned its Asia Pacific business in its quarterly comments, with Samir Seksaria, management, discussing the full year's numbers and quarterly performance.",
+      "seconds": 25.9
+    },
+    {
+      "q": "What did TCS say about India business?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%India%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 20,
+      "answer": "TCS did not specifically mention any data about its India business.",
+      "seconds": 28.6
+    },
+    {
+      "q": "What did TCS say about digital revenue share?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%digital revenue share%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 14.2
+    },
+    {
+      "q": "What did TCS say about cloud revenue share?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%cloud revenue share%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 9.7
+    },
+    {
+      "q": "What did TCS say about consulting revenue?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%consulting revenue%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 8.1
+    },
+    {
+      "q": "What did TCS say about products revenue?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%products revenue%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 8.1
+    },
+    {
+      "q": "What did TCS say about platforms revenue?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%platforms revenue%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 8.0
+    },
+    {
+      "q": "What did TCS say about IP revenue?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%IP revenue%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 12.3
+    },
+    {
+      "q": "What did TCS say about annuity revenue?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%annuity revenue%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 4,
+      "answer": "TCS mentioned that AI revenue is not like traditional ADM revenue where there is a lot of annuity revenue.",
+      "seconds": 8.1
+    },
+    {
+      "q": "What did TCS say about discretionary spend?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%discretionary spend%' LIMIT 50",
+      "rows": 17,
+      "answer": "TCS said that they are seeing early signs of discretionary spend.",
+      "seconds": 3.9
+    },
+    {
+      "q": "What did TCS say about non-discretionary spend?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%non-discretionary spend%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 4.1
+    },
+    {
+      "q": "What did TCS say about deal wins?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%deal wins%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 20,
+      "answer": "TCS mentioned strong deal wins in Q1 2026 and Q3 2025, with a notable improvement in deal wins in the third quarter of FY'25.",
+      "seconds": 5.1
+    },
+    {
+      "q": "What did TCS say about large deals?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%large deals%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 7,
+      "answer": "TCS has mentioned winning large deals, with one example being a deal where they demonstrated their value to the customer, leading to a significant win.",
+      "seconds": 4.9
+    },
+    {
+      "q": "What did TCS say about mega deals?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%mega deals%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 12,
+      "answer": "TCS has announced multiple mega deals, with three in the last quarter and one in the current quarter. They also have strong three mega deals booked in this quarter. Additionally, they have a few mega ",
+      "seconds": 23.5
+    },
+    {
+      "q": "What did TCS say about renewal rates?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, c.speaker, c.role, substr(c.text,1,200) AS snippet FROM concall_segments c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='TCS' AND c.text LIKE '%renewal rates%' ORDER BY t.quarter_end DESC, c.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 11.0
+    },
+    {
+      "q": "What did TCS say about churn?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%churn%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 1,
+      "answer": "TCS did not explicitly mention 'churn' in the provided snippet.",
+      "seconds": 21.3
+    },
+    {
+      "q": "What did TCS say about new client additions?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%new client additions%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 11.7
+    },
+    {
+      "q": "What did TCS say about top clients?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%top clients%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 1,
+      "answer": "TCS did not specifically mention the names of its top clients.",
+      "seconds": 7.8
+    },
+    {
+      "q": "What did TCS say about vertical mix?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%vertical mix%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.9
+    },
+    {
+      "q": "What did TCS say about service mix?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_transcripts t JOIN concall_segments s ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%service mix%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 27.3
+    },
+    {
+      "q": "What did TCS say about delivery model?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%delivery model%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 4,
+      "answer": "TCS mentioned delivery model in the context of helping clients translate advanced technologies into business value, and also discussed how it will change the delivery of services.",
+      "seconds": 13.4
+    },
+    {
+      "q": "What did TCS say about automation?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%automation%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 10,
+      "answer": "TCS mentioned automation in the context of scaling Enterprise AI adoption, requiring organizations to address technology debt, data readiness, and automation.",
+      "seconds": 22.1
+    },
+    {
+      "q": "What did TCS say about AI-led deals?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%AI-led deals%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 1,
+      "answer": "TCS did not explicitly mention AI-led deals.",
+      "seconds": 11.4
+    },
+    {
+      "q": "What did TCS say about GenAI?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%GenAI%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 20,
+      "answer": "TCS mentioned that GenAI is gaining traction and will have a significant impact in the medium to long term.",
+      "seconds": 24.1
+    },
+    {
+      "q": "What did TCS say about data analytics?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%data analytics%' LIMIT 50",
+      "rows": 3,
+      "answer": "TCS mentioned data analytics in the context of observing customer priorities and performance in a challenging global macroeconomic environment.",
+      "seconds": 24.0
+    },
+    {
+      "q": "What did TCS say about cybersecurity?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%cybersecurity%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 15,
+      "answer": "TCS mentioned cybersecurity as a key area, with organizations prioritizing it to protect sensitive consumer data, ensure trust, and safeguard their reputation.",
+      "seconds": 27.7
+    },
+    {
+      "q": "What did TCS say about IoT?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%IoT%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 5,
+      "answer": "TCS mentioned IoT in the context of enterprises re-evaluating their priorities with a strong emphasis on digital transformation in the Communications, Media, and Information vertical.",
+      "seconds": 25.5
+    },
+    {
+      "q": "What did TCS say about blockchain?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%blockchain%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 2,
+      "answer": "TCS mentioned blockchain in its 2024 and 2025 quarterly results, with Samir Seksaria, a management representative, discussing the topic.",
+      "seconds": 25.6
+    },
+    {
+      "q": "What did TCS say about sustainability?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.sentiment, c.summary, positives_json, negatives_json FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='TCS' AND c.quarter_end='2022-09-30' ORDER BY t.quarter_end DESC LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 24.4
+    },
+    {
+      "q": "What did TCS say about ESG?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.sentiment, c.summary, positives_json, negatives_json FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='TCS' AND c.quarter_end='2022-09-30' ORDER BY t.quarter_end DESC LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 24.6
+    },
+    {
+      "q": "What did TCS say about carbon neutrality?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.text, c.speaker, c.role FROM concall_segments c JOIN concall_transcripts t ON c.concall_id = t.id WHERE t.symbol='TCS' AND c.text LIKE '%carbon neutrality%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 22.5
+    },
+    {
+      "q": "What did TCS say about diversity?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.text, c.speaker, c.role FROM concall_segments c JOIN concall_transcripts t ON c.concall_id = t.id WHERE t.symbol='TCS' AND c.text LIKE '%diversity%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 22.5
+    },
+    {
+      "q": "What did TCS say about inclusion?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%inclusion%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 24.2
+    },
+    {
+      "q": "What did TCS say about training?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%training%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 8,
+      "answer": "TCS mentioned internal training and investing in partnerships as part of its 'Build-Partner-Acquire' strategy.",
+      "seconds": 26.0
+    },
+    {
+      "q": "What did TCS say about upskilling?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%upskilling%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 3,
+      "answer": "TCS mentioned upskilling in their quarterly commentary, highlighting the importance of upskilling their workforce to stay relevant in the market.",
+      "seconds": 26.3
+    },
+    {
+      "q": "What did TCS say about fresher hiring?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%fresher%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 4,
+      "answer": "TCS plans to hire freshers, with 10,000 added in the current quarter, following 14,000 additions in the previous quarter.",
+      "seconds": 26.0
+    },
+    {
+      "q": "What did TCS say about lateral hiring?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%lateral hiring%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 2,
+      "answer": "TCS mentioned that they completed lateral hiring this quarter, with a workforce of 593,798 at the end of the quarter.",
+      "seconds": 26.8
+    },
+    {
+      "q": "What did TCS say about campus hiring?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%campus hiring%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 5,
+      "answer": "TCS onboarded 10,000 graduates from the University this year globally.",
+      "seconds": 6.5
+    },
+    {
+      "q": "What did TCS say about employee count?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%employee count%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 12.9
+    },
+    {
+      "q": "What did TCS say about attrition rate?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON t.id=c.concall_id WHERE t.symbol='TCS' AND c.sentiment LIKE '%attrition%' ORDER BY t.quarter_end DESC LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.2
+    },
+    {
+      "q": "What did TCS say about employee utilisation?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%employee%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 20,
+      "answer": "TCS said that employee expenses will reflect a combined effect of workforce mix, location, and productivity benefits, leading to a decline of 0.6% QoQ in employee costs.",
+      "seconds": 25.0
+    },
+    {
+      "q": "What did TCS say about billable headcount?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%billable headcount%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 23.9
+    },
+    {
+      "q": "What did TCS say about bench strength?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%bench strength%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 22.9
+    },
+    {
+      "q": "What did TCS say about productivity?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%productivity%' LIMIT 50",
+      "rows": 50,
+      "answer": "TCS mentioned that there is a productivity benefit from leveraging AI in their projects, with a potential 10% to 15% productivity gain.",
+      "seconds": 33.6
+    },
+    {
+      "q": "What did TCS say about quality metrics?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT s.text AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%quality metrics%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 11.5
+    },
+    {
+      "q": "What did TCS say about customer satisfaction?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%customer satisfaction%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.6
+    },
+    {
+      "q": "What did TCS say about NPS score?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%NPS%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 11.5
+    },
+    {
+      "q": "What did TCS say about client mining?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%client mining%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 1,
+      "answer": "There is no specific statement about client mining.",
+      "seconds": 19.8
+    },
+    {
+      "q": "What did TCS say about account growth?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%account growth%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 12.8
+    },
+    {
+      "q": "What did TCS say about wallet share?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%wallet share%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 7.9
+    },
+    {
+      "q": "What did TCS say about cross-sell?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%cross-sell%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 1,
+      "answer": "TCS did not explicitly mention cross-sell in the provided transcript snippet.",
+      "seconds": 20.4
+    },
+    {
+      "q": "What did TCS say about up-sell?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%up-sell%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 24.8
+    },
+    {
+      "q": "What did TCS say about new logos?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%new logos%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 10.9
+    },
+    {
+      "q": "What did TCS say about deal TCV?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%TCV%' LIMIT 50",
+      "rows": 37,
+      "answer": "TCS said that the overall deal TCV was over $1 billion deal.",
+      "seconds": 27.2
+    },
+    {
+      "q": "What did TCS say about deal ACV?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%ACV%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 4,
+      "answer": "TCS mentioned a mega deal under AI-led transformation bucket, but did not specify if it was ACV. The company did not provide further details on the deal or its prospects.",
+      "seconds": 26.8
+    },
+    {
+      "q": "What did TCS say about pipeline conversion?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%pipeline conversion%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 24.6
+    },
+    {
+      "q": "What did TCS say about win rate?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON t.id=c.concall_id WHERE t.symbol='TCS' AND c.sentiment LIKE '%win%' ORDER BY t.quarter_end DESC LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 10.0
+    },
+    {
+      "q": "What did TCS say about pricing environment?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%pricing environment%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 20.8
+    },
+    {
+      "q": "What did TCS say about furloughs?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%furloughs%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 8,
+      "answer": "TCS did not provide a direct statement about furloughs, but there was a mention of furloughs in the context of the company's performance. In one instance, K Krithivasan mentioned that furloughs do spi",
+      "seconds": 27.9
+    },
+    {
+      "q": "What did TCS say about leave policy?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='TCS' AND s.text LIKE '%leave policy%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 24.0
+    },
+    {
+      "q": "What did RELIANCE management say about growth outlook in the latest concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%growth outlook%' AND s.section='management' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 13.0
+    },
+    {
+      "q": "What is the sentiment of the RELIANCE Q2 FY27 concall summary?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT sentiment, summary FROM concall_summary WHERE symbol='RELIANCE' AND quarter_end='2026-09-30' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.4
+    },
+    {
+      "q": "List the positive points from the RELIANCE Q2 FY27 concall.",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='RELIANCE' AND t.quarter_end='2026-09-30' ORDER BY c.sentiment LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 8.0
+    },
+    {
+      "q": "List the negative points from the RELIANCE Q2 FY27 concall.",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='RELIANCE' AND t.quarter_end='2026-09-30' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 7.1
+    },
+    {
+      "q": "List the risks mentioned in the RELIANCE Q2 FY27 concall.",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT risks_json FROM concall_summary WHERE symbol='RELIANCE' AND quarter_end='2026-09-30' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.3
+    },
+    {
+      "q": "Did RELIANCE management answer the question on margins in Q2 FY27?",
+      "status": "FAIL",
+      "error": "no such column: c.text",
+      "sql": "SELECT c.symbol, c.quarter_end, l.label FROM concall_qa_labels l JOIN concall_transcripts c ON l.concall_id=c.id WHERE l.symbol='RELIANCE' AND l.quarter_end='2026-09-30' AND l.label='answered' AND c.quarter_end='2026-09-30' AND c.text LIKE '%margins%' LIMIT 1",
+      "rows": 0,
+      "answer": "",
+      "seconds": 12.7
+    },
+    {
+      "q": "Which RELIANCE Q&A pairs in Q2 FY27 were only partially answered?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.symbol, c.quarter_end, s.speaker, s.role, s.text FROM concall_segments s JOIN concall_transcripts c ON s.concall_id = c.id WHERE c.symbol='RELIANCE' AND c.quarter_end='2026-09-30' AND s.text LIKE '%margin%' ORDER BY c.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 11,
+      "answer": "There is no RELIANCE Q&A pair in Q2 FY27 that was only partially answered.",
+      "seconds": 23.4
+    },
+    {
+      "q": "What commitments did RELIANCE make in the Q2 FY27 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT * FROM concall_commitments WHERE symbol='RELIANCE' AND quarter_end='2026-09-30' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 7.0
+    },
+    {
+      "q": "Which RELIANCE commitments mention AI?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.symbol, c.quarter_end, c.quote FROM concall_commitments c WHERE c.symbol='RELIANCE' AND c.quarter_end LIKE '%2026%' AND (c.metric LIKE '%AI%' OR c.target_text LIKE '%AI%' OR c.category LIKE '%AI%' OR c.quote LIKE '%AI%') LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.3
+    },
+    {
+      "q": "How many Q&A pairs are there in the RELIANCE Q2 FY27 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT COUNT(*) AS calls FROM concall_qa_labels WHERE symbol='RELIANCE' AND quarter_end='2026-09-30' AND label='answered' LIMIT 50",
+      "rows": 1,
+      "answer": "There is no data.",
+      "seconds": 7.1
+    },
+    {
+      "q": "Does the RELIANCE Q2 FY27 concall discuss AI?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.label FROM concall_qa_labels c WHERE c.symbol='RELIANCE' AND c.quarter_end='2026-09-30' AND c.label LIKE '%AI%' LIMIT 50",
+      "rows": 0,
+      "answer": "No, the RELIANCE Q2 FY27 concall does not discuss AI.",
+      "seconds": 6.8
+    },
+    {
+      "q": "Does the RELIANCE Q2 FY27 concall discuss cloud?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.text FROM concall_segments c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='RELIANCE' AND t.quarter_end='2026-09-30' AND c.text LIKE '%cloud%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.8
+    },
+    {
+      "q": "Does the RELIANCE Q2 FY27 concall discuss 5G?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.text FROM concall_segments c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='RELIANCE' AND t.quarter_end='2026-09-30' AND c.text LIKE '%5G%' LIMIT 50",
+      "rows": 2,
+      "answer": "No, the RELIANCE Q2 FY27 concall does not discuss 5G.",
+      "seconds": 7.7
+    },
+    {
+      "q": "Does the RELIANCE Q2 FY27 concall discuss digital?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.text FROM concall_segments c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='RELIANCE' AND t.quarter_end='2026-09-30' AND c.text LIKE '%digital%' LIMIT 50",
+      "rows": 4,
+      "answer": "Yes, the RELIANCE Q2 FY27 concall discusses digital.",
+      "seconds": 7.7
+    },
+    {
+      "q": "Does the RELIANCE Q2 FY27 concall discuss BFSI?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT cts.topic, cts.stance FROM concall_topic_stance cts WHERE cts.symbol='RELIANCE' AND cts.quarter_end='2026-09-30' AND cts.topic LIKE '%BFSI%' LIMIT 50",
+      "rows": 0,
+      "answer": "No, the RELIANCE Q2 FY27 concall does not discuss BFSI.",
+      "seconds": 7.5
+    },
+    {
+      "q": "Does the RELIANCE Q2 FY27 concall discuss retail?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.text FROM concall_segments c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='RELIANCE' AND t.quarter_end='2026-09-30' AND c.text LIKE '%retail%' LIMIT 50",
+      "rows": 8,
+      "answer": "Yes, the RELIANCE Q2 FY27 concall discusses retail.",
+      "seconds": 8.2
+    },
+    {
+      "q": "What was the tone of RELIANCE management in the 2024-12-31 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='RELIANCE' AND t.quarter_end='2024-12-31' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 7.2
+    },
+    {
+      "q": "What was the tone of RELIANCE management in the 2025-03-31 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='RELIANCE' AND t.quarter_end='2025-03-31' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.9
+    },
+    {
+      "q": "What was the tone of RELIANCE management in the 2025-06-30 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='RELIANCE' AND t.quarter_end='2025-06-30' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.8
+    },
+    {
+      "q": "What was the tone of RELIANCE management in the 2025-09-30 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='RELIANCE' AND t.quarter_end='2025-09-30' AND c.symbol='RELIANCE' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 9.9
+    },
+    {
+      "q": "Compare RELIANCE management tone between Q1 FY27 and Q2 FY27.",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.symbol, c.quarter_end, c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE c.symbol='RELIANCE' AND (c.quarter_end='2026-03-31' OR c.quarter_end='2026-09-30') ORDER BY c.quarter_end LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.8
+    },
+    {
+      "q": "What guidance did RELIANCE give for revenue growth?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.text FROM concall_segments c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='RELIANCE' AND c.section='management' AND c.text LIKE '%revenue growth%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 8.6
+    },
+    {
+      "q": "Did RELIANCE revise its margin guidance in the last concall?",
+      "status": "FAIL",
+      "error": "ambiguous column name: quarter_end",
+      "sql": "SELECT c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='RELIANCE' AND t.quarter_end=(SELECT quarter_end FROM concall_segments s WHERE s.concall_id=t.id AND s.speaker='management' AND s.text LIKE '%margin%' ORDER BY t.quarter_end DESC LIMIT 1) AND c.sentiment LIKE 'revised'",
+      "rows": 0,
+      "answer": "",
+      "seconds": 11.1
+    },
+    {
+      "q": "What did RELIANCE say about hiring plans?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%hiring%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.4
+    },
+    {
+      "q": "What did RELIANCE say about pricing pressure?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%pricing pressure%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.4
+    },
+    {
+      "q": "Which topics had a positive stance in the RELIANCE Q2 FY27 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT topic, stance FROM concall_topic_stance WHERE symbol='RELIANCE' AND quarter_end='2026-09-30' AND stance='positive' ORDER BY quarter_end LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.8
+    },
+    {
+      "q": "Which topics had a negative stance in the RELIANCE Q2 FY27 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT topic, stance FROM concall_topic_stance WHERE symbol='RELIANCE' AND quarter_end='2026-09-30' AND stance='negative' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.6
+    },
+    {
+      "q": "How many commitments did RELIANCE make in Q2 FY27?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT COUNT(*) AS commitments FROM concall_commitments WHERE symbol='RELIANCE' AND quarter_end='2026-09-30' LIMIT 50",
+      "rows": 1,
+      "answer": "There is no data.",
+      "seconds": 4.9
+    },
+    {
+      "q": "Did RELIANCE meet its prior quarter commitments?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.symbol, c.quarter_end, c.category, c.metric, c.target_text, c.target_value, c.direction, c.quote FROM concall_commitments c WHERE c.symbol='RELIANCE' AND c.quarter_end=(SELECT quarter_end FROM quarterly_results WHERE symbol='RELIANCE' ORDER BY quarter_end DESC LIMIT 1) AND c.category LIKE '%prior%' AND c.metric LIKE '%quarter%' AND c.direction='reach' ORDER BY c.quarter_end DESC LIMIT 1",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 10.1
+    },
+    {
+      "q": "What is the biggest risk flagged by RELIANCE management?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.symbol, c.quarter_end, c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE c.symbol='RELIANCE' AND c.quarter_end=(SELECT quarter_end FROM quarterly_results WHERE symbol='RELIANCE' ORDER BY quarter_end DESC LIMIT 1) AND c.sentiment LIKE '%risk%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 7.3
+    },
+    {
+      "q": "What is the biggest opportunity flagged by RELIANCE management?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.category, c.metric, c.quote FROM concall_commitments c WHERE c.symbol='RELIANCE' AND c.quarter_end='2026-09-30' AND c.direction='opportunity' AND c.quote LIKE '%biggest%' LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.5
+    },
+    {
+      "q": "Did RELIANCE mention competition in the latest concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%competition%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 16,
+      "answer": "Yes, RELIANCE mentioned competition in the latest concall.",
+      "seconds": 11.4
+    },
+    {
+      "q": "What did RELIANCE say about capex plans?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%capex plans%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 10.0
+    },
+    {
+      "q": "What did RELIANCE say about debt reduction?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%debt reduction%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 9.3
+    },
+    {
+      "q": "What did RELIANCE say about dividend policy?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id = t.id WHERE t.symbol='RELIANCE' AND c.quarter_end='2026-09-30' AND c.sentiment LIKE '%dividend%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 20.8
+    },
+    {
+      "q": "What did RELIANCE say about share buyback?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%share buyback%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 9.3
+    },
+    {
+      "q": "What did RELIANCE say about M&A plans?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%M&A%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 1,
+      "answer": "No specific M&A plans were mentioned.",
+      "seconds": 20.6
+    },
+    {
+      "q": "Did RELIANCE give forward guidance for FY27?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.symbol, c.quarter_end, c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON t.id=c.concall_id WHERE t.symbol='RELIANCE' AND c.sentiment='forward guidance' LIMIT 50",
+      "rows": 0,
+      "answer": "No, RELIANCE did not give forward guidance for FY27.",
+      "seconds": 7.0
+    },
+    {
+      "q": "What is RELIANCE management's view on the macro environment?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.text AS snippet FROM concall_segments c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='RELIANCE' AND c.section='management' AND c.text LIKE '%macro environment%' ORDER BY t.quarter_end DESC, c.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 7.5
+    },
+    {
+      "q": "Did RELIANCE mention AI in the latest concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%AI%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 20,
+      "answer": "No, RELIANCE did not mention AI in the latest concall.",
+      "seconds": 12.9
+    },
+    {
+      "q": "Did RELIANCE mention cloud in the latest concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%cloud%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 20,
+      "answer": "Yes, RELIANCE mentioned cloud in the latest concall.",
+      "seconds": 12.6
+    },
+    {
+      "q": "Did RELIANCE mention 5G in the latest concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%5G%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 20,
+      "answer": "Yes, RELIANCE mentioned 5G in the latest concall.",
+      "seconds": 12.4
+    },
+    {
+      "q": "What did RELIANCE say about order book?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%order book%' LIMIT 50",
+      "rows": 1,
+      "answer": "There is no data.",
+      "seconds": 19.0
+    },
+    {
+      "q": "What did RELIANCE say about deal pipeline?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%deal pipeline%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 18.6
+    },
+    {
+      "q": "What did RELIANCE say about client concentration?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%client concentration%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 18.4
+    },
+    {
+      "q": "What did RELIANCE say about attrition?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%attrition%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 18.4
+    },
+    {
+      "q": "What did RELIANCE say about utilisation?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%utilisation%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.0
+    },
+    {
+      "q": "What did RELIANCE say about pricing?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%pricing%' LIMIT 50",
+      "rows": 10,
+      "answer": "The pricing has also started now moving up with where accommodative pricing is and that in fact, we are seeing some pricing power coming in,",
+      "seconds": 19.6
+    },
+    {
+      "q": "What did RELIANCE say about cost optimisation?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%cost optimisation%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 7.0
+    },
+    {
+      "q": "What did RELIANCE say about wage hikes?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%wage hikes%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.3
+    },
+    {
+      "q": "What did RELIANCE say about subcontractor costs?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%subcontractor costs%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.8
+    },
+    {
+      "q": "What did RELIANCE say about offshore mix?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%offshore mix%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.1
+    },
+    {
+      "q": "What did RELIANCE say about onshore mix?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%onshore mix%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.3
+    },
+    {
+      "q": "What did RELIANCE say about new geographies?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%new geographies%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.9
+    },
+    {
+      "q": "What did RELIANCE say about BFSI vertical?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%BFSI%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 4,
+      "answer": "There is no specific statement about BFSI vertical from RELIANCE.",
+      "seconds": 18.8
+    },
+    {
+      "q": "What did RELIANCE say about retail vertical?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%retail%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 20,
+      "answer": "RELIANCE said that the competition on the retail side is still quite intense on the online side, and they started much later than others.",
+      "seconds": 19.2
+    },
+    {
+      "q": "What did RELIANCE say about telecom vertical?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%telecom%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 11,
+      "answer": "RELIANCE mentioned that Jio's digital services revenue grew by 20%.",
+      "seconds": 21.0
+    },
+    {
+      "q": "What did RELIANCE say about manufacturing vertical?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%manufacturing%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 20,
+      "answer": "RELIANCE mentioned that Rs.75,000 crores was effectively committed for manufacturing ecosystem, most of it is for generation, storage, and manufacturing of solar modules.",
+      "seconds": 23.1
+    },
+    {
+      "q": "What did RELIANCE say about energy vertical?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%energy%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 20,
+      "answer": "RELIANCE mentioned that the new energy lines are split into modules and are still on track for commissioning, with the project development work now picked up.",
+      "seconds": 23.0
+    },
+    {
+      "q": "What did RELIANCE say about public sector?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%public sector%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 9.9
+    },
+    {
+      "q": "What did RELIANCE say about Europe business?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%Europe business%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 18.7
+    },
+    {
+      "q": "What did RELIANCE say about US business?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%US business%' LIMIT 50",
+      "rows": 2,
+      "answer": "Anshuman Thakur did not mention anything about US business.",
+      "seconds": 19.0
+    },
+    {
+      "q": "What did RELIANCE say about UK business?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%UK business%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 18.5
+    },
+    {
+      "q": "What did RELIANCE say about Asia Pacific business?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%Asia Pacific%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 4,
+      "answer": "The Asia Pacific business has seen exceptional numbers, with revenue growth of about 30% and EBITDA growth of 17%.",
+      "seconds": 20.2
+    },
+    {
+      "q": "What did RELIANCE say about India business?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%India business%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.0
+    },
+    {
+      "q": "What did RELIANCE say about digital revenue share?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.text AS snippet FROM concall_segments c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='RELIANCE' AND c.text LIKE '%digital revenue share%' ORDER BY t.quarter_end DESC, c.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 9.3
+    },
+    {
+      "q": "What did RELIANCE say about cloud revenue share?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%cloud revenue share%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 10.0
+    },
+    {
+      "q": "What did RELIANCE say about consulting revenue?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT s.speaker, s.text FROM concall_segments s JOIN concall_transcripts t ON s.concall_id=t.id WHERE t.symbol='RELIANCE' AND s.text LIKE '%consulting revenue%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 7.2
+    },
+    {
+      "q": "What did RELIANCE say about products revenue?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.speaker, c.text FROM concall_segments c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='RELIANCE' AND c.text LIKE '%products revenue%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 7.4
+    },
+    {
+      "q": "What did RELIANCE say about platforms revenue?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT s.speaker, s.text FROM concall_segments s JOIN concall_transcripts t ON s.concall_id=t.id WHERE t.symbol='RELIANCE' AND s.text LIKE '%platforms revenue%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 9.3
+    },
+    {
+      "q": "What did RELIANCE say about IP revenue?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT s.speaker, s.text FROM concall_segments s JOIN concall_transcripts t ON s.concall_id=t.id WHERE t.symbol='RELIANCE' AND s.text LIKE '%IP revenue%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 1,
+      "answer": "There is no specific statement about IP revenue from RELIANCE.",
+      "seconds": 7.9
+    },
+    {
+      "q": "What did RELIANCE say about annuity revenue?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT s.speaker, s.text FROM concall_segments s JOIN concall_transcripts t ON s.concall_id=t.id WHERE t.symbol='RELIANCE' AND s.text LIKE '%annuity revenue%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.9
+    },
+    {
+      "q": "What did RELIANCE say about discretionary spend?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%discretionary spend%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.4
+    },
+    {
+      "q": "What did RELIANCE say about non-discretionary spend?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%non-discretionary spend%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.2
+    },
+    {
+      "q": "What did RELIANCE say about deal wins?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%deal wins%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 1,
+      "answer": "There is no specific mention of 'deal wins' by RELIANCE.",
+      "seconds": 19.9
+    },
+    {
+      "q": "What did RELIANCE say about large deals?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%large deals%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 1,
+      "answer": "There is no specific mention of 'large deals' by RELIANCE.",
+      "seconds": 20.0
+    },
+    {
+      "q": "What did RELIANCE say about mega deals?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%mega deals%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 18.7
+    },
+    {
+      "q": "What did RELIANCE say about renewal rates?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, c.text AS snippet FROM concall_segments c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='RELIANCE' AND c.text LIKE '%renewal rates%' ORDER BY t.quarter_end DESC, c.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.2
+    },
+    {
+      "q": "What did RELIANCE say about churn?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%churn%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 4,
+      "answer": "There is no specific mention of churn by RELIANCE.",
+      "seconds": 20.0
+    },
+    {
+      "q": "What did RELIANCE say about new client additions?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT s.speaker, s.text FROM concall_segments s JOIN concall_transcripts t ON s.concall_id=t.id WHERE t.symbol='RELIANCE' AND s.section='management' AND s.text LIKE '%new client additions%' ORDER BY s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 8.4
+    },
+    {
+      "q": "What did RELIANCE say about top clients?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%top clients%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 7.4
+    },
+    {
+      "q": "What did RELIANCE say about vertical mix?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%vertical mix%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 20.1
+    },
+    {
+      "q": "What did RELIANCE say about service mix?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%service mix%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 20.3
+    },
+    {
+      "q": "What did RELIANCE say about delivery model?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%delivery model%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 8.8
+    },
+    {
+      "q": "What did RELIANCE say about automation?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%automation%' LIMIT 50",
+      "rows": 6,
+      "answer": "There is no specific statement about automation from RELIANCE.",
+      "seconds": 20.8
+    },
+    {
+      "q": "What did RELIANCE say about AI-led deals?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%AI-led deals%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 7.9
+    },
+    {
+      "q": "What did RELIANCE say about GenAI?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%GenAI%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 20.0
+    },
+    {
+      "q": "What did RELIANCE say about data analytics?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%data analytics%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.2
+    },
+    {
+      "q": "What did RELIANCE say about cybersecurity?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%cybersecurity%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.0
+    },
+    {
+      "q": "What did RELIANCE say about IoT?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%IoT%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 9,
+      "answer": "There is no mention of IoT in the provided SQL results.",
+      "seconds": 20.8
+    },
+    {
+      "q": "What did RELIANCE say about blockchain?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%blockchain%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.1
+    },
+    {
+      "q": "What did RELIANCE say about sustainability?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%sustainability%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 1,
+      "answer": "There is no specific statement about sustainability from RELIANCE.",
+      "seconds": 19.0
+    },
+    {
+      "q": "What did RELIANCE say about ESG?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.sentiment, c.summary, positives_json, negatives_json, risks_json FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='RELIANCE' AND t.quarter_end='2026-09-30' AND c.sentiment LIKE '%ESG%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 22.4
+    },
+    {
+      "q": "What did RELIANCE say about carbon neutrality?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%carbon neutrality%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 18.3
+    },
+    {
+      "q": "What did RELIANCE say about diversity?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%diversity%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 1,
+      "answer": "There is no specific statement about diversity.",
+      "seconds": 19.0
+    },
+    {
+      "q": "What did RELIANCE say about inclusion?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%inclusion%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.0
+    },
+    {
+      "q": "What did RELIANCE say about training?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%training%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 18.9
+    },
+    {
+      "q": "What did RELIANCE say about upskilling?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%upskilling%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.4
+    },
+    {
+      "q": "What did RELIANCE say about fresher hiring?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%fresher hiring%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.2
+    },
+    {
+      "q": "What did RELIANCE say about lateral hiring?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%lateral hiring%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.1
+    },
+    {
+      "q": "What did RELIANCE say about campus hiring?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%campus hiring%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.1
+    },
+    {
+      "q": "What did RELIANCE say about employee count?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.speaker, c.text FROM concall_segments c JOIN concall_transcripts t ON c.concall_id = t.id WHERE t.symbol = 'RELIANCE' AND c.section = 'management' AND c.text LIKE '%employee count%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 8.1
+    },
+    {
+      "q": "What did RELIANCE say about attrition rate?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, c.speaker, c.text FROM concall_segments c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='RELIANCE' AND c.text LIKE '%attrition rate%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 5.8
+    },
+    {
+      "q": "What did RELIANCE say about employee utilisation?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%employee utilisation%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 18.9
+    },
+    {
+      "q": "What did RELIANCE say about billable headcount?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%billable headcount%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.3
+    },
+    {
+      "q": "What did RELIANCE say about bench strength?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%bench strength%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 18.9
+    },
+    {
+      "q": "What did RELIANCE say about productivity?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%productivity%' LIMIT 50",
+      "rows": 9,
+      "answer": "RELIANCE did not explicitly mention productivity in the provided transcript.",
+      "seconds": 20.2
+    },
+    {
+      "q": "What did RELIANCE say about quality metrics?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%quality metrics%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 9.1
+    },
+    {
+      "q": "What did RELIANCE say about customer satisfaction?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%customer satisfaction%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 18.7
+    },
+    {
+      "q": "What did RELIANCE say about NPS score?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.text AS snippet FROM concall_segments c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='RELIANCE' AND c.text LIKE '%NPS score%' ORDER BY t.quarter_end DESC, c.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 7.0
+    },
+    {
+      "q": "What did RELIANCE say about client mining?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%client mining%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.6
+    },
+    {
+      "q": "What did RELIANCE say about account growth?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%account growth%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 8.7
+    },
+    {
+      "q": "What did RELIANCE say about wallet share?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%wallet share%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 12,
+      "answer": "RELIANCE aims to maximize wallet share with the customer.",
+      "seconds": 11.0
+    },
+    {
+      "q": "What did RELIANCE say about cross-sell?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON s.concall_id=t.id WHERE t.symbol='RELIANCE' AND t.quarter_end LIKE '%FY27%' AND text LIKE '%cross-sell%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.0
+    },
+    {
+      "q": "What did RELIANCE say about up-sell?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%up-sell%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.5
+    },
+    {
+      "q": "What did RELIANCE say about new logos?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%new logos%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.8
+    },
+    {
+      "q": "What did RELIANCE say about deal TCV?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.text FROM concall_segments c JOIN concall_transcripts t ON c.concall_id = t.id WHERE t.symbol='RELIANCE' AND t.quarter_end='2026-09-30' AND c.text LIKE '%deal TCV%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.1
+    },
+    {
+      "q": "What did RELIANCE say about deal ACV?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%deal ACV%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 18.7
+    },
+    {
+      "q": "What did RELIANCE say about pipeline conversion?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%pipeline conversion%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 18.4
+    },
+    {
+      "q": "What did RELIANCE say about win rate?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%win rate%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.7
+    },
+    {
+      "q": "What did RELIANCE say about pricing environment?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%pricing environment%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 18.6
+    },
+    {
+      "q": "What did RELIANCE say about furloughs?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='RELIANCE' AND s.text LIKE '%furloughs%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.4
+    },
+    {
+      "q": "What did RELIANCE say about leave policy?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON s.concall_id=t.id WHERE t.symbol='RELIANCE' AND s.text LIKE '%leave policy%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.6
+    },
+    {
+      "q": "What did INFY management say about growth outlook in the latest concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='INFY' AND s.section='management' AND s.text LIKE '%growth outlook%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 8.6
+    },
+    {
+      "q": "What is the sentiment of the INFY Q2 FY27 concall summary?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT sentiment FROM concall_summary WHERE symbol='INFY' AND quarter_end='2026-09-30' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.1
+    },
+    {
+      "q": "List the positive points from the INFY Q2 FY27 concall.",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT positives_json FROM concall_summary WHERE symbol='INFY' AND quarter_end='2026-09-30' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.1
+    },
+    {
+      "q": "List the negative points from the INFY Q2 FY27 concall.",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT negatives_json FROM concall_summary WHERE symbol='INFY' AND quarter_end='2026-09-30' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.4
+    },
+    {
+      "q": "List the risks mentioned in the INFY Q2 FY27 concall.",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT risks_json FROM concall_summary WHERE symbol='INFY' AND quarter_end='2026-09-30' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.1
+    },
+    {
+      "q": "Did INFY management answer the question on margins in Q2 FY27?",
+      "status": "FAIL",
+      "error": "no such column: c.symbol",
+      "sql": "SELECT c.symbol, c.quarter_end, l.label, l.reason FROM concall_qa_labels l JOIN concall_qa c ON l.concall_id = c.concall_id AND l.seq = c.seq WHERE c.symbol='INFY' AND c.quarter_end='2026-09-30' AND l.label='answered' AND l.reason LIKE '%margins%' LIMIT 1",
+      "rows": 0,
+      "answer": "",
+      "seconds": 13.1
+    },
+    {
+      "q": "Which INFY Q&A pairs in Q2 FY27 were only partially answered?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.symbol, c.quarter_end, c.label, c.reason FROM concall_qa_labels c WHERE c.symbol='INFY' AND c.quarter_end='2026-09-30' AND c.label='partial' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.5
+    },
+    {
+      "q": "What commitments did INFY make in the Q2 FY27 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT * FROM concall_commitments WHERE symbol='INFY' AND quarter_end='2026-09-30' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.3
+    },
+    {
+      "q": "Which INFY commitments mention AI?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.symbol, c.quarter_end, c.quote FROM concall_commitments c WHERE c.symbol='INFY' AND c.quarter_end LIKE '%2026%' AND (c.metric LIKE '%AI%' OR c.target_text LIKE '%AI%' OR c.category LIKE '%AI%' OR c.quote LIKE '%AI%') LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.3
+    },
+    {
+      "q": "How many Q&A pairs are there in the INFY Q2 FY27 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT COUNT(*) AS calls FROM concall_qa_labels WHERE symbol='INFY' AND quarter_end='2026-09-30' AND label='answered' LIMIT 50",
+      "rows": 1,
+      "answer": "There is no data.",
+      "seconds": 7.3
+    },
+    {
+      "q": "Does the INFY Q2 FY27 concall discuss AI?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.label FROM concall_qa_labels c WHERE c.symbol='INFY' AND c.quarter_end='2026-09-30' AND c.label LIKE '%AI%' LIMIT 50",
+      "rows": 0,
+      "answer": "No, the INFY Q2 FY27 concall does not discuss AI.",
+      "seconds": 7.3
+    },
+    {
+      "q": "Does the INFY Q2 FY27 concall discuss cloud?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.text FROM concall_segments c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='INFY' AND t.quarter_end='2026-09-30' AND c.text LIKE '%cloud%' LIMIT 50",
+      "rows": 3,
+      "answer": "Yes, the INFY Q2 FY27 concall discusses cloud.",
+      "seconds": 7.6
+    },
+    {
+      "q": "Does the INFY Q2 FY27 concall discuss 5G?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.text FROM concall_segments c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='INFY' AND t.quarter_end='2026-09-30' AND c.text LIKE '%5G%' LIMIT 50",
+      "rows": 0,
+      "answer": "No, the INFY Q2 FY27 concall does not discuss 5G.",
+      "seconds": 7.3
+    },
+    {
+      "q": "Does the INFY Q2 FY27 concall discuss digital?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.text FROM concall_segments c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='INFY' AND t.quarter_end='2026-09-30' AND c.text LIKE '%digital%' LIMIT 50",
+      "rows": 2,
+      "answer": "Yes, the INFY Q2 FY27 concall discusses digital.",
+      "seconds": 7.3
+    },
+    {
+      "q": "Does the INFY Q2 FY27 concall discuss BFSI?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT cts.topic, cts.stance, cts.summary FROM concall_topic_stance cts WHERE cts.symbol='INFY' AND cts.quarter_end='2026-09-30' AND cts.topic LIKE '%BFSI%' LIMIT 50",
+      "rows": 0,
+      "answer": "No, the INFY Q2 FY27 concall does not discuss BFSI.",
+      "seconds": 7.7
+    },
+    {
+      "q": "Does the INFY Q2 FY27 concall discuss retail?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.text FROM concall_segments c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='INFY' AND t.quarter_end='2026-09-30' AND c.text LIKE '%retail%' LIMIT 50",
+      "rows": 10,
+      "answer": "Yes, the INFY Q2 FY27 concall discusses retail.",
+      "seconds": 3.1
+    },
+    {
+      "q": "What was the tone of INFY management in the 2024-12-31 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='INFY' AND t.quarter_end='2024-12-31' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.8
+    },
+    {
+      "q": "What was the tone of INFY management in the 2025-03-31 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='INFY' AND t.quarter_end='2025-03-31' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.8
+    },
+    {
+      "q": "What was the tone of INFY management in the 2025-06-30 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='INFY' AND t.quarter_end='2025-06-30' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.7
+    },
+    {
+      "q": "What was the tone of INFY management in the 2025-09-30 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='INFY' AND t.quarter_end='2025-09-30' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 7.0
+    },
+    {
+      "q": "Compare INFY management tone between Q1 FY27 and Q2 FY27.",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.symbol, c.quarter_end, c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE c.symbol='INFY' AND (c.quarter_end='2026-03-31' OR c.quarter_end='2026-09-30') ORDER BY c.quarter_end LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 7.0
+    },
+    {
+      "q": "What guidance did INFY give for revenue growth?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.text FROM concall_segments c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='INFY' AND c.section='management' AND c.text LIKE '%revenue growth%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 8.5
+    },
+    {
+      "q": "Did INFY revise its margin guidance in the last concall?",
+      "status": "FAIL",
+      "error": "ambiguous column name: quarter_end",
+      "sql": "SELECT c.sentiment, c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='INFY' AND t.quarter_end=(SELECT quarter_end FROM concall_segments s WHERE s.concall_id=t.id AND s.speaker='management' AND s.text LIKE '%margin%' ORDER BY t.quarter_end DESC LIMIT 1) AND c.sentiment LIKE '%revised%' LIMIT 1",
+      "rows": 0,
+      "answer": "",
+      "seconds": 11.5
+    },
+    {
+      "q": "What did INFY say about hiring plans?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='INFY' AND s.text LIKE '%hiring plans%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 3,
+      "answer": "INFY mentioned hiring plans in the context of guidance, specifically stating that the growth rate is almost no growth at 0% to 3%.",
+      "seconds": 20.6
+    },
+    {
+      "q": "What did INFY say about pricing pressure?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.text FROM concall_segments c JOIN concall_transcripts t ON c.concall_id = t.id WHERE t.symbol='INFY' AND c.text LIKE '%pricing pressure%' LIMIT 50",
+      "rows": 11,
+      "answer": "Across industries, we are seeing some pricing pressure, but we are not seeing it as a significant issue.",
+      "seconds": 20.4
+    },
+    {
+      "q": "Which topics had a positive stance in the INFY Q2 FY27 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT topic, stance FROM concall_topic_stance WHERE symbol='INFY' AND quarter_end='2026-09-30' AND stance='positive' ORDER BY quarter_end LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 7.2
+    },
+    {
+      "q": "Which topics had a negative stance in the INFY Q2 FY27 concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT topic, stance FROM concall_topic_stance WHERE symbol='INFY' AND quarter_end='2026-09-30' AND stance='negative' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.6
+    },
+    {
+      "q": "How many commitments did INFY make in Q2 FY27?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT COUNT(*) AS commitments FROM concall_commitments WHERE symbol='INFY' AND quarter_end='2026-09-30' LIMIT 50",
+      "rows": 1,
+      "answer": "There is no data.",
+      "seconds": 4.8
+    },
+    {
+      "q": "Did INFY meet its prior quarter commitments?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.symbol, c.quarter_end, c.category, c.metric, c.target_text, c.target_value, c.direction, c.quote FROM concall_commitments c WHERE c.symbol='INFY' AND c.quarter_end=(SELECT quarter_end FROM quarterly_results WHERE symbol='INFY' AND quarter_end IN (SELECT quarter_end FROM quarterly_results WHERE symbol='INFY' ORDER BY quarter_end DESC LIMIT 1)) AND c.category LIKE '%prior%' AND c.metric LIKE '%quarter%' AND c.direction='reach' ORDER BY c.quarter_end DESC LIMIT 1",
+      "rows": 0,
+      "answer": "No data available.",
+      "seconds": 10.2
+    },
+    {
+      "q": "What is the biggest risk flagged by INFY management?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.symbol, c.quarter_end, c.sentiment, c.summary FROM concall_summary c WHERE c.symbol='INFY' AND c.quarter_end=(SELECT quarter_end FROM quarterly_results WHERE symbol='INFY' ORDER BY quarter_end DESC LIMIT 1) AND c.sentiment LIKE '%risk%' LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.6
+    },
+    {
+      "q": "What is the biggest opportunity flagged by INFY management?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.category, c.metric, c.quote FROM concall_commitments c WHERE c.symbol='INFY' AND c.quarter_end=(SELECT MAX(quarter_end) FROM concall_commitments WHERE symbol='INFY') AND c.direction='opportunity' AND c.quote LIKE '%management%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.1
+    },
+    {
+      "q": "Did INFY mention competition in the latest concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='INFY' AND s.text LIKE '%competition%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 8,
+      "answer": "Yes, INFY mentioned competition in the latest con-call.",
+      "seconds": 9.4
+    },
+    {
+      "q": "What did INFY say about capex plans?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='INFY' AND s.text LIKE '%capex plans%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 1,
+      "answer": "INFY did not explicitly mention its capex plans.",
+      "seconds": 9.5
+    },
+    {
+      "q": "What did INFY say about debt reduction?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, c.speaker, c.text, substr(c.text,1,200) AS snippet FROM concall_segments c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='INFY' AND c.text LIKE '%debt reduction%' ORDER BY t.quarter_end DESC LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 12.4
+    },
+    {
+      "q": "What did INFY say about dividend policy?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.summary FROM concall_summary c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='INFY' AND c.quarter_end='2026-09-30' AND c.sentiment='positive' OR c.sentiment='negative' OR c.sentiment='neutral' ORDER BY c.quarter_end DESC LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.5
+    },
+    {
+      "q": "What did INFY say about share buyback?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='INFY' AND s.text LIKE '%share buyback%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 8.1
+    },
+    {
+      "q": "What did INFY say about M&A plans?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.speaker, c.text FROM concall_segments c JOIN concall_transcripts t ON c.concall_id = t.id WHERE t.symbol='INFY' AND t.quarter_end='2026-09-30' AND c.text LIKE '%M&A%' ORDER BY t.quarter_end DESC, c.seq LIMIT 20",
+      "rows": 1,
+      "answer": "No specific M&A plans were mentioned.",
+      "seconds": 387.0
+    },
+    {
+      "q": "Did INFY give forward guidance for FY27?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT * FROM concall_segments s JOIN concall_transcripts t ON s.concall_id=t.id WHERE t.symbol='INFY' AND s.section='management' AND s.text LIKE '%FY27%' LIMIT 50",
+      "rows": 0,
+      "answer": "No, there is no data to suggest that INFY gave forward guidance for FY27.",
+      "seconds": 8.2
+    },
+    {
+      "q": "What is INFY management's view on the macro environment?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.text AS snippet FROM concall_segments c JOIN concall_transcripts t ON c.concall_id=t.id WHERE t.symbol='INFY' AND c.section='management' AND c.text LIKE '%macro environment%' ORDER BY t.quarter_end DESC, c.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 7.7
+    },
+    {
+      "q": "Did INFY mention AI in the latest concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='INFY' AND s.text LIKE '%AI%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 20,
+      "answer": "Yes, INFY mentioned AI in the latest concall.",
+      "seconds": 7.9
+    },
+    {
+      "q": "Did INFY mention cloud in the latest concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='INFY' AND s.text LIKE '%cloud%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 20,
+      "answer": "Yes, INFY mentioned cloud in the latest concall.",
+      "seconds": 7.5
+    },
+    {
+      "q": "Did INFY mention 5G in the latest concall?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='INFY' AND s.text LIKE '%5G%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 1,
+      "answer": "No, INFY did not mention 5G in the latest concall.",
+      "seconds": 8.1
+    },
+    {
+      "q": "What did INFY say about order book?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='INFY' AND s.text LIKE '%order book%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 5,
+      "answer": "There is no specific mention of 'order book' by INFY.",
+      "seconds": 20.8
+    },
+    {
+      "q": "What did INFY say about deal pipeline?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='INFY' AND s.text LIKE '%deal pipeline%' LIMIT 50",
+      "rows": 31,
+      "answer": "The deal pipeline has remained strong, with an improvement in the smaller deal pipeline, which grew 10% QoQ in the 2Q.",
+      "seconds": 24.2
+    },
+    {
+      "q": "What did INFY say about client concentration?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='INFY' AND s.text LIKE '%client concentration%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 20.7
+    },
+    {
+      "q": "What did INFY say about attrition?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='INFY' AND s.text LIKE '%attrition%' LIMIT 50",
+      "rows": 20,
+      "answer": "According to INFY, attrition at this point in time has remained at 13.7%.",
+      "seconds": 20.2
+    },
+    {
+      "q": "What did INFY say about utilisation?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='INFY' AND s.text LIKE '%utilisation%' LIMIT 50",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.5
+    },
+    {
+      "q": "What did INFY say about pricing?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT c.text FROM concall_segments c JOIN concall_transcripts t ON c.concall_id = t.id WHERE t.symbol='INFY' AND c.text LIKE '%pricing%' LIMIT 50",
+      "rows": 50,
+      "answer": "Yes. So, on AI and pricing, what we are seeing is, there are areas where we have discussions with clients and this is building up to some pricing opportunities.",
+      "seconds": 19.2
+    },
+    {
+      "q": "What did INFY say about cost optimisation?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='INFY' AND s.text LIKE '%cost optimisation%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 6.8
+    },
+    {
+      "q": "What did INFY say about wage hikes?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='INFY' AND s.text LIKE '%wage hikes%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 15,
+      "answer": "INFY mentioned that the wage hike has been phased out and most of their employees got the wage hikes in January, with the middle level to senior level employees getting it in the second phase.",
+      "seconds": 20.6
+    },
+    {
+      "q": "What did INFY say about subcontractor costs?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='INFY' AND s.text LIKE '%subcontractor costs%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 7.2
+    },
+    {
+      "q": "What did INFY say about offshore mix?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='INFY' AND s.text LIKE '%offshore mix%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 1,
+      "answer": "There is no specific statement from INFY about offshore mix.",
+      "seconds": 20.0
+    },
+    {
+      "q": "What did INFY say about onshore mix?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT speaker, text FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='INFY' AND s.text LIKE '%onshore mix%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 0,
+      "answer": "There is no data.",
+      "seconds": 19.7
+    },
+    {
+      "q": "What did INFY say about new geographies?",
+      "status": "OK",
+      "error": null,
+      "sql": "SELECT t.symbol, t.quarter_end, s.speaker, s.role, substr(s.text,1,200) AS snippet FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id WHERE t.symbol='INFY' AND s.text LIKE '%new geographies%' ORDER BY t.quarter_end DESC, s.seq LIMIT 20",
+      "rows": 1,
+      "answer": "INFY said that they are doing extremely well in certain pockets within the U.S. and other geographies.",
+      "seconds": 7.9
+    }
+  ]
+}
