@@ -235,3 +235,11 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Checked: ollama create succeeded; batch 1 (25 questions) 25/25 valid SQL; batch 2 (25) 25/25; batch 3 (25) 25/25. System prompt ~449 words (under 600 tokens). num_ctx 4096, temperature 0.0.
 - Open: only 75 of 500 questions evaluated so far; hallucination check on final answers not yet measured (model outputs SQL only).
 - Next: run more batches or wire money-purse-analyst into db_ask.py as an optional model.
+
+## 2026-12-28 (ollama tuning + reliance summary)
+
+- Goal: tune Ollama model and generate one Reliance summary.
+- Changed: Modelfile.money_purse, reports/eval_consolidated.json, CHAT_SUMMARY.md, DB concall_summary (RELIANCE 2026-09-30).
+- Checked: eval consolidated 417/418 OK; db_ask Reliance summary now returns data.
+- Open: db_ask 500-question test 300/500; 82 questions unevaluated; model not wired into db_ask.
+- Next: finish db_ask run, wire money-purse-analyst into db_ask, push code.

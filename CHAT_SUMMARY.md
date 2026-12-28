@@ -329,3 +329,10 @@ Read this file at the start of a new session. It keeps the project context so th
 - Reworked concall summary generation: per-chunk LLM summaries are joined into a longer summary (about 1,700 chars) instead of one short model call that often failed.
 - Re-generated TCS Q2 FY27 summary with the new approach; summary now saves successfully.
 - Ran `py_compile` for both changed files; both pass.
+
+## 2026-12-28 (ollama tuning + reliance summary)
+
+- Tuned `Modelfile.money_purse`: corrected schema, added column/table rules, `PARAMETER num_predict 256`. Rebuilt `money-purse-analyst`.
+- Consolidated eval results into `reports/eval_consolidated.json`: 418 questions, 417 OK, 1 NO_SQL (id 418 CAGR).
+- Generated concall_summary for RELIANCE Q2 FY27 via concall_ai extract (48 commitments, 25 topics, 1 summary). db_ask now returns data.
+- Ollama model eval: 417/418 valid SQL. db_ask 500-question test still 300/500.
