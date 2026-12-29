@@ -390,6 +390,12 @@ Read this file at the start of a new session. It keeps the project context so th
   `127.0.0.1:8790`.
 - Default Ollama model is now `money-purse-analyst:latest` in `db_ask`,
   `concall_ai` and `nse_search_app` (env `OLLAMA_MODEL` overrides it).
+- Ask prompt (db_ask `SQL_SYSTEM` and `Modelfile.money_purse`) now says:
+  always select `symbol` for "which stock" questions, rank 1 is best
+  (ORDER BY rank ASC), PE/PB/ROE exist, order by the asked metric,
+  and `news_alerts.severity` is only `great` or `worst`.
+- `_tokens` kept `pe` and `pb` (2-letter words were dropped), so PE/PB
+  questions now reach `value_metric_snapshots`.
 - `db_ask` now returns `transcript_text` rows as text instead of a short
   summary, so "give me the TCS concall transcript" no longer answers "no
   data". One row gives the full text; many rows give the first 20,000

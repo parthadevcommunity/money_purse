@@ -122,6 +122,20 @@ SQL_SYSTEM = (
     "- For guidance or 'revise/changed guidance' questions, use "
     "concall_commitments and filter metric, target_text, category or quote "
     "with LIKE. Do not use concall_summary.sentiment.\n"
+    "- If the question asks which stock, top, best, worst, or a list, select "
+    "the name column (symbol, or t.symbol) with the metric. Never return only "
+    "a number or a rank with no stock name.\n"
+    "- rank 1 is the best rank. For top, best or highest ranked, order by "
+    "rank ASC. Never order by rank DESC for a top question.\n"
+    "- PE, PB, EV/EBITDA, ROE and ROCE exist in value_metric_snapshots and "
+    "fundamentals_snapshot. Never answer not available for them.\n"
+    "- Order by the metric named in the question. For lowest PB use "
+    "ORDER BY pb ASC; for highest ROE use ORDER BY roe DESC. Never order "
+    "by a different metric.\n"
+    "- ROE questions filter and select roe, not pe.\n"
+    "- news_alerts.severity has only two values: 'great' (positive news) "
+    "and 'worst' (negative news). For negative news use severity='worst'. "
+    "Never filter severity='negative'.\n"
     "- Always prefix every column with its table alias. Never leave a bare "
     "column name that exists in more than one joined table.\n"
     "- Always alias concall_qa_labels as l and concall_qa as q.\n"
@@ -157,6 +171,27 @@ SQL_SYSTEM = (
     "Q: What is the latest momentum rank for SYMBOL?\n"
     "SQL: SELECT snapshot_date, symbol, rank, score FROM momentum_rank_history "
     "WHERE symbol='SYMBOL' ORDER BY snapshot_date DESC LIMIT 1\n"
+    "Q: What is the highest ranked V2 momentum stock on the latest date?\n"
+    "SQL: SELECT symbol, rank, score, snapshot_date FROM "
+    "momentum_rank_history WHERE model='V2' ORDER BY snapshot_date DESC, "
+    "rank ASC LIMIT 1\n"
+    "Q: Which stock has the highest PE?\n"
+    "SQL: SELECT symbol, snapshot_date, pe FROM value_metric_snapshots "
+    "ORDER BY snapshot_date DESC, pe DESC LIMIT 1\n"
+    "Q: Which stocks have the top 5 V2 momentum ranks?\n"
+    "SQL: SELECT symbol, rank, score FROM momentum_rank_history "
+    "WHERE model='V2' AND snapshot_date=(SELECT MAX(snapshot_date) FROM "
+    "momentum_rank_history) ORDER BY rank ASC LIMIT 5\n"
+    "Q: Which stocks have ROE above 20?\n"
+    "SQL: SELECT symbol, roe FROM fundamentals_snapshot WHERE roe > 20 "
+    "ORDER BY roe DESC LIMIT 50\n"
+    "Q: Which stock had the worst news recently?\n"
+    "SQL: SELECT symbol, title, published_at_utc FROM news_alerts "
+    "WHERE severity='worst' ORDER BY published_at_utc DESC LIMIT 10\n"
+    "Q: What is the highest ranked V1 momentum stock on the latest date?\n"
+    "SQL: SELECT symbol, rank, score FROM momentum_rank_history "
+    "WHERE model='V1' AND snapshot_date=(SELECT MAX(snapshot_date) FROM "
+    "momentum_rank_history) ORDER BY rank ASC LIMIT 1\n"
     "Q: What did SYMBOL say about margins in the concall?\n"
     "SQL: SELECT t.symbol, t.quarter_end, s.speaker, s.role, "
     "substr(s.text,1,200) AS snippet FROM concall_segments s "
@@ -279,12 +314,16 @@ def _columns(db: sqlite3.Connection, name: str) -> list[str]:
     return [row[1] for row in db.execute(f'PRAGMA table_info("{name}")').fetchall()]
 
 
+# Short metric words are real column names, so keep them when picking tables.
+SHORT_TOKENS = {"pe", "pb"}
+
+
 def _tokens(text: str) -> list[str]:
     tokens: list[str] = []
     for word in re.findall(r"[a-z0-9]+", (text or "").lower()):
         if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
             word = word[:-1]
-        if len(word) > 2 and word not in STOP_WORDS:
+        if (len(word) > 2 or word in SHORT_TOKENS) and word not in STOP_WORDS:
             tokens.append(word)
     return tokens
 

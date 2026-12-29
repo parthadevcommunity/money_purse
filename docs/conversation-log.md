@@ -300,3 +300,13 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Checked: py_compile passed for the three files; app restarted. `/api/ask?scope=db` answered "There are 8 TCS concalls stored.", "The TCS Q2 FY27 concall summary sentiment is positive.", and a V2 momentum question.
 - Open: the V2 momentum question returned `SELECT rank, score, momentum_status, snapshot_date ...` without `symbol`, so the answer had no stock name. That is a model column-choice weakness, not the model switch.
 - Next: add a Modelfile rule to always select the label columns (`symbol`, `snapshot_date`) when the question asks "which stock", then rebuild the model and re-run the eval.
+
+### 2026-12-29 - Make the ask path name the stock (14:25 IST)
+
+- Goal: Make questions like "highest ranked V2 momentum stock" return the stock name, and test the improvement.
+- Cause 1: `db_ask` sends its own `SQL_SYSTEM` prompt, which replaces the Modelfile SYSTEM text, so model-file rules alone do not reach the ask path.
+- Cause 2: `_tokens` dropped every word of 2 letters or fewer, so "PE" and "PB" never matched a table and the model answered "not available".
+- Changed: `market_analytics/tools/db_ask.py` - new rules (select `symbol` for which/top/list questions, rank 1 is best so ORDER BY rank ASC, PE/PB/ROE are available, order by the asked metric, `news_alerts.severity` is only `great` or `worst`) plus 6 new examples; `SHORT_TOKENS = {pe, pb}` keeps those words. `Modelfile.money_purse` got the same rules; model rebuilt.
+- Checked: 12 question test before and after (script in /tmp, not in the repo). Before: 8/12 queries named the stock. After: 12/12. Spot checks against SQL: V2 rank 1 = NEPHROPLUS, top 5 = NEPHROPLUS, EXIDEIND, ANSALAPI, M&M, INDUSINDBK, V1 rank 1 = MITTAL, RELIANCE V2 rank = 1163 on 2026-12-28, highest revenue = RELIANCE. App `/api/ask` returns the same answer after restart.
+- Open: "lowest PB" ignores `snapshot_date`, so it mixes dates; "most concall transcripts" is ordered by symbol, not count. The page was not viewed in a browser.
+- Next: add a `snapshot_date` = latest rule if PB questions matter.
