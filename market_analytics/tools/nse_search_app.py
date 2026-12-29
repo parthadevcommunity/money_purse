@@ -646,6 +646,37 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             )
             return
 
+        if route == "/api/refresh-log":
+            import glob as _glob
+            log_dir = ROOT / "logs"
+            files = sorted(
+                log_dir.glob("daily_refresh_publish_*.log"),
+                key=lambda p: p.stat().st_mtime,
+                reverse=True,
+            )
+            out_file = files[0] if files else None
+            err_candidates = []
+            if out_file is not None:
+                err_candidates = list(log_dir.glob(out_file.name.replace(".log", "_error.log")))
+            err_file = err_candidates[0] if err_candidates else None
+            def _tail(path, n=100):
+                if path is None or not path.exists():
+                    return []
+                try:
+                    with path.open("r", encoding="utf-8", errors="replace") as f:
+                        lines = f.readlines()
+                except OSError:
+                    return []
+                return [ln.rstrip("\n") for ln in lines[-n:]]
+            body = json.dumps({
+                "file": str(out_file.relative_to(ROOT)) if out_file else None,
+                "lines": _tail(out_file),
+                "error_file": str(err_file.relative_to(ROOT)) if err_file else None,
+                "error_lines": _tail(err_file),
+            }, ensure_ascii=False).encode()
+            self._respond_json(body)
+            return
+
         if route == "/api/search":
             q = query.get("q", [""])[0]
             try:

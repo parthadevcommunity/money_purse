@@ -4,6 +4,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+# Prefer the Python that has 'requests' installed (framework build). Homebrew's
+# python3 may be a different version without requests, which breaks macro_factor_data.
+export PATH="/Library/Frameworks/Python.framework/Versions/3.12/bin:$PATH"
+
 python3 macro_factor_data.py
 python3 publish_rank_history.py
 python3 build_stock_history.py --dataset value

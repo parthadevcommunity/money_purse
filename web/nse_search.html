@@ -240,12 +240,14 @@ async function showSystem(){
         ${cell('Latest snapshot', hist.latest_snapshot)}
         ${cell('Symbols in latest', hist.latest_symbols)}
       </div></div>
-    <div class="block"><h3>Alert log and refresh</h3>
+          <div class="block"><h3>Alert log and refresh</h3>
       <div class="grid">
         ${cell('Alert lines', (d.alerts_log || {}).lines)}
         ${cell('Last refresh', shortTime(refresh.finished_at || refresh.started_at))}
         ${cell('Refresh status', refresh.status || '—')}
-      </div></div>
+      </div>
+      <div class="status"><button id="show-refresh-log" type="button" style="min-height:32px;padding:0 12px;margin-top:8px">Show refresh log</button></div>
+      <pre id="refresh-log" style="max-height:260px;overflow:auto;font-size:12px;background:#111;color:#eee;padding:8px;border-radius:6px;margin-top:8px;white-space:pre-wrap"></pre></div>
     <div class="block"><h3>Swing backtest</h3>
       ${backtestBlock}
       <div class="status"><button id="run-backtest" type="button" style="min-height:32px;padding:0 12px;margin-top:8px">Run backtest now</button> <span id="backtest-note"></span></div>
@@ -261,6 +263,17 @@ async function showSystem(){
       const out = await r.json();
       note.textContent = out.note || '';
     } catch(e){ note.textContent = 'Could not start the backtest.'; }
+  });
+  const showLogButton = document.querySelector('#show-refresh-log');
+  if(showLogButton) showLogButton.addEventListener('click', async () => {
+    const pre = document.querySelector('#refresh-log');
+    pre.textContent = 'Loading…';
+    try {
+      const r = await fetch('/api/refresh-log');
+      const out = await r.json();
+      const lines = (out.lines || []).concat(out.error_lines || []);
+      pre.textContent = lines.length ? lines.join('\n') : 'No refresh log found.';
+    } catch(e){ pre.textContent = 'Could not load the refresh log.'; }
   });
 }
 async function doSearch(q){
