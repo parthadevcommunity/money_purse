@@ -46,7 +46,7 @@ from market_analytics import PROJECT_ROOT
 
 ROOT = PROJECT_ROOT
 DEFAULT_DATABASE = ROOT / "nse_stock_prices.sqlite3"
-DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "money-purse-analyst:latest")
+DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:7b")
 LM_STUDIO_HOST = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/")
 CHAT_URL = LM_STUDIO_HOST + "/api/chat"
 

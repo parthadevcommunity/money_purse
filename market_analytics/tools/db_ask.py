@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 DEFAULT_DATABASE = "nse_stock_prices.sqlite3"
-DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "money-purse-analyst:latest")
+DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:7b")
 DEFAULT_OLLAMA_HOST = "http://127.0.0.1:11434"
 ROOT = Path(__file__).resolve().parents[2]
 GUIDE_PATH = ROOT / "docs" / "llm-data-guide.md"
@@ -246,8 +246,11 @@ SQL_SCHEMA = {
 
 SUMMARY_SYSTEM = (
     "You answer the user's question using only the SQL result rows provided.\n"
-    "If there are no rows, say there is no data. Show numbers with units "
-    "(INR crore) when relevant.\n"
+    "If there are no rows, say there is no data. If rows exist, always answer "
+    "from them; never say there is no data.\n"
+    "Use INR crore only for columns ending in _cr (revenue_cr, pat_cr, and so "
+    "on). PE, PB, EV/EBITDA and ROCE are plain ratios, not crore. ROE and "
+    "margin are percentages. Rank and score are plain numbers.\n"
     "Keep the answer to 1 to 4 simple sentences. Do not guess beyond the rows."
 )
 
@@ -316,6 +319,49 @@ def _columns(db: sqlite3.Connection, name: str) -> list[str]:
 
 # Short metric words are real column names, so keep them when picking tables.
 SHORT_TOKENS = {"pe", "pb"}
+
+# Words that ask for a stock name in the answer.
+NAME_WORDS = ("which", "who", "top ", "best", "worst", "list", "highest",
+              "lowest")
+
+
+def _wants_stock_name(question: str) -> bool:
+    """True when the question asks which stock, so the answer needs a name."""
+    low = (question or "").lower()
+    return any(word in low for word in NAME_WORDS)
+
+
+def _retry_for_name(question: str, context: str, model: str,
+                    ollama_host: str, database: str,
+                    known_tables: set[str], sql: str) -> tuple | None:
+    """Ask again when the SQL returns numbers but no stock name."""
+    user_prompt = (
+        "QUESTION:\n" + question + "\n\nDATA DICTIONARY:\n" + context
+        + "\n\nPREVIOUS SQL:\n" + sql
+        + "\nERROR:\nThe question asks which stock, so the SELECT must also "
+        "return the stock name column symbol.\n"
+        "Write a corrected SELECT query."
+    )
+    try:
+        llm = _chat_json(SQL_SYSTEM, user_prompt, SQL_SCHEMA, model,
+                         ollama_host)
+    except Exception:
+        return None
+    candidate = llm.get("sql") if isinstance(llm, dict) else None
+    if not isinstance(candidate, str):
+        return None
+    new_sql, new_error = _validate_sql(candidate, known_tables)
+    if new_error or not new_sql:
+        return None
+    try:
+        new_columns, new_rows, new_truncated = _execute(database, new_sql)
+    except Exception:
+        return None
+    if not new_rows:
+        return None
+    if "symbol" not in [name.lower() for name in new_columns]:
+        return None
+    return new_sql, new_columns, new_rows, new_truncated
 
 
 def _tokens(text: str) -> list[str]:
@@ -660,6 +706,14 @@ def ask_question(question: str, database: Any = DEFAULT_DATABASE,
         db.commit()
         db.close()
         return result
+
+    if (sql is not None and rows and _wants_stock_name(question)
+            and not any(name in TEXT_COLUMNS for name in columns)
+            and "symbol" not in [name.lower() for name in columns]):
+        retried = _retry_for_name(question, context, model, ollama_host,
+                                  str(database), known_tables, sql)
+        if retried:
+            sql, columns, rows, truncated = retried
 
     if sql is None:
         reason = result.get("answer") or "No SQL was produced for this question."

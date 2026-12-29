@@ -310,3 +310,14 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Checked: 12 question test before and after (script in /tmp, not in the repo). Before: 8/12 queries named the stock. After: 12/12. Spot checks against SQL: V2 rank 1 = NEPHROPLUS, top 5 = NEPHROPLUS, EXIDEIND, ANSALAPI, M&M, INDUSINDBK, V1 rank 1 = MITTAL, RELIANCE V2 rank = 1163 on 2026-12-28, highest revenue = RELIANCE. App `/api/ask` returns the same answer after restart.
 - Open: "lowest PB" ignores `snapshot_date`, so it mixes dates; "most concall transcripts" is ordered by symbol, not count. The page was not viewed in a browser.
 - Next: add a `snapshot_date` = latest rule if PB questions matter.
+
+### 2026-12-29 - Smaller model and SQL gate (14:05 IST)
+
+- Goal: Fix the memory problem, move to a model that fits the laptop, and test the SQL gate.
+- Why: `gpt-oss:120b` is 65 GB and the Mac has 16 GB RAM, so macOS swapped to disk and the laptop got stuck.
+- Deleted: `gpt-oss:120b` (freed about 61 GB; disk 31 GB to 92 GB free) and `llama3:latest` (freed about 0 GB; `money-purse-analyst` uses the same weight files). No repo file, DB row or docs file was deleted.
+- Installed: `qwen2.5-coder:7b` (4.7 GB).
+- Changed: `market_analytics/tools/db_ask.py` - `_wants_stock_name`, `_retry_for_name` and the ask loop now re-ask the model when a "which stock" question returns no `symbol` column; `SUMMARY_SYSTEM` says INR crore only for `_cr` columns and never "no data" when rows exist; `DEFAULT_MODEL` is `qwen2.5-coder:7b`. Same default in `nse_search_app.py` and `concall_ai.py`. `docs/llm-data-guide.md` updated.
+- Checked: 12 question test on qwen2.5-coder:7b = 12/12 name the stock, no error, and the ordering is right now (top 5 V2 = NEPHROPLUS, EXIDEIND, ANSALAPI, M&M, INDUSINDBK; V1 rank 1 = MITTAL; most concall transcripts ordered by count). py_compile OK for all three files. App restarted; `/api/ask` now answers "TARACHAND has the highest PE at 1473696.91" (no wrong crore unit) and the concall count question is ordered by count.
+- Open: the news question summary on qwen still hit the "model did not summarise" fallback once. `money-purse-analyst:latest` is still on disk (4.7 GB); it cannot be rebuilt now because the `llama3` base was removed.
+- Next: decide if `money-purse-analyst` should stay, and re-run the wider 500 question set on qwen.
