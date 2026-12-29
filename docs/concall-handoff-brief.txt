@@ -1,0 +1,146 @@
+MONEY PURSE - CONCALL PARSING
+Handoff brief for Google AI Mode (paste this and your question)
+
+Repo: https://github.com/parthadevcommunity/money_purse (public)
+Stack: Python 3.12, SQLite (sqlite3), requests, PDF text tools,
+local Ollama model qwen2.5-coder:7b. No cloud API.
+
+FILES TO READ
+-------------
+Parser (PDF -> speaker turns and Q&A):
+  https://github.com/parthadevcommunity/money_purse/blob/main/market_analytics/tools/concall_parser.py
+Fetch and download the PDFs from NSE, get text:
+  https://github.com/parthadevcommunity/money_purse/blob/main/market_analytics/tools/concalls.py
+LLM step (summary, topics, stance, Q&A labels, ask):
+  https://github.com/parthadevcommunity/money_purse/blob/main/market_analytics/tools/concall_ai.py
+Parser design notes:
+  https://github.com/parthadevcommunity/money_purse/blob/main/docs/concall-parser.md
+Sample output:
+  https://github.com/parthadevcommunity/money_purse/blob/main/docs/concall-data-sample.md
+
+WHAT IT DOES
+------------
+1. concalls.py finds the concall filing on NSE for a symbol and quarter,
+   downloads the PDF to data/raw/concalls/, and stores the text.
+2. concall_parser.py parse_pdf() splits the PDF into speaker turns and into
+   analyst question / management answer pairs.
+   Dry run is the default. Add --apply to write rows.
+3. concall_ai.py extract_call() sends the management section to a local model
+   and stores a summary, topics, guidance commitments and stance.
+   Every quote is checked against the source text.
+
+DATA IS NOT ON GITHUB
+---------------------
+The SQLite DB nse_stock_prices.sqlite3 (5.4 GB) stays on my machine.
+Current size: 44 transcripts, 3558 speaker turns, 1080 Q&A pairs,
+2 summaries, 68 commitments.
+
+Tables:
+- concall_transcripts: id, symbol, quarter_end, fy, quarter, filed_date,
+  title, source, source_url, local_path, transcript_text, transcript_chars
+- concall_segments: id, concall_id, seq, section, speaker, role, text,
+  text_chars, page_start, page_end, parsed_at
+- concall_qa: id, concall_id, seq, section, question_speaker, question_firm,
+  question_text, answer_speakers, answer_text, answer_chars, parsed_at
+- concall_summary: concall_id, symbol, quarter_end, sentiment, summary,
+  positives_json, negatives_json, risks_json, quote, model, generated_at
+- concall_commitments: concall_id, symbol, quarter_end, category, metric,
+  target_text, target_value, target_unit, target_period, direction, quote,
+  quote_found
+
+COMMANDS
+--------
+python3 -m market_analytics.tools.concalls
+python3 -m market_analytics.tools.concall_parser parse --symbols TCS --apply
+python3 -m market_analytics.tools.concall_parser qa --symbol TCS --quarter 2026-09-30
+python3 -m market_analytics.tools.concall_ai extract --symbol TCS
+python3 -m market_analytics.tools.concall_ai ask --symbol TCS --question "..."
+python3 -m market_analytics.tools.concall_ai compare --symbols TCS INFY --apply
+
+Machine limit: 16 GB RAM, so the model must stay small and local.
+
+WHAT TO ADD YOURSELF
+--------------------
+- Your exact question. The files alone do not tell the model what you want fixed.
+- One real failure case: one transcript line or one question where the output
+  was wrong. This helps more than the code.
+- No secrets. Do not send .env, API keys, or the .git folder.
+
+NOTE
+----
+Google AI Mode reads pages, not whole files. It may see only part of an
+818-line file. For deep work, paste the function you care about instead.
+
+
+
+markdown
+You are editing `market_analytics/tools/concall_ai.py` in the `money_purse` Python 3.12 + SQLite codebase.
+Follow the existing code style, helper functions (`_chat_json`, `_now_utc`, `ensure_schema`, `quote_found`), and CLI subparser conventions in `concall_ai.py`. Do not add external dependencies or cloud APIs.
+
+### Goal
+Update `concall_ai.py` so a local Ollama model (default `qwen3:8b`, running on a 16 GB RAM Mac with `num_ctx <= 16384`) can:
+1. Evaluate **management execution & trustworthiness** by comparing prior quarters' `concall_commitments` against subsequent quarters' actual commentary/results.
+2. Evaluate **how well management handles tough questions** by inspecting `partial` and `not_answered` Q&A pairs (including both analyst `question_text` and `answer_text`).
+3. Evaluate **management's genuine confidence about growth** (distinguishing concrete targets/capex/order-book commitments from vague hedging).
+4. **Compare two stocks side-by-side** (`compare` CLI subcommand) producing a structured summary, pros & cons for each stock, and a comparative verdict on execution, trustworthiness, handling tough questions, and growth confidence.
+
+### Specific Code Changes Required in `market_analytics/tools/concall_ai.py`
+
+1. **Update Default Model & Context Window**
+   - Change `DEFAULT_MODEL` fallback from `"qwen2.5-coder:7b"` to `"qwen3:8b"`.
+   - In `_chat_json()`, update `"num_ctx"` from `12288` to `16384` so two-stock structured comparisons fit comfortably within 16 GB unified memory.
+
+2. **Add `concall_comparisons` Table to `SCHEMA`**
+   Add this table inside `SCHEMA` in `concall_ai.py`:
+   ```sql
+   CREATE TABLE IF NOT EXISTS concall_comparisons (
+       id INTEGER PRIMARY KEY AUTOINCREMENT,
+       symbol_a TEXT NOT NULL,
+       symbol_b TEXT NOT NULL,
+       quarter_end TEXT,
+       comparison_json TEXT NOT NULL,
+       summary_markdown TEXT NOT NULL,
+       model TEXT NOT NULL,
+       created_at TEXT NOT NULL
+   );
+Use code with caution.
+3. Build Structured Evidence Assembler (_build_stock_dossier(db, symbol, quarter_end=None, history_quarters=4))
+Instead of feeding raw transcripts (which exceed local context limits), query existing SQLite tables for symbol and return a compact dictionary (~3,000–4,000 tokens max):
+	• Latest Call Overview (from concall_summary for target quarter_end or latest available): quarter_end, sentiment, summary, positives_json, negatives_json, risks_json.
+	• Historical Commitments vs. Latest Reality (from concall_commitments across the last history_quarters quarters ordered by quarter_end ASC): quarter_end, category, metric, target_text, target_value, target_unit, target_period, direction, and verified quote.
+	• Q&A Transparency & Tough Questions (join concall_qa and concall_qa_labels for the target quarter):
+		• Total counts of answered, partial, and not_answered.
+		• Up to 6 partial or not_answered Q&A turns, including seq, question_speaker, question_firm, question_text[:600], answer_text[:1000], label, and reason.
+	• Growth & Capex Stance (from concall_topic_stance where topic IN ('growth', 'demand', 'capex', 'margin', 'order_book', 'guidance')): topic, stance, summary, quote.
+4. Add COMPARE_SYSTEM Prompt & COMPARE_SCHEMA
+Create COMPARE_SYSTEM and a strict JSON schema COMPARE_SCHEMA instructing the LLM to use ONLY the provided dossiers (never invent numbers or quotes) and return:
+	• stock_a and stock_b objects, each containing:
+		• executive_summary (4–6 simple sentences)
+		• pros (list of 3–6 specific strengths backed by dossier facts/quotes)
+		• cons (list of 3–6 specific weaknesses/risks backed by dossier facts/quotes)
+		• execution_and_trust: { "rating": "high|medium|low|insufficient_history", "evidence": "2-4 sentences comparing prior quarter commitments against latest quarter outcomes with exact figures/quotes" }
+		• tough_questions_handling: { "rating": "transparent|mixed|evasive", "qa_stats": "e.g. 14 answered, 3 partial, 2 not_answered", "evidence": "2-4 sentences citing specific partial/not_answered questions and how management responded" }
+		• growth_confidence: { "rating": "high|moderate|cautious", "evidence": "2-4 sentences distinguishing concrete targets/capex from vague hedging" }
+	• head_to_head_verdict:
+		• stronger_execution_trust: string explaining which management team has stronger delivery credibility and why
+		• better_qa_transparency: string comparing how both handled analyst pushback
+		• stronger_growth_conviction: string comparing growth visibility and capex/order-book backing
+		• overall_takeaway: 3–5 sentences summarizing the key trade-offs between Stock A and Stock B.
+5. Add compare CLI Subcommand (cmd_compare)
+	• CLI syntax:
+python3 -m market_analytics.tools.concall_ai compare --symbols TCS INFY [--quarter 2026-09-30] [--quarters 4] [--model qwen3:8b] [--apply]
+	• Validate that both symbols have rows in concall_summary (print a clear message telling the user to run qa --apply and extract --apply first if missing).
+	• Call _chat_json(COMPARE_SYSTEM, user_payload, COMPARE_SCHEMA, model=args.model).
+	• Format a clean, readable terminal report showing Side-by-Side Summaries, Pros & Cons, Execution & Trust, Tough Questions, Growth Confidence, and Head-to-Head Verdict.
+	• If --apply is passed, save the result into concall_comparisons. (Keep dry-run as default, matching qa and extract.)
+6. Update Module Docstring
+	• Document the new compare command at the top of concall_ai.py alongside qa, extract, ask, and show.
+
+Output Requirements
+
+• Provide the complete updated market_analytics/tools/concall_ai.py (or clean unified diff/sections) with no placeholders or TODO stubs.
+• Ensure all SQL queries use parameterized ? placeholders and handle empty tables/missing prior quarters gracefully without crashing.
+
+If you'd like, once DeepSeek generates the updated concall_ai.py, paste the new cmd_compare section or any error output here and I'll verify the SQLite queries and JSON schema against your existing concall_parser.py tables.
+Try without personalization
+

@@ -341,3 +341,18 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Checked: `bash -n` and `py_compile` passed. `setup_local_llm.sh --check` exits 0 on this machine and prints RAM 16 GB, disk 93 GB, model pulled. Full run prints "Test question: model answered". Wrong model and wrong host both exit 1 with a clear message. `--help` prints only the usage block. `verify_local_llm.py` gave 5/5 PASS; with a bad model it prints `RESULT: FAILED` and exits 1. `ollama create` from the new Modelfile succeeded (built as `llm-setup-test`, then deleted), so the qwen base works. `db_ask` with `OLLAMA_HOST` set to a closed port exits 1 and does not hang.
 - Open: `--build-analyst` was not run under its real name (`money-purse-analyst`), because that model was deleted on purpose; only the same `ollama create` command was tested with a temporary name. A fresh machine needs `ollama pull` (about 5 GB, one time). The news summary fallback and the PB date rule are still open.
 - Next: commit the new doc and scripts, then fix the news summary fallback.
+
+### 2026-12-29 - Add a two-stock concall comparison (17:20 IST)
+
+- Goal: Compare two stocks on management execution, Q&A handling, and growth confidence, using only saved rows so a 7B local model fits the laptop.
+- Stopped: the 500-question test at 250/500 (0 failures). Kept as `reports/llm_question_test_all.qwen-250-partial.json`; the older run stays in `reports/llm_question_test_all.llama3-backup.json`.
+- Model: kept `qwen2.5-coder:7b`. `qwen3:8b` was not pulled, so RAM, disk and speed stay the same.
+- Changed, in 4 pushed commits:
+  1. `3136d94` - `concall_comparisons` table in `SCHEMA`; `num_ctx` 12288 to 16384; `num_predict` 4096 to 6144.
+  2. `1a54485` - `_build_stock_dossier()` and a `dossier` command. Reads summary, commitments, Q&A labels and topic stance; clips text; reports missing data in notes.
+  3. `80d1c59` - `COMPARE_SYSTEM` and `COMPARE_SCHEMA` with ratings for execution trust, Q&A handling and growth confidence.
+  4. `1eafbaf` - `cmd_compare`, report printer, Markdown builder, `--apply` save, one retry on a thin verdict.
+- Fixed during checks: Q&A counts and the Q&A rating now come from the stored labels, not the model. The model gave "0 answered" for TCS with 28 labels, and a rating of `insufficient_data` where 13 partials existed. The rating rule is: 0 labels = `insufficient_data`; 70% or more answered = `transparent`; 40% or more = `mixed`; below that = `evasive`.
+- Checked: py_compile passed after each edit. Dossier sizes: TCS 4244 tokens, RELIANCE 3100, INFY returns a note and no error. `compare --symbols TCS INFY` prints the missing-input message and returns 1. Real runs on TCS vs RELIANCE gave valid JSON in 81 seconds; the report and the Markdown row look right. Rows saved in `concall_comparisons`: id=1 (weak first run) and id=2 (good run).
+- Open: only TCS and RELIANCE have `concall_summary` rows, and commitments cover one quarter each, so execution trust reads `insufficient_history` for both. RELIANCE has no Q&A labels, so its Q&A rating is `insufficient_data`. `docs/concall-handoff-brief.txt` had a wrong `--symbols` flag for `extract`; corrected to `--symbol`.
+- Next: run `qa --apply` and `extract --apply` for INFY and more quarters, then compare TCS vs INFY with real history.

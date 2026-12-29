@@ -432,3 +432,15 @@ Read this file at the start of a new session. It keeps the project context so th
   `qwen2.5-coder:7b` (the old `llama3` base is gone).
 - README and `docs/llm-data-guide.md` point to the new page.
 - Checked: both scripts pass here; bad model and closed port exit 1.
+
+## 2026-12-29 17:20 IST - Two-stock comparison added
+
+- `concall_ai.py` has a `compare` command: TCS vs INFY style, one call,
+  pros and cons, execution trust, Q&A handling, growth confidence.
+- It reads saved rows only (dossier, about 4k tokens per stock), so the 7B
+  local model fits. Model stays `qwen2.5-coder:7b`; no speed change.
+- New table `concall_comparisons` keeps the JSON, dossiers, and Markdown.
+- Q&A counts and rating come from stored labels, not the model.
+- Checked: real TCS vs RELIANCE run, 81 s, valid JSON, row saved.
+- Open: only TCS and RELIANCE have summaries; commitments cover one quarter.
+- The 500-question test was stopped at 250/500 with 0 failures and kept.
