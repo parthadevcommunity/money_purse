@@ -321,3 +321,23 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Checked: 12 question test on qwen2.5-coder:7b = 12/12 name the stock, no error, and the ordering is right now (top 5 V2 = NEPHROPLUS, EXIDEIND, ANSALAPI, M&M, INDUSINDBK; V1 rank 1 = MITTAL; most concall transcripts ordered by count). py_compile OK for all three files. App restarted; `/api/ask` now answers "TARACHAND has the highest PE at 1473696.91" (no wrong crore unit) and the concall count question is ordered by count.
 - Open: the news question summary on qwen still hit the "model did not summarise" fallback once. `money-purse-analyst:latest` is still on disk (4.7 GB); it cannot be rebuilt now because the `llama3` base was removed.
 - Next: decide if `money-purse-analyst` should stay, and re-run the wider 500 question set on qwen.
+
+### 2026-12-29 - Delete the old tuned model (14:32 IST)
+
+- Goal: Free the last unused model and keep the ask path on the model that fits the laptop.
+- Deleted: `money-purse-analyst:latest` (4.7 GB) with `ollama rm`. No repo file, DB row or docs file was deleted.
+- Changed: `scripts/eval_batch.py` - `MODEL` now reads `OLLAMA_MODEL` and defaults to `qwen2.5-coder:7b` (the deleted model was hardcoded); docstring updated. `CHAT_SUMMARY.md` updated.
+- Checked: `ollama list` shows only `qwen2.5-coder:7b`; `~/.ollama/models/blobs` is 4.4 GB (was 8.7 GB); disk free 89 GB to 93 GB. py_compile passed for `eval_batch.py`. `/api/ask` on the running app still answers "NEPHROPLUS" for V2 rank 1 with the right SQL.
+- Open: `Modelfile.money_purse` stays in the repo but its base (`llama3`) is gone, so the model cannot be rebuilt as it is. The news question summary still hits the "model did not summarise" fallback sometimes. "lowest PB" still ignores `snapshot_date`. `docs/ranks/` backfill (819 MB) stays untracked.
+- Next: fix the news summary fallback, then re-run the 500-question set on qwen.
+
+### 2026-12-29 - Make the local LLM portable (15:03 IST)
+
+- Goal: Keep the local LLM working after a `git pull` on another machine, and record every command.
+- Added `docs/local-llm-setup.md`: hardware needs, one-time setup, all commands, `OLLAMA_MODEL` / `OLLAMA_HOST` settings, tuned model build, troubleshooting table, limits, history of the deleted models.
+- Added `scripts/setup_local_llm.sh`: finds Ollama, starts the server, warns on low RAM or disk, pulls the model, sends one test prompt. Flags: `--check` (no change, exit 1 on a problem), `--install` (Homebrew on macOS), `--build-analyst`, `--model`, `--host`, `--help`.
+- Added `scripts/verify_local_llm.py`: checks server, model pulled, one chat reply, and two real `db_ask` questions (count and which-stock). Exits 1 on a failure.
+- Changed: `market_analytics/tools/db_ask.py` (host now from `OLLAMA_HOST`; docstring uses the `query` subcommand; clearer offline error); `market_analytics/tools/concall_ai.py` (docstring names the right model); `Modelfile.money_purse` (`FROM qwen2.5-coder:7b`, was the deleted `llama3:latest`); `README.md` (short local LLM section); `docs/llm-data-guide.md` (removed the stale `llama3` and `money-purse-analyst` notes).
+- Checked: `bash -n` and `py_compile` passed. `setup_local_llm.sh --check` exits 0 on this machine and prints RAM 16 GB, disk 93 GB, model pulled. Full run prints "Test question: model answered". Wrong model and wrong host both exit 1 with a clear message. `--help` prints only the usage block. `verify_local_llm.py` gave 5/5 PASS; with a bad model it prints `RESULT: FAILED` and exits 1. `ollama create` from the new Modelfile succeeded (built as `llm-setup-test`, then deleted), so the qwen base works. `db_ask` with `OLLAMA_HOST` set to a closed port exits 1 and does not hang.
+- Open: `--build-analyst` was not run under its real name (`money-purse-analyst`), because that model was deleted on purpose; only the same `ollama create` command was tested with a temporary name. A fresh machine needs `ollama pull` (about 5 GB, one time). The news summary fallback and the PB date rule are still open.
+- Next: commit the new doc and scripts, then fix the news summary fallback.

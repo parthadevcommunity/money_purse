@@ -408,3 +408,27 @@ Read this file at the start of a new session. It keeps the project context so th
   summary, so "give me the TCS concall transcript" no longer answers "no
   data". One row gives the full text; many rows give the first 20,000
   characters. A "no data" answer is replaced when rows exist.
+
+## 2026-12-29 14:32 IST - Old tuned model deleted
+
+- `money-purse-analyst:latest` (4.7 GB) deleted with `ollama rm`.
+- Only `qwen2.5-coder:7b` (4.7 GB) is left. Blobs 8.7 GB to 4.4 GB.
+- Disk free 89 GB to 93 GB.
+- `scripts/eval_batch.py` no longer hardcodes the deleted model. It
+  uses `OLLAMA_MODEL`, default `qwen2.5-coder:7b`.
+- py_compile passed. `/api/ask` still answers "NEPHROPLUS" for V2 rank 1.
+- Open: `Modelfile.money_purse` needs a new base to rebuild. News summary
+  fallback and PB date rule still open.
+
+## 2026-12-29 15:03 IST - Local LLM setup is now in the repo
+
+- New `docs/local-llm-setup.md`: hardware needs, setup commands, env vars,
+  model build, fixes.
+- New `scripts/setup_local_llm.sh`: start server, pull model, test it.
+  Use `--check` to test only, `--build-analyst` to build the tuned model.
+- New `scripts/verify_local_llm.py`: 5 checks with two real `db_ask`
+  questions. It exits 1 on a failure.
+- `db_ask` now reads `OLLAMA_HOST`. `Modelfile.money_purse` builds on
+  `qwen2.5-coder:7b` (the old `llama3` base is gone).
+- README and `docs/llm-data-guide.md` point to the new page.
+- Checked: both scripts pass here; bad model and closed port exit 1.

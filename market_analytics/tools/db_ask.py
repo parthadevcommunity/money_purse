@@ -6,8 +6,10 @@ and then asks the model for a short answer from the returned rows. Every
 question is saved in ``db_query_log``.
 
 Usage:
-    python3 -m market_analytics.tools.db_ask --question "How many concall transcripts do we have?"
-    python3 -m market_analytics.tools.db_ask --question "What is the TCS Q2 FY27 concall summary sentiment?"
+    python3 -m market_analytics.tools.db_ask query --question "How many concall transcripts do we have?"
+    python3 -m market_analytics.tools.db_ask query --question "What is the TCS Q2 FY27 concall summary sentiment?"
+
+Local LLM setup and checks: see ``docs/local-llm-setup.md``.
 """
 
 from __future__ import annotations
@@ -25,7 +27,7 @@ from typing import Any
 
 DEFAULT_DATABASE = "nse_stock_prices.sqlite3"
 DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:7b")
-DEFAULT_OLLAMA_HOST = "http://127.0.0.1:11434"
+DEFAULT_OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/")
 ROOT = Path(__file__).resolve().parents[2]
 GUIDE_PATH = ROOT / "docs" / "llm-data-guide.md"
 MAX_ROWS = 50
@@ -841,7 +843,8 @@ def main() -> int:
         return args.func(args)
     except (urllib.error.URLError, ConnectionError) as exc:
         print(f"Could not reach Ollama: {exc}")
-        print("Start it with: brew services start ollama")
+        print("Start it with: ollama serve (macOS: brew services start ollama)")
+        print("Setup and checks: docs/local-llm-setup.md")
         return 1
 
 

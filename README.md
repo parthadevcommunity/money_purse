@@ -24,6 +24,21 @@ Supporting files are grouped separately: runnable shell scripts are in
 input is in `data/reference/`, and generated rank exports are in `outputs/`.
 GitHub Pages source files remain in `docs/`.
 
+## Local LLM (ask path)
+
+The ask tools (`db_ask`, `concall_ai`, the web app) use a local Ollama model
+and need no API key. On a new machine, run this once:
+
+```bash
+pip3 install -r requirements.txt
+./scripts/setup_local_llm.sh          # starts Ollama, pulls qwen2.5-coder:7b, tests it
+python3 scripts/verify_local_llm.py   # full check with two database questions
+```
+
+Model and server come from `OLLAMA_MODEL` (default `qwen2.5-coder:7b`) and
+`OLLAMA_HOST` (default `http://127.0.0.1:11434`). Full commands, hardware
+needs and fixes: `docs/local-llm-setup.md`.
+
 ## Value stock ranking (separate from Momentum)
 
 `value_fundamentals.py` is the filings-first Value calculation path. It reads accepted financial records from SQLite and writes Value metric snapshots and ranks to Value-specific tables in `nse_stock_prices.sqlite3`; Momentum tables and calculations are separate.

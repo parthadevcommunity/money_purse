@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Evaluate money-purse-analyst on a batch of questions from eval_500.jsonl."""
-import argparse, json, re, sqlite3, time, urllib.request
+"""Evaluate the Ollama model on a batch of questions from eval_500.jsonl."""
+import argparse, json, os, re, sqlite3, time, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 EVAL = ROOT / "eval_500.jsonl"
 DB = ROOT / "nse_stock_prices.sqlite3"
 HOST = "http://127.0.0.1:11434"
-MODEL = "money-purse-analyst"
+MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:7b")
 
 def load_questions():
     qs = []

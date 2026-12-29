@@ -1,8 +1,8 @@
 """Label concall Q&A and extract goals, topics, and sentiment with an LLM.
 
 Uses a local Ollama model by default (``OLLAMA_HOST``, ``OLLAMA_MODEL``,
-default ``money-purse-analyst:latest``). No API key is needed. Every row records the model
-and the time it was made.
+default ``qwen2.5-coder:7b``). No API key is needed. Every row records the model
+and the time it was made. Setup: see ``docs/local-llm-setup.md``.
 
 Tables:
 

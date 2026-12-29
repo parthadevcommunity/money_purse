@@ -1,4 +1,6 @@
-FROM llama3:latest
+# Build with: ollama create money-purse-analyst -f Modelfile.money_purse
+# Setup and checks: docs/local-llm-setup.md
+FROM qwen2.5-coder:7b
 
 PARAMETER num_ctx 4096
 PARAMETER temperature 0.0
