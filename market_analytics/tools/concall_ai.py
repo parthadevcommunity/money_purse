@@ -212,6 +212,93 @@ STOP_WORDS = {
     "we", "our", "us", "do", "not", "no", "but", "if", "so", "than", "then",
 }
 
+COMPARE_SYSTEM = (
+    "You compare two Indian company earnings calls, stock A and stock B.\n"
+    "Use ONLY the facts, figures, and quotes in the two dossiers.\n"
+    "Never invent a number, a quote, a quarter, or an event.\n"
+    "If a field is missing from a dossier, say that the evidence is missing "
+    "and pick the rating that fits.\n"
+    "Write short, simple sentences. No marketing words.\n"
+    "stock_a and stock_b each need:\n"
+    "- executive_summary: 4 to 6 sentences on the latest call.\n"
+    "- pros and cons: 3 to 6 items each, every item tied to a dossier fact or quote.\n"
+    "- execution_and_trust: compare what management promised in older quarters "
+    "with what the latest quarter shows. Use exact figures and quotes. "
+    "If the commitments cover only one quarter, rate insufficient_history.\n"
+    "- tough_questions_handling: use the Q&A counts and the partial or "
+    "not_answered samples. Say how management answered the pushback.\n"
+    "- growth_confidence: separate concrete targets, capex and order book talk "
+    "from vague hedging.\n"
+    "head_to_head_verdict compares the two on execution trust, Q&A transparency, "
+    "and growth conviction, then gives a short overall takeaway.\n"
+    "Return JSON only."
+)
+
+_RATING_TRUST = ["high", "medium", "low", "insufficient_history"]
+_RATING_QA = ["transparent", "mixed", "evasive"]
+_RATING_GROWTH = ["high", "moderate", "cautious"]
+
+
+def _compare_stock_schema(trust: list[str], qa: list[str],
+                          growth: list[str]) -> dict[str, Any]:
+    return {
+        "type": "object",
+        "properties": {
+            "executive_summary": {"type": "string"},
+            "pros": {"type": "array", "items": {"type": "string"}},
+            "cons": {"type": "array", "items": {"type": "string"}},
+            "execution_and_trust": {
+                "type": "object",
+                "properties": {
+                    "rating": {"type": "string", "enum": trust},
+                    "evidence": {"type": "string"},
+                },
+                "required": ["rating", "evidence"],
+            },
+            "tough_questions_handling": {
+                "type": "object",
+                "properties": {
+                    "rating": {"type": "string", "enum": qa},
+                    "qa_stats": {"type": "string"},
+                    "evidence": {"type": "string"},
+                },
+                "required": ["rating", "qa_stats", "evidence"],
+            },
+            "growth_confidence": {
+                "type": "object",
+                "properties": {
+                    "rating": {"type": "string", "enum": growth},
+                    "evidence": {"type": "string"},
+                },
+                "required": ["rating", "evidence"],
+            },
+        },
+        "required": ["executive_summary", "pros", "cons",
+                     "execution_and_trust", "tough_questions_handling",
+                     "growth_confidence"],
+    }
+
+
+COMPARE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "stock_a": _compare_stock_schema(_RATING_TRUST, _RATING_QA, _RATING_GROWTH),
+        "stock_b": _compare_stock_schema(_RATING_TRUST, _RATING_QA, _RATING_GROWTH),
+        "head_to_head_verdict": {
+            "type": "object",
+            "properties": {
+                "stronger_execution_trust": {"type": "string"},
+                "better_qa_transparency": {"type": "string"},
+                "stronger_growth_conviction": {"type": "string"},
+                "overall_takeaway": {"type": "string"},
+            },
+            "required": ["stronger_execution_trust", "better_qa_transparency",
+                         "stronger_growth_conviction", "overall_takeaway"],
+        },
+    },
+    "required": ["stock_a", "stock_b", "head_to_head_verdict"],
+}
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS concall_qa_labels (
     concall_id INTEGER NOT NULL,
