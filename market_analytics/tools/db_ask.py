@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sqlite3
 import urllib.error
@@ -23,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 DEFAULT_DATABASE = "nse_stock_prices.sqlite3"
-DEFAULT_MODEL = "llama3:latest"
+DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "money-purse-analyst:latest")
 DEFAULT_OLLAMA_HOST = "http://127.0.0.1:11434"
 ROOT = Path(__file__).resolve().parents[2]
 GUIDE_PATH = ROOT / "docs" / "llm-data-guide.md"

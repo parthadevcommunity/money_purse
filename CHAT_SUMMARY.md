@@ -388,6 +388,8 @@ Read this file at the start of a new session. It keeps the project context so th
 - 646 backfill rank files under `docs/ranks/` (819 MB) are untracked.
 - Pushed `656ffb5` and `13b1914` to `origin/main`; local app restarted on
   `127.0.0.1:8790`.
+- Default Ollama model is now `money-purse-analyst:latest` in `db_ask`,
+  `concall_ai` and `nse_search_app` (env `OLLAMA_MODEL` overrides it).
 - `db_ask` now returns `transcript_text` rows as text instead of a short
   summary, so "give me the TCS concall transcript" no longer answers "no
   data". One row gives the full text; many rows give the first 20,000

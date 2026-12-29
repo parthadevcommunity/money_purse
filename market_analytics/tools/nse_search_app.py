@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from market_analytics import PROJECT_ROOT
-DEFAULT_MODEL = "llama3:latest"
+DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "money-purse-analyst:latest")
 from market_analytics.tools.nse_search_index import ensure_schema, build_index, search
 from market_analytics.tools.research_context import build_context
 from market_analytics.tools.concall_ai import ask_question as ask_concall

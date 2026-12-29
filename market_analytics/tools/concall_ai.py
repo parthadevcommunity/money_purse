@@ -1,7 +1,7 @@
 """Label concall Q&A and extract goals, topics, and sentiment with an LLM.
 
 Uses a local Ollama model by default (``OLLAMA_HOST``, ``OLLAMA_MODEL``,
-default ``llama3:latest``). No API key is needed. Every row records the model
+default ``money-purse-analyst:latest``). No API key is needed. Every row records the model
 and the time it was made.
 
 Tables:
@@ -46,7 +46,7 @@ from market_analytics import PROJECT_ROOT
 
 ROOT = PROJECT_ROOT
 DEFAULT_DATABASE = ROOT / "nse_stock_prices.sqlite3"
-DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "llama3:latest")
+DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "money-purse-analyst:latest")
 LM_STUDIO_HOST = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/")
 CHAT_URL = LM_STUDIO_HOST + "/api/chat"
 

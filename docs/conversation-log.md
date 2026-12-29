@@ -292,3 +292,11 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Checked: py_compile passed. CLI: "give me concall transcript of TCS" returns 20,081 chars; "give me the TCS Q2 FY27 concall transcript" returns the full 51,313 chars; count and summary questions still answer correctly. `/api/ask?scope=db` on the restarted app returns 51,313 characters with `SELECT * FROM concall_transcripts WHERE symbol='TCS' AND quarter_end='2026-09-30'`.
 - Open: the app and CLI still default to `llama3:latest`, not the tuned `money-purse-analyst`. The web page was not viewed in a browser.
 - Next: point `DEFAULT_MODEL` at `money-purse-analyst` if the tuned model should be the default.
+
+### 2026-12-29 - Use the tuned model by default (13:55 IST)
+
+- Goal: Make the tuned Ollama model the default for the ask paths.
+- Changed: `DEFAULT_MODEL` is now `money-purse-analyst:latest` in `market_analytics/tools/db_ask.py`, `market_analytics/tools/nse_search_app.py` and `market_analytics/tools/concall_ai.py`; `OLLAMA_MODEL` still overrides it. `docs/llm-data-guide.md` and `CHAT_SUMMARY.md` updated.
+- Checked: py_compile passed for the three files; app restarted. `/api/ask?scope=db` answered "There are 8 TCS concalls stored.", "The TCS Q2 FY27 concall summary sentiment is positive.", and a V2 momentum question.
+- Open: the V2 momentum question returned `SELECT rank, score, momentum_status, snapshot_date ...` without `symbol`, so the answer had no stock name. That is a model column-choice weakness, not the model switch.
+- Next: add a Modelfile rule to always select the label columns (`symbol`, `snapshot_date`) when the question asks "which stock", then rebuild the model and re-run the eval.
