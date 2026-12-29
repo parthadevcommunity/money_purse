@@ -14,7 +14,12 @@ from market_analytics import PROJECT_ROOT
 DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:7b")
 from market_analytics.tools.nse_search_index import ensure_schema, build_index, search
 from market_analytics.tools.research_context import build_context
-from market_analytics.tools.concall_ai import ask_question as ask_concall
+from market_analytics.tools.concall_ai import (
+    CompareError as ConcallCompareError,
+    ask_question as ask_concall,
+    run_compare as run_concall_compare,
+    save_comparison as save_concall_comparison,
+)
 from market_analytics.tools.db_ask import ask_question as ask_database
 from market_analytics.tools.twitter_news import to_ist as _twitter_to_ist
 
@@ -667,6 +672,78 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             finally:
                 db.close()
             body = json.dumps(result).encode()
+            self._respond_json(body)
+            return
+
+        if route == "/api/compare":
+            symbol_a = query.get("a", [""])[0].strip().upper()
+            symbol_b = query.get("b", [""])[0].strip().upper()
+            pair = query.get("symbols", [""])[0].strip()
+            if pair:
+                parts = [part.strip().upper() for part in pair.replace(";", ",").split(",")
+                         if part.strip()]
+                if len(parts) >= 2:
+                    symbol_a, symbol_b = parts[0], parts[1]
+            if not symbol_a or not symbol_b:
+                self._respond_json(
+                    json.dumps({"error": "Give two symbols, for example ?a=TCS&b=INFY"}).encode(),
+                    status=400,
+                )
+                return
+            quarter = query.get("quarter", [""])[0].strip() or None
+            try:
+                quarters = int(query.get("quarters", ["4"])[0])
+            except ValueError:
+                quarters = 4
+            quarters = max(1, min(quarters, 12))
+            model = query.get("model", [DEFAULT_MODEL])[0].strip() or DEFAULT_MODEL
+            apply_row = query.get("apply", ["0"])[0].strip().lower() in ("1", "true", "yes")
+            db = sqlite3.connect(self.database_path, timeout=60)
+            db.row_factory = sqlite3.Row
+            try:
+                bundle = run_concall_compare(db, symbol_a, symbol_b, quarter,
+                                             quarters, model)
+                saved_id = None
+                if apply_row:
+                    saved_id = save_concall_comparison(
+                        db, bundle["symbol_a"], bundle["symbol_b"],
+                        bundle["quarter_a"], bundle["quarter_b"],
+                        bundle["result"],
+                        {"stock_a": bundle["dossiers"][0],
+                         "stock_b": bundle["dossiers"][1]},
+                        bundle["markdown"], model,
+                    )
+            except ConcallCompareError as error:
+                self._respond_json(
+                    json.dumps({"error": str(error)}).encode(), status=400
+                )
+                return
+            except Exception as error:  # noqa: BLE001 - report, do not crash
+                self._respond_json(
+                    json.dumps({"error": str(error)}).encode(), status=500
+                )
+                return
+            finally:
+                try:
+                    db.close()
+                except sqlite3.Error:
+                    pass
+            body = json.dumps(
+                {
+                    "symbol_a": bundle["symbol_a"],
+                    "symbol_b": bundle["symbol_b"],
+                    "quarter_a": bundle["quarter_a"],
+                    "quarter_b": bundle["quarter_b"],
+                    "model": bundle["model"],
+                    "tokens": bundle["tokens"],
+                    "notes": bundle["notes"],
+                    "problems": bundle["problems"],
+                    "result": bundle["result"],
+                    "markdown": bundle["markdown"],
+                    "saved_id": saved_id,
+                },
+                ensure_ascii=False,
+            ).encode()
             self._respond_json(body)
             return
 

@@ -84,6 +84,19 @@
     </div>
     <div id="ask-result" class="status" style="margin-top:10px;white-space:pre-wrap"></div>
   </div>
+  <div class="block" id="compare-block" style="margin-bottom:18px">
+    <h3>Compare two concalls</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input id="cmp-a" type="text" placeholder="Stock A, e.g. TCS" style="max-width:140px">
+      <input id="cmp-b" type="text" placeholder="Stock B, e.g. RELIANCE" style="max-width:140px">
+      <input id="cmp-quarter" type="text" placeholder="Quarter end (optional)" style="max-width:170px">
+      <input id="cmp-quarters" type="number" min="1" max="12" value="4" title="History quarters" style="max-width:80px">
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px"><input id="cmp-save" type="checkbox"> Save result</label>
+      <button id="cmp-btn" type="button">Compare</button>
+    </div>
+    <div id="cmp-status" class="status" style="margin-top:8px"></div>
+    <div id="cmp-result"></div>
+  </div>
   <div class="toolbar">
     <select id="mode" aria-label="Search mode">
       <option value="news" selected>News</option>
@@ -408,6 +421,66 @@ document.querySelector('#ask-btn').addEventListener('click', async () => {
     }
     res.textContent = out || 'No answer.';
   } catch(e){ res.textContent = 'Ask failed.'; }
+});
+function compareStockBlock(stock, symbol){
+  if(!stock) return '';
+  const trust = stock.execution_and_trust || {}, tough = stock.tough_questions_handling || {}, growth = stock.growth_confidence || {};
+  const list = (items) => (items && items.length) ? '<ul>' + items.map(x => `<li>${escapeHtml(x)}</li>`).join('') + '</ul>' : '<div class="status">none</div>';
+  return `
+    <div class="block">
+      <div class="brief-head"><div class="symbol">${escapeHtml(symbol)}</div></div>
+      <p>${escapeHtml(stock.executive_summary || '')}</p>
+      <div class="grid">
+        <div class="cell"><div class="k">Execution &amp; trust</div><div class="v">${escapeHtml(trust.rating || '—')}</div></div>
+        <div class="cell"><div class="k">Tough questions</div><div class="v">${escapeHtml(tough.rating || '—')}</div></div>
+        <div class="cell"><div class="k">Growth confidence</div><div class="v">${escapeHtml(growth.rating || '—')}</div></div>
+      </div>
+      <h3 style="margin-top:12px">Pros</h3>${list(stock.pros)}
+      <h3>Cons</h3>${list(stock.cons)}
+      <p><strong>Execution and trust:</strong> ${escapeHtml(trust.evidence || '—')}</p>
+      <p><strong>Tough questions</strong> (${escapeHtml(tough.qa_stats || 'no counts')}): ${escapeHtml(tough.evidence || '—')}</p>
+      <p><strong>Growth confidence:</strong> ${escapeHtml(growth.evidence || '—')}</p>
+    </div>`;
+}
+function renderCompare(d){
+  const res = document.querySelector('#cmp-result');
+  if(d.error){ res.innerHTML = `<div class="empty">${escapeHtml(d.error)}</div>`; return; }
+  const r = d.result || {}, v = r.head_to_head_verdict || {};
+  const notes = Object.entries(d.notes || {}).flatMap(([s, list]) => (list || []).map(n => `${s}: ${n}`));
+  const tokens = Object.entries(d.tokens || {}).map(([s, n]) => `${s} ${n}`).join(' · ');
+  res.innerHTML = `
+    <div class="status">${escapeHtml(d.symbol_a)} (${escapeHtml(d.quarter_a || '—')}) vs ${escapeHtml(d.symbol_b)} (${escapeHtml(d.quarter_b || '—')}) · ${escapeHtml(d.model)}</div>
+    ${compareStockBlock(r.stock_a, d.symbol_a)}
+    ${compareStockBlock(r.stock_b, d.symbol_b)}
+    <div class="block">
+      <h3>Head to head</h3>
+      <p><strong>Execution and trust:</strong> ${escapeHtml(v.stronger_execution_trust || '—')}</p>
+      <p><strong>Q&amp;A transparency:</strong> ${escapeHtml(v.better_qa_transparency || '—')}</p>
+      <p><strong>Growth conviction:</strong> ${escapeHtml(v.stronger_growth_conviction || '—')}</p>
+      <p><strong>Takeaway:</strong> ${escapeHtml(v.overall_takeaway || '—')}</p>
+    </div>
+    <div class="status">Dossier tokens: ${escapeHtml(tokens)}${d.saved_id ? ' · saved as row ' + d.saved_id : ''}${notes.length ? '<br>' + notes.map(escapeHtml).join('<br>') : ''}</div>`;
+}
+document.querySelector('#cmp-btn').addEventListener('click', async () => {
+  const st = document.querySelector('#cmp-status'), res = document.querySelector('#cmp-result');
+  const a = document.querySelector('#cmp-a').value.trim().toUpperCase();
+  const b = document.querySelector('#cmp-b').value.trim().toUpperCase();
+  if(!a || !b){ st.textContent = 'Type two symbols first.'; return; }
+  const params = new URLSearchParams({ a, b });
+  const quarter = document.querySelector('#cmp-quarter').value.trim();
+  if(quarter) params.set('quarter', quarter);
+  const quarters = document.querySelector('#cmp-quarters').value.trim();
+  if(quarters) params.set('quarters', quarters);
+  if(document.querySelector('#cmp-save').checked) params.set('apply', '1');
+  st.textContent = 'Reading saved rows and asking the model… this takes about two minutes.';
+  res.innerHTML = '';
+  try {
+    const r = await fetch(`/api/compare?${params.toString()}`);
+    const d = await r.json();
+    renderCompare(d);
+    st.textContent = d.error ? 'Compare failed.' : 'Done.';
+    if(document.querySelector('#cmp-save').checked && d.saved_id) st.textContent = 'Done and saved.';
+  } catch(e){ st.textContent = 'Compare failed.'; }
 });
 document.querySelector('#ask-samples').addEventListener('change', (e) => {
   const v = e.target.value;

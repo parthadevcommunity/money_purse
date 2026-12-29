@@ -1645,52 +1645,48 @@ def _save_comparison(db: sqlite3.Connection, symbol_a: str, symbol_b: str,
     return int(cursor.lastrowid or 0)
 
 
-def cmd_compare(args: argparse.Namespace) -> int:
-    symbols = [symbol.upper() for symbol in args.symbols]
-    if len(symbols) != 2:
-        print("compare needs exactly two symbols.")
-        return 1
+# Public alias, used by the local web app.
+save_comparison = _save_comparison
+
+
+class CompareError(RuntimeError):
+    """Raised when a comparison cannot run, with a message for the user."""
+
+
+def run_compare(db: sqlite3.Connection, symbol_a: str, symbol_b: str,
+                quarter: str | None = None, quarters: int = 4,
+                model: str = DEFAULT_MODEL) -> dict[str, Any]:
+    """Compare two stocks from saved rows and return the result bundle.
+
+    The CLI and the local web app both call this. It writes nothing.
+    """
+    symbols = [symbol_a.strip().upper(), symbol_b.strip().upper()]
+    if not all(symbols):
+        raise CompareError("Give two symbols.")
     if symbols[0] == symbols[1]:
-        print("Give two different symbols.")
-        return 1
-    db = sqlite3.connect(args.database, timeout=60)
-    db.row_factory = sqlite3.Row
+        raise CompareError("Give two different symbols.")
     ensure_schema(db)
-    dossiers = [_build_stock_dossier(db, symbol, args.quarter, args.quarters)
+    dossiers = [_build_stock_dossier(db, symbol, quarter, quarters)
                 for symbol in symbols]
     missing = [dossier["symbol"] for dossier in dossiers
                if dossier["overview"] is None]
     if missing:
+        lines = []
         for dossier in dossiers:
             if dossier["overview"] is None:
-                for note in dossier["notes"]:
-                    print(f"{dossier['symbol']}: {note}")
+                lines.extend(f"{dossier['symbol']}: {note}"
+                             for note in dossier["notes"])
         for symbol in missing:
-            print(f"Save the inputs for {symbol} first:")
-            print(f"  python3 -m market_analytics.tools.concall_ai qa --symbol {symbol} --apply")
-            print(f"  python3 -m market_analytics.tools.concall_ai extract --symbol {symbol} --apply")
-        return 1
-    quarter_a = dossiers[0]["quarter_end"]
-    quarter_b = dossiers[1]["quarter_end"]
-    print(f"Comparing {symbols[0]} ({quarter_a}) with {symbols[1]} ({quarter_b})"
-          f" using {args.model}")
-    print("Dossier tokens:", {dossier["symbol"]: _dossier_tokens(dossier)
-                               for dossier in dossiers})
-    for dossier in dossiers:
-        for note in dossier["notes"]:
-            print(f"note ({dossier['symbol']}): {note}")
+            lines.append(
+                f"Save the inputs for {symbol} first: qa --symbol {symbol} --apply, "
+                f"then extract --symbol {symbol} --apply"
+            )
+        raise CompareError("\n".join(lines))
     payload = _compare_payload(dossiers[0], dossiers[1])
-    try:
-        result = _chat_json(COMPARE_SYSTEM, payload, COMPARE_SCHEMA, args.model)
-    except (RuntimeError, requests.RequestException) as error:
-        print(f"compare failed: {error}")
-        return 1
+    result = _chat_json(COMPARE_SYSTEM, payload, COMPARE_SCHEMA, model)
     _apply_qa_stats(result, dossiers)
     problems = _verdict_problems(result, symbols[0], symbols[1])
     if problems:
-        print("First answer failed the checks, asking again:")
-        for problem in problems:
-            print(f"  - {problem}")
         retry_payload = (
             payload
             + "\n\nYour last answer failed these checks: "
@@ -1698,25 +1694,59 @@ def cmd_compare(args: argparse.Namespace) -> int:
             + ". Answer each verdict field with 2 to 4 sentences and name both "
             + f"{symbols[0]} and {symbols[1]}, using the FACTS numbers."
         )
-        try:
-            result = _chat_json(COMPARE_SYSTEM, retry_payload, COMPARE_SCHEMA,
-                                args.model)
-        except (RuntimeError, requests.RequestException) as error:
-            print(f"compare retry failed: {error}")
-            return 1
+        result = _chat_json(COMPARE_SYSTEM, retry_payload, COMPARE_SCHEMA, model)
         _apply_qa_stats(result, dossiers)
-        left = _verdict_problems(result, symbols[0], symbols[1])
-        if left:
-            print("Verdict is still thin: " + "; ".join(left))
-    _print_compare(result, symbols[0], symbols[1])
+        problems = _verdict_problems(result, symbols[0], symbols[1])
+    markdown = _compare_markdown(result, symbols[0], symbols[1], model,
+                                 dossiers[0]["quarter_end"],
+                                 dossiers[1]["quarter_end"])
+    return {
+        "symbol_a": symbols[0],
+        "symbol_b": symbols[1],
+        "quarter_a": dossiers[0]["quarter_end"],
+        "quarter_b": dossiers[1]["quarter_end"],
+        "model": model,
+        "tokens": {dossier["symbol"]: _dossier_tokens(dossier)
+                   for dossier in dossiers},
+        "notes": {dossier["symbol"]: dossier["notes"] for dossier in dossiers},
+        "result": result,
+        "problems": problems,
+        "markdown": markdown,
+        "dossiers": dossiers,
+    }
+
+
+def cmd_compare(args: argparse.Namespace) -> int:
+    db = sqlite3.connect(args.database, timeout=60)
+    db.row_factory = sqlite3.Row
+    try:
+        bundle = run_compare(db, args.symbols[0], args.symbols[1],
+                             args.quarter, args.quarters, args.model)
+    except CompareError as error:
+        for line in str(error).splitlines():
+            print(line)
+        return 1
+    except (RuntimeError, requests.RequestException) as error:
+        print(f"compare failed: {error}")
+        return 1
+    print(f"Comparing {bundle['symbol_a']} ({bundle['quarter_a']}) with "
+          f"{bundle['symbol_b']} ({bundle['quarter_b']}) using {args.model}")
+    print("Dossier tokens:", bundle["tokens"])
+    for symbol, notes in bundle["notes"].items():
+        for note in notes:
+            print(f"note ({symbol}): {note}")
+    if bundle["problems"]:
+        print("Verdict is still thin: " + "; ".join(bundle["problems"]))
+    _print_compare(bundle["result"], bundle["symbol_a"], bundle["symbol_b"])
     if not args.apply:
         print("\nDry run. Add --apply to write rows.")
         return 0
-    markdown = _compare_markdown(result, symbols[0], symbols[1], args.model,
-                                 quarter_a, quarter_b)
-    evidence = {"stock_a": dossiers[0], "stock_b": dossiers[1]}
-    row_id = _save_comparison(db, symbols[0], symbols[1], quarter_a, quarter_b,
-                              result, evidence, markdown, args.model)
+    row_id = _save_comparison(db, bundle["symbol_a"], bundle["symbol_b"],
+                              bundle["quarter_a"], bundle["quarter_b"],
+                              bundle["result"],
+                              {"stock_a": bundle["dossiers"][0],
+                               "stock_b": bundle["dossiers"][1]},
+                              bundle["markdown"], args.model)
     print(f"\nSaved as concall_comparisons id={row_id}")
     return 0
 
