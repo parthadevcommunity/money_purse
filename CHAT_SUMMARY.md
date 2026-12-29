@@ -388,8 +388,16 @@ Read this file at the start of a new session. It keeps the project context so th
 - 646 backfill rank files under `docs/ranks/` (819 MB) are untracked.
 - Pushed `656ffb5` and `13b1914` to `origin/main`; local app restarted on
   `127.0.0.1:8790`.
-- Default Ollama model is now `money-purse-analyst:latest` in `db_ask`,
+- Default Ollama model is now `qwen2.5-coder:7b` (4.7 GB) in `db_ask`,
   `concall_ai` and `nse_search_app` (env `OLLAMA_MODEL` overrides it).
+  `money-purse-analyst:latest` is still installed but runs on the
+  removed `llama3` base.
+- `gpt-oss:120b` was deleted: 65 GB cannot run on 16 GB RAM. Disk free
+  went from 31 GB to about 90 GB.
+- `db_ask` has a SQL gate: for "which stock" questions it asks the model
+  again when the SQL returns no `symbol` column.
+- `SUMMARY_SYSTEM` says INR crore only for `_cr` columns, and never
+  "no data" when rows exist.
 - Ask prompt (db_ask `SQL_SYSTEM` and `Modelfile.money_purse`) now says:
   always select `symbol` for "which stock" questions, rank 1 is best
   (ORDER BY rank ASC), PE/PB/ROE exist, order by the asked metric,
