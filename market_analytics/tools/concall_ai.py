@@ -886,6 +886,196 @@ def _save_extract(db: sqlite3.Connection, concall_id: int,
     }
 
 
+COMPARE_TOPICS = (
+    "growth", "demand", "capex", "margin", "order_book", "guidance",
+    "pricing", "capacity",
+)
+DOSSIER_MAX_QA = 6
+DOSSIER_MAX_COMMITMENTS = 25
+DOSSIER_MAX_TOPICS = 8
+
+
+def _clip(text: str | None, size: int) -> str:
+    """Cut text to size characters and mark the cut."""
+    value = (text or "").strip()
+    if len(value) <= size:
+        return value
+    return value[:size].rstrip() + "..."
+
+
+def _json_items(value: str | None, limit: int) -> list[str]:
+    """Read a JSON list column and keep the first limit items as text."""
+    try:
+        items = json.loads(value or "[]")
+    except json.JSONDecodeError:
+        return []
+    if not isinstance(items, list):
+        return []
+    return [str(item) for item in items[:limit]]
+
+
+def _summary_quarter(db: sqlite3.Connection, symbol: str,
+                     quarter_end: str | None) -> sqlite3.Row | None:
+    """Return the concall_summary row for a symbol, or the latest one."""
+    sql = "SELECT * FROM concall_summary WHERE symbol = ?"
+    params: list[Any] = [symbol]
+    if quarter_end:
+        sql += " AND quarter_end = ?"
+        params.append(quarter_end)
+    sql += " ORDER BY quarter_end DESC LIMIT 1"
+    return db.execute(sql, params).fetchone()
+
+
+def _build_stock_dossier(db: sqlite3.Connection, symbol: str,
+                        quarter_end: str | None = None,
+                        history_quarters: int = 4) -> dict[str, Any]:
+    """Build one compact evidence bundle for a symbol.
+
+    Reads only saved rows: summary, commitments, Q&A labels, and topic stance.
+    No transcript text goes in, so the result stays small enough for a local
+    model with a 16k context.
+    """
+    db.row_factory = sqlite3.Row
+    symbol = symbol.upper()
+    dossier: dict[str, Any] = {"symbol": symbol, "quarter_end": None,
+                               "overview": None, "commitments": [],
+                               "qa": None, "stance": [], "notes": []}
+    summary = _summary_quarter(db, symbol, quarter_end)
+    if summary is None:
+        dossier["notes"].append(
+            f"no concall_summary row for {symbol}"
+            + (f" in {quarter_end}" if quarter_end else "")
+        )
+        return dossier
+    target = summary["quarter_end"]
+    dossier["quarter_end"] = target
+    dossier["overview"] = {
+        "quarter_end": target,
+        "sentiment": summary["sentiment"],
+        "summary": _clip(summary["summary"], 550),
+        "positives": _json_items(summary["positives_json"], 4),
+        "negatives": _json_items(summary["negatives_json"], 4),
+        "risks": _json_items(summary["risks_json"], 4),
+    }
+
+    # Historical commitments, oldest first, limited to the last N quarters.
+    rows = db.execute(
+        """SELECT quarter_end, category, metric, target_text, target_value,
+                  target_unit, target_period, direction, quote, quote_found
+           FROM concall_commitments WHERE symbol = ?
+           ORDER BY quarter_end ASC, id ASC""",
+        (symbol,),
+    ).fetchall()
+    quarters = sorted({row["quarter_end"] for row in rows})
+    keep = set(quarters[-history_quarters:]) if history_quarters > 0 else set(quarters)
+    commitments: list[dict[str, Any]] = []
+    for row in rows:
+        if row["quarter_end"] not in keep:
+            continue
+        commitments.append({
+            "quarter_end": row["quarter_end"],
+            "category": row["category"],
+            "metric": row["metric"],
+            "target_text": _clip(row["target_text"], 300),
+            "target_value": row["target_value"],
+            "target_unit": row["target_unit"],
+            "target_period": row["target_period"],
+            "direction": row["direction"],
+            "quote": _clip(row["quote"], 220),
+            "quote_found": bool(row["quote_found"]),
+        })
+    dossier["commitments"] = commitments[-DOSSIER_MAX_COMMITMENTS:]
+    dossier["commitment_quarters"] = [q for q in quarters if q in keep]
+    if len(dossier["commitment_quarters"]) < 2:
+        dossier["notes"].append(
+            "commitments cover only one quarter, so delivery cannot be tested"
+        )
+    if not commitments:
+        dossier["notes"].append("no concall_commitments rows")
+
+    # Tough questions in the target quarter.
+    counts = {label: 0 for label in QA_LABELS}
+    for row in db.execute(
+        """SELECT label, COUNT(*) AS n FROM concall_qa_labels
+           WHERE symbol = ? AND quarter_end = ? GROUP BY label""",
+        (symbol, target),
+    ):
+        if row["label"] in counts:
+            counts[row["label"]] = row["n"]
+    tough = [
+        {
+            "seq": row["seq"],
+            "question_speaker": row["question_speaker"],
+            "question_firm": row["question_firm"],
+            "question_text": _clip(row["question_text"], 400),
+            "answer_text": _clip(row["answer_text"], 700),
+            "label": row["label"],
+            "reason": _clip(row["reason"], 200),
+        }
+        for row in db.execute(
+            """SELECT q.seq, q.question_speaker, q.question_firm, q.question_text,
+                      q.answer_text, l.label, l.reason
+               FROM concall_qa q
+               JOIN concall_qa_labels l
+                 ON l.concall_id = q.concall_id AND l.seq = q.seq
+               WHERE q.concall_id = ? AND l.label IN ('partial', 'not_answered')
+               ORDER BY q.seq LIMIT ?""",
+            (summary["concall_id"], DOSSIER_MAX_QA),
+        )
+    ]
+    total_qa = sum(counts.values())
+    dossier["qa"] = {
+        "answered": counts["answered"],
+        "partial": counts["partial"],
+        "not_answered": counts["not_answered"],
+        "total_labelled": total_qa,
+        "tough": tough,
+    }
+    if not total_qa:
+        dossier["notes"].append(
+            "no Q&A labels for this quarter, so pushback handling cannot be read"
+        )
+
+    # Growth, demand, capex and margin stance for the target quarter.
+    stance_rows = db.execute(
+        """SELECT topic, stance, summary, quote FROM concall_topic_stance
+           WHERE symbol = ? AND quarter_end = ?
+           ORDER BY evidence_count DESC, topic ASC""",
+        (symbol, target),
+    ).fetchall()
+    preferred = [row for row in stance_rows if row["topic"] in COMPARE_TOPICS]
+    others = [row for row in stance_rows if row["topic"] not in COMPARE_TOPICS]
+    for row in (preferred + others)[:DOSSIER_MAX_TOPICS]:
+        dossier["stance"].append({
+            "topic": row["topic"],
+            "stance": row["stance"],
+            "summary": _clip(row["summary"], 220),
+            "quote": _clip(row["quote"], 180),
+        })
+    if not dossier["stance"]:
+        dossier["notes"].append("no concall_topic_stance rows for this quarter")
+    return dossier
+
+
+def _dossier_tokens(dossier: dict[str, Any]) -> int:
+    """Rough token count of a dossier (about four characters per token)."""
+    return len(json.dumps(dossier, ensure_ascii=False)) // 4
+
+
+def cmd_dossier(args: argparse.Namespace) -> int:
+    db = sqlite3.connect(args.database, timeout=60)
+    db.row_factory = sqlite3.Row
+    ensure_schema(db)
+    for symbol in args.symbols:
+        dossier = _build_stock_dossier(db, symbol, args.quarter, args.quarters)
+        print(f"== {symbol.upper()} ({_dossier_tokens(dossier)} tokens)")
+        if dossier["notes"]:
+            for note in dossier["notes"]:
+                print(f"  note: {note}")
+        print(json.dumps(dossier, indent=2, ensure_ascii=False))
+    return 0
+
+
 def cmd_extract(args: argparse.Namespace) -> int:
     db = sqlite3.connect(args.database, timeout=60)
     db.row_factory = sqlite3.Row
@@ -1202,6 +1392,12 @@ def main() -> int:
     ask.add_argument("--context-chars", type=int, default=9000)
     ask.add_argument("--model", default=DEFAULT_MODEL)
     ask.set_defaults(func=cmd_ask)
+
+    dossier = sub.add_parser("dossier", help="print the evidence bundle used by compare")
+    dossier.add_argument("--symbols", nargs="+", required=True)
+    dossier.add_argument("--quarter")
+    dossier.add_argument("--quarters", type=int, default=4)
+    dossier.set_defaults(func=cmd_dossier)
 
     show = sub.add_parser("show", help="print saved labels and extracted items")
     show.add_argument("--symbol", required=True)
