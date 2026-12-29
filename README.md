@@ -31,11 +31,11 @@ and need no API key. On a new machine, run this once:
 
 ```bash
 pip3 install -r requirements.txt
-./scripts/setup_local_llm.sh          # starts Ollama, pulls qwen2.5-coder:7b, tests it
+./scripts/setup_local_llm.sh          # starts Ollama, pulls qwen3:8b, tests it
 python3 scripts/verify_local_llm.py   # full check with two database questions
 ```
 
-Model and server come from `OLLAMA_MODEL` (default `qwen2.5-coder:7b`) and
+Model and server come from `OLLAMA_MODEL` (default `qwen3:8b`) and
 `OLLAMA_HOST` (default `http://127.0.0.1:11434`). Full commands, hardware
 needs and fixes: `docs/local-llm-setup.md`.
 

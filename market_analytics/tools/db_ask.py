@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 DEFAULT_DATABASE = "nse_stock_prices.sqlite3"
-DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:7b")
+DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "qwen3:8b")
 DEFAULT_OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/")
 ROOT = Path(__file__).resolve().parents[2]
 GUIDE_PATH = ROOT / "docs" / "llm-data-guide.md"
@@ -51,6 +51,7 @@ def _chat_json(system: str, user: str, schema: dict[str, Any], model: str,
         ],
         "stream": False,
         "format": schema,
+        "think": False,
         "options": {"temperature": 0, "num_ctx": 8192},
     }
     request = urllib.request.Request(

@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from market_analytics import PROJECT_ROOT
-DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:7b")
+DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "qwen3:8b")
 from market_analytics.tools.nse_search_index import ensure_schema, build_index, search
 from market_analytics.tools.research_context import build_context
 from market_analytics.tools.concall_ai import (

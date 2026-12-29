@@ -1,7 +1,7 @@
 """Label concall Q&A and extract goals, topics, and sentiment with an LLM.
 
 Uses a local Ollama model by default (``OLLAMA_HOST``, ``OLLAMA_MODEL``,
-default ``qwen2.5-coder:7b``). No API key is needed. Every row records the model
+default ``qwen3:8b``). No API key is needed. Every row records the model
 and the time it was made. Setup: see ``docs/local-llm-setup.md``.
 
 Tables:
@@ -55,7 +55,7 @@ from market_analytics import PROJECT_ROOT
 
 ROOT = PROJECT_ROOT
 DEFAULT_DATABASE = ROOT / "nse_stock_prices.sqlite3"
-DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:7b")
+DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "qwen3:8b")
 LM_STUDIO_HOST = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/")
 CHAT_URL = LM_STUDIO_HOST + "/api/chat"
 
@@ -454,6 +454,7 @@ def _chat_json(system: str, user: str, schema: dict[str, Any],
         ],
         "format": schema,
         "stream": False,
+        "think": False,
         "options": {"temperature": 0, "num_ctx": 16384, "num_predict": 6144, "stop": []},
     }
     try:

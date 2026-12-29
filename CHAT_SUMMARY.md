@@ -444,3 +444,11 @@ Read this file at the start of a new session. It keeps the project context so th
 - Checked: real TCS vs RELIANCE run, 81 s, valid JSON, row saved.
 - Open: only TCS and RELIANCE have summaries; commitments cover one quarter.
 - The 500-question test was stopped at 250/500 with 0 failures and kept.
+
+## 2026-12-29 18:10 IST - Default model is now qwen3:8b
+
+- Deleted `qwen2.5-coder:7b` (4.7 GB). Only `qwen3:8b` remains.
+- Default model changed in db_ask, concall_ai, nse_search_app, eval_batch,
+  verify_local_llm, setup_local_llm.sh and the Modelfile.
+- Added `"think": False` to the Ollama chat calls so qwen3 returns JSON.
+- Checked: verify_local_llm 5/5 PASS; db_ask and concall compare work.

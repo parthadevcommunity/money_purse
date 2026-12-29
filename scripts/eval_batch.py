@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EVAL = ROOT / "eval_500.jsonl"
 DB = ROOT / "nse_stock_prices.sqlite3"
 HOST = "http://127.0.0.1:11434"
-MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:7b")
+MODEL = os.environ.get("OLLAMA_MODEL", "qwen3:8b")
 
 def load_questions():
     qs = []

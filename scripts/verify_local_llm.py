@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:7b")
+DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "qwen3:8b")
 DEFAULT_HOST = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/")
 
 RESULTS: list[tuple[str, bool, str]] = []
@@ -65,6 +65,7 @@ def check_chat(host: str, model: str) -> None:
     body = {
         "model": model,
         "messages": [{"role": "user", "content": "Reply with the single word OK."}],
+        "think": False,
         "stream": False,
         "options": {"temperature": 0, "num_predict": 8},
     }

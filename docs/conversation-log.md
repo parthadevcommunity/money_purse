@@ -356,3 +356,13 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Checked: py_compile passed after each edit. Dossier sizes: TCS 4244 tokens, RELIANCE 3100, INFY returns a note and no error. `compare --symbols TCS INFY` prints the missing-input message and returns 1. Real runs on TCS vs RELIANCE gave valid JSON in 81 seconds; the report and the Markdown row look right. Rows saved in `concall_comparisons`: id=1 (weak first run) and id=2 (good run).
 - Open: only TCS and RELIANCE have `concall_summary` rows, and commitments cover one quarter each, so execution trust reads `insufficient_history` for both. RELIANCE has no Q&A labels, so its Q&A rating is `insufficient_data`. `docs/concall-handoff-brief.txt` had a wrong `--symbols` flag for `extract`; corrected to `--symbol`.
 - Next: run `qa --apply` and `extract --apply` for INFY and more quarters, then compare TCS vs INFY with real history.
+
+### 2026-12-29 - Switch default model to qwen3:8b (18:10 IST)
+
+- Goal: Delete the older model to save space and move the default to qwen3:8b.
+- Deleted: `qwen2.5-coder:7b` (4.7 GB). `ollama list` now shows only `qwen3:8b` (5.2 GB).
+- Changed: default model name in `market_analytics/tools/db_ask.py`, `concall_ai.py`, `nse_search_app.py`, `scripts/eval_batch.py`, `scripts/verify_local_llm.py`, `scripts/setup_local_llm.sh`, `Modelfile.money_purse`, and the docs.
+- Changed: both `_chat_json` functions now send `"think": False`, so qwen3 returns JSON instead of a thinking block. `scripts/verify_local_llm.py` does the same for its chat check.
+- Checked: `verify_local_llm.py` = 5/5 PASS. `db_ask` answered "highest PE" correctly. `concall_ai compare TCS vs RELIANCE` gave valid JSON with a multi-sentence verdict. Py_compile passed for all files.
+- Open: the app now uses qwen3 by default; the UI compare call still takes about 3 minutes per run.
+- Next: optionally re-run the 500-question test on qwen3.

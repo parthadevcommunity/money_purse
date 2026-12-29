@@ -12,7 +12,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-MODEL="${OLLAMA_MODEL:-qwen2.5-coder:7b}"
+MODEL="${OLLAMA_MODEL:-qwen3:8b}"
 HOST="${OLLAMA_HOST:-http://127.0.0.1:11434}"
 HOST="${HOST%/}"
 API="$HOST/api"

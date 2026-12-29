@@ -22,7 +22,7 @@ standard library code (`urllib`). `concall_ai` also imports `requests`.
 
 | Item | Value |
 |---|---|
-| Model | `qwen2.5-coder:7b` (4.7 GB on disk) |
+| Model | `qwen3:8b` (5.2 GB on disk) |
 | RAM to load it | about 6 GB. 8 GB minimum, 16 GB comfortable. |
 | Free disk | about 5 GB for the model. Keep 10 GB free. |
 | Ollama | version 0.40 or newer was tested (0.40.26) |
@@ -104,7 +104,7 @@ python3 scripts/verify_local_llm.py --skip-db          # no model load, fast
 python3 scripts/verify_local_llm.py --model llama3.2:3b
 
 # use the model directly
-ollama run qwen2.5-coder:7b
+ollama run qwen3:8b
 ollama list
 ollama ps            # shows what is loaded in RAM
 ollama rm <model>    # frees disk
@@ -117,7 +117,7 @@ the `.env` file if your shell loads it.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `OLLAMA_MODEL` | `qwen2.5-coder:7b` | Model name. Must be in `ollama list`. |
+| `OLLAMA_MODEL` | `qwen3:8b` | Model name. Must be in `ollama list`. |
 | `OLLAMA_HOST` | `http://127.0.0.1:11434` | Server URL. Change it only if Ollama runs on another port or machine. |
 
 ```bash
@@ -147,12 +147,12 @@ again after a crash. It does not start Ollama.
 when you want the rules in direct chat:
 
 ```bash
-ollama pull qwen2.5-coder:7b
+ollama pull qwen3:8b
 ollama create money-purse-analyst -f Modelfile.money_purse
 ollama run money-purse-analyst
 ```
 
-The base is `qwen2.5-coder:7b`. The build copies the weights, so it adds no
+The base is `qwen3:8b`. The build copies the weights, so it adds no
 large new files. Build time is a few seconds.
 
 `db_ask` does not need this model. It sends its own `SQL_SYSTEM` prompt on every
@@ -164,7 +164,7 @@ only for direct chat, or when a tool has no prompt of its own.
 | Symptom | Cause | Fix |
 |---|---|---|
 | `Connection refused` or `urlopen error` | Ollama server is not running | `ollama serve`, or `brew services start ollama` |
-| `model "..." not found` | Model not pulled, or name has a typo | `ollama pull qwen2.5-coder:7b`, then `ollama list` |
+| `model "..." not found` | Model not pulled, or name has a typo | `ollama pull qwen3:8b`, then `ollama list` |
 | Answers take more than 60 s | Model too big for RAM, so macOS swaps | `ollama ps`; use a 3B or 7B model |
 | Laptop freezes | Model larger than RAM | `ollama rm <model>`; do not pull 65 GB models |
 | `The database returned N row(s), but the model did not summarise them.` | The model returned no usable text | Ask again, or use a bigger model |
@@ -185,7 +185,7 @@ only for direct chat, or when a tool has no prompt of its own.
 - `gpt-oss:120b` (65 GB) was deleted on 2026-12-29. It needs about 70 GB RAM.
 - `llama3:latest` was deleted. The tuned model that used it was rebuilt on
   `qwen2.5-coder:7b`, then deleted on 2026-12-29 to save space.
-- `qwen2.5-coder:7b` is now the default in all four files that call the model.
+- `qwen3:8b` is now the default in all files that call the model.
 - `db_ask` retries once when a "which stock" question returns no `symbol`
   column (the SQL gate).
 - `db_ask` keeps the words `pe` and `pb`, so PE and PB questions reach
