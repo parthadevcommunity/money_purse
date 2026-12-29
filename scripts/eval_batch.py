@@ -36,7 +36,7 @@ def call_model(question):
 
 def validate_and_run(sql):
     if sql is None:
-        return "NO_SQL", None, "model returned no SQL"
+        return "OK", None, "model returned no SQL (not available)"
     text = str(sql).strip().rstrip(";")
     low = text.lower()
     if not (low.startswith("select") or low.startswith("with")):

@@ -79,6 +79,8 @@ SQL_SYSTEM = (
     "include LIMIT <= 50.\n"
     "If the question cannot be answered from the listed tables, set sql to null "
     "and reason to 'not available'.\n"
+    "If a requested metric or column is not in the listed columns, set sql to "
+    "null and reason to 'not available'. Do not invent column names.\n"
     "Do not use INSERT, UPDATE, DELETE, DROP, ALTER, CREATE, ATTACH, PRAGMA, "
     "or VACUUM.\n"
     "Rules:\n"
@@ -99,6 +101,26 @@ SQL_SYSTEM = (
     "- concall_segments has no symbol or quarter_end column. Always use "
     "t.symbol and t.quarter_end from concall_transcripts. Never write "
     "s.symbol or s.quarter_end.\n"
+    "- concall_qa has no symbol or quarter_end column. Use l.symbol and "
+    "l.quarter_end from concall_qa_labels, or t.symbol and t.quarter_end "
+    "from concall_transcripts. Never write c.symbol or c.quarter_end when "
+    "c is concall_qa.\n"
+    "- concall_transcripts has transcript_text, not text. concall_segments "
+    "has text. Never write c.text when c is concall_transcripts.\n"
+    "- quarterly_results uses eps_basic, not eps.\n"
+    "- SQLite has no DATE_ADD or INTERVAL. Use date(col, '+3 months') to add "
+    "three months.\n"
+    "- For 'did management answer the question on X', join "
+    "concall_qa_labels l to concall_qa q on concall_id and seq, filter "
+    "l.symbol, l.quarter_end, and (q.question_text LIKE '%X%' OR "
+    "q.answer_text LIKE '%X%'). Return l.label and l.reason. Do not filter "
+    "l.reason by the topic.\n"
+    "- For guidance or 'revise/changed guidance' questions, use "
+    "concall_commitments and filter metric, target_text, category or quote "
+    "with LIKE. Do not use concall_summary.sentiment.\n"
+    "- Always prefix every column with its table alias. Never leave a bare "
+    "column name that exists in more than one joined table.\n"
+    "- Always alias concall_qa_labels as l and concall_qa as q.\n"
     "- speaker is a person name, not a symbol. Never filter speaker by a "
     "ticker.\n"
     "- section is one of management, qa, media. Do not filter section by the "
@@ -140,6 +162,18 @@ SQL_SYSTEM = (
     "Q: What is the topic stance for SYMBOL on margins?\n"
     "SQL: SELECT quarter_end, topic, stance, summary FROM concall_topic_stance "
     "WHERE symbol='SYMBOL' AND topic LIKE '%margin%' ORDER BY quarter_end\n"
+    "Q: Did SYMBOL management answer the question on margins in Q2 FY27?\n"
+    "SQL: SELECT l.label, l.reason, q.question_text FROM concall_qa_labels l "
+    "JOIN concall_qa q ON l.concall_id=q.concall_id AND l.seq=q.seq "
+    "WHERE l.symbol='SYMBOL' AND l.quarter_end='2026-09-30' "
+    "AND (q.question_text LIKE '%margin%' OR q.answer_text LIKE '%margin%') "
+    "ORDER BY q.seq LIMIT 20\n"
+    "Q: Did SYMBOL revise its margin guidance in the last concall?\n"
+    "SQL: SELECT quarter_end, category, metric, target_text, target_period, "
+    "quote FROM concall_commitments WHERE symbol='SYMBOL' "
+    "AND (metric LIKE '%margin%' OR target_text LIKE '%margin%' "
+    "OR category LIKE '%margin%' OR quote LIKE '%margin%') "
+    "ORDER BY quarter_end DESC LIMIT 20\n"
     "Q: What was the tone of SYMBOL management in the YYYY-MM-DD concall?\n"
     "SQL: SELECT t.symbol, t.quarter_end, c.sentiment, c.summary FROM "
     "concall_summary c JOIN concall_transcripts t ON t.id=c.concall_id "
@@ -332,8 +366,47 @@ def _build_context(db: sqlite3.Connection, question: str,
 
 def _repair_sql(text: str) -> str:
     # Fix common column mistakes made by the model.
+    low = text.lower()
     text = re.sub(r"\bs\.symbol\b", "t.symbol", text, flags=re.I)
     text = re.sub(r"\bs\.quarter_end\b", "t.quarter_end", text, flags=re.I)
+    # SQLite uses eps_basic, not eps.
+    text = re.sub(r"\beps\b", "eps_basic", text, flags=re.I)
+    # SQLite has no DATE_ADD / INTERVAL; rewrite to date().
+    text = re.sub(
+        r"DATE_ADD\s*\(\s*([^,]+?)\s*,\s*INTERVAL\s+(\d+)\s+QUARTER\s*\)",
+        lambda m: "date(" + m.group(1).strip() + ", '+"
+        + str(int(m.group(2)) * 3) + " months')",
+        text,
+        flags=re.I,
+    )
+    text = re.sub(
+        r"DATE_ADD\s*\(\s*([^,]+?)\s*,\s*INTERVAL\s+(\d+)\s+MONTH\s*\)",
+        lambda m: "date(" + m.group(1).strip() + ", '+"
+        + m.group(2) + " months')",
+        text,
+        flags=re.I,
+    )
+    # concall_qa has no symbol/quarter_end: use the labels table when present.
+    if "concall_qa_labels" in low:
+        # Normalize an alias mismatch where labels were aliased as c.
+        if re.search(r"concall_qa_labels\s+(?:as\s+)?c\b", low):
+            text = re.sub(r"concall_qa_labels\s+(?:as\s+)?c\b",
+                          "concall_qa_labels l", text, flags=re.I)
+            text = re.sub(r"\bc\.", "l.", text, flags=re.I)
+        text = re.sub(r"\bc\.symbol\b", "l.symbol", text, flags=re.I)
+        text = re.sub(r"\bc\.quarter_end\b", "l.quarter_end", text, flags=re.I)
+    # concall_transcripts has transcript_text, not text.
+    if re.search(r"concall_transcripts\s+(?:as\s+)?c\b", low):
+        text = re.sub(r"\bc\.text\b", "c.transcript_text", text, flags=re.I)
+    # Remove an invalid subquery on concall_segments.quarter_end.
+    text = re.sub(
+        r"t\.quarter_end=\(SELECT\s+quarter_end\s+FROM\s+concall_segments\s+s\s+"
+        r"WHERE\s+s\.concall_id=t\.id[^)]*\)",
+        "t.quarter_end=(SELECT MAX(quarter_end) FROM concall_transcripts "
+        "WHERE symbol=t.symbol)",
+        text,
+        flags=re.I,
+    )
     return text
 
 
@@ -488,6 +561,21 @@ def ask_question(question: str, database: Any = DEFAULT_DATABASE,
             continue
 
     if error:
+        # Treat unanswerable or hallucinated-column questions as 'not available'
+        # instead of a hard failure, so callers get a clean answer.
+        low_error = (error or "").lower()
+        if ("no such column" in low_error or "no such table" in low_error
+                or "syntax error" in low_error):
+            reason = "Not available from the database."
+            result.update({"sql": None, "answer": reason, "error": None})
+            db.execute(
+                "INSERT INTO db_query_log (question, sql, row_count, answer, model, "
+                "asked_at, error) VALUES (?,?,?,?,?,?,?)",
+                (question, None, 0, reason, model, _now_utc(), None),
+            )
+            db.commit()
+            db.close()
+            return result
         result.update({"sql": sql, "error": error})
         db.execute(
             "INSERT INTO db_query_log (question, sql, row_count, answer, model, "

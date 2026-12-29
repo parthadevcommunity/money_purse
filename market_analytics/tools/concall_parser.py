@@ -65,11 +65,13 @@ QA_HEADING_RX = re.compile(
     r"^(?:Q\s*&\s*A|Question\s*(?:and|&)\s*Answer)\s*(?:Session)?\b", re.I
 )
 QA_START_RX = re.compile(
-    r"(?:begin|open|start|take)\s+(?:up\s+)?(?:the\s+|our\s+)?"
+    r"(?:begin|open|start|take)\s+(?:up\s+)?(?:the\s+|our\s+)?(?:with\s+)?(?:the\s+)?"
     r"(?:question[\s-]*(?:and|&)[\s-]*answer\s+session|"
     r"(?:the\s+)?line for questions|(?:the\s+)?floor for questions|"
     r"first question)|"
-    r"first question (?:is )?from (?:the line of|the floor)",
+    r"first question (?:is )?from (?:the line of|the floor)|"
+    r"next question (?:comes|is)?\s+from (?:the line of|the floor)?|"
+    r"(?:we (?:will|shall) now (?:begin|open|start))",
     re.I,
 )
 SECTION_RULES = (
@@ -196,8 +198,11 @@ def _pdf_lines(path: Path) -> list[dict[str, Any]]:
                                 .replace("\ufeff", "").replace("\xa0", " ").strip())
                     if not text:
                         continue
-                    span = spans[0]
-                    bold = bool(span.get("flags", 0) & 16) or "Bold" in span.get("font", "")
+                    bold = any(
+                        bool(span.get("flags", 0) & 16)
+                        or "Bold" in span.get("font", "")
+                        for span in spans
+                    )
                     raw.append({"page": pno + 1, "text": text, "bold": bold})
     finally:
         doc.close()
@@ -296,6 +301,23 @@ def _heading(
                 return {
                     "speaker": _canon_name(raw_name), "hint": None,
                     "inline": match.group(2).strip(), "style": "colon",
+                }
+
+        # Speaker lines such as "Soumen Ray – Group Chief Financial Officer, ..."
+        # or "Piyush Choudhary - HSBC".
+        match = re.match(r"^(.+?)\s*[-–—]\s*(.+)$", text)
+        if match:
+            raw_name = match.group(1).strip()
+            rest = match.group(2).strip()
+            if _is_name(raw_name):
+                if rest.lower() in ("moderator", "operator", "host", "coordinator"):
+                    return {
+                        "speaker": "Moderator", "hint": "moderator",
+                        "inline": "", "style": "dash",
+                    }
+                return {
+                    "speaker": _canon_name(raw_name), "hint": None,
+                    "inline": "", "style": "dash",
                 }
 
         single_word = len(text.split()) == 1
@@ -457,6 +479,12 @@ def parse_pdf(path: Path) -> dict[str, Any]:
 
         if heading:
             close_turn()
+            if (not section_qa and len(turns) > 0
+                    and heading["speaker"] not in ("Moderator",)
+                    and heading["speaker"] not in management
+                    and heading["speaker"] not in participant_mgmt
+                    and heading.get("hint") not in ("management", "moderator")):
+                section_qa = True
             current = {
                 "speaker": heading["speaker"],
                 "hint": heading.get("hint"),
@@ -480,6 +508,9 @@ def parse_pdf(path: Path) -> dict[str, Any]:
                 current["parts"].append(inline)
             if not section_qa and QA_START_RX.search(inline or ""):
                 section_qa = True
+            if not section_qa and QA_START_RX.search(text):
+                section_qa = True
+            current["qa"] = section_qa
             continue
 
         if current is not None:
@@ -537,8 +568,6 @@ def parse_pdf(path: Path) -> dict[str, Any]:
             close_pair()
             current_section = turn["section"]
             qa_active = False
-        if turn["section"] == "media":
-            continue
         role = turn["role"]
         if role == "analyst" or turn.get("hint") == "analyst":
             if _is_courtesy(turn["text"]):

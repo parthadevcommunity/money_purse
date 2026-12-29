@@ -99,8 +99,12 @@ EXTRACT_SYSTEM = (
     "'ai', 'hiring', 'capital_allocation'), stance (positive, negative, neutral), "
     "summary (one short sentence), quote (exact words copied from the excerpt). "
     "Max 5 topics.\n"
-    "3. chunk_summary: 3 to 5 simple sentences that summarize this excerpt only. "
-    "Do not add facts outside the excerpt.\n"
+    "3. risks: up to 3 risks, concerns or uncertainties that management mentions "
+    "(for example competition, pricing pressure, delays, client spend cuts, "
+    "regulation). One short sentence each. Do not invent facts.\n"
+    "4. chunk_summary: 3 to 5 short sentences about what management said in this "
+    "excerpt. Do not start a sentence with 'The excerpt'. Do not add facts that "
+    "are not in the excerpt.\n"
     "If there is nothing to report, return empty lists. Return JSON only."
 )
 EXTRACT_SCHEMA = {
@@ -136,6 +140,7 @@ EXTRACT_SCHEMA = {
                 "required": ["topic", "stance", "summary"],
             },
         },
+        "risks": {"type": "array", "items": {"type": "string"}},
         "chunk_summary": {"type": "string"},
     },
     "required": ["commitments", "topics", "chunk_summary"],
@@ -533,6 +538,8 @@ def extract_call(db: sqlite3.Connection, concall_id: int, symbol: str,
     seen_quotes: set[str] = set()
     dropped_quotes = 0
     topic_evidence: dict[str, list[dict[str, Any]]] = {}
+    risks: list[str] = []
+    seen_risks: set[str] = set()
     chunk_summaries: list[str] = []
     chunk_errors: list[str] = []
     for index, chunk in enumerate(chunks, 1):
@@ -584,6 +591,14 @@ def extract_call(db: sqlite3.Connection, concall_id: int, symbol: str,
         chunk_summary = str(result.get("chunk_summary") or "").strip()
         if chunk_summary:
             chunk_summaries.append(chunk_summary)
+        for risk in result.get("risks") or []:
+            text_risk = str(risk).strip()
+            if len(text_risk) < 15 or PLACEHOLDER_RISK_RX.match(text_risk):
+                continue
+            key = _normalize(text_risk)
+            if key not in seen_risks:
+                seen_risks.add(key)
+                risks.append(text_risk[:200])
         for item in result.get("topics") or []:
             if not isinstance(item, dict):
                 continue
@@ -638,23 +653,89 @@ def extract_call(db: sqlite3.Connection, concall_id: int, symbol: str,
         })
 
     summary = _build_summary(db, concall_id, symbol, quarter_end, model,
-                             commitments, topics, chunk_summaries=chunk_summaries)
+                             commitments, topics, chunk_summaries=chunk_summaries,
+                             risks=risks)
     return {
         "status": "ok",
         "chunks": len(chunks),
         "chunk_errors": chunk_errors,
         "commitments": commitments,
         "topics": topics,
+        "risks": risks,
         "dropped_quotes": dropped_quotes,
         "summary": summary,
     }
+
+
+META_PREFIX_RX = re.compile(
+    r"^(?:the\s+)?(?:transcript\s+)?excerpt[^.]{0,60}?[.:]\s*", re.I
+)
+PLACEHOLDER_RISK_RX = re.compile(
+    r"^(?:none|nil|n/?a\b|not?\b|nothing\b|no\s+(?:major|significant|material|specific)?\s*"
+    r"(?:risk|concern)\w*|no\s+risk\w*\s+mentioned)", re.I
+)
+
+
+def _clean_sentences(text: str) -> list[str]:
+    """Split one chunk summary into sentences and drop model meta talk."""
+    text = META_PREFIX_RX.sub("", (text or "").strip())
+    out: list[str] = []
+    for part in re.split(r"(?<=[.!?])\s+", text):
+        part = part.strip()
+        # Chunk overlap leaves short fragments; they are not real sentences.
+        if len(part) < 25:
+            continue
+        out.append(part)
+    return out
+
+
+def _dedupe_sentences(chunk_summaries: list[str]) -> list[str]:
+    """Remove repeated sentences caused by the chunk overlap."""
+    seen: set[str] = set()
+    out: list[str] = []
+    for chunk_summary in chunk_summaries:
+        for sentence in _clean_sentences(chunk_summary):
+            key = " ".join(re.sub(r"[^a-z0-9 ]", " ", sentence.lower()).split())
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            out.append(sentence)
+    return out
+
+
+def _stance_weight(topics: list[dict[str, Any]], stance: str) -> int:
+    return sum(int(item.get("evidence_count") or 1)
+               for item in topics if item.get("stance") == stance)
+
+
+def _guidance_lines(commitments: list[dict[str, Any]], limit: int = 8) -> list[str]:
+    lines: list[str] = []
+    seen: set[str] = set()
+    for item in commitments:
+        metric = (item.get("metric") or "").strip()
+        target = (item.get("target_text") or "").strip()
+        period = (item.get("target_period") or "").strip()
+        if not target:
+            continue
+        line = f"- {metric}: {target}" if metric else f"- {target}"
+        if period:
+            line += f" ({period})"
+        key = _normalize(line)
+        if key in seen:
+            continue
+        seen.add(key)
+        lines.append(line[:300])
+        if len(lines) >= limit:
+            break
+    return lines
 
 
 def _build_summary(db: sqlite3.Connection, concall_id: int, symbol: str,
                    quarter_end: str, model: str,
                    commitments: list[dict[str, Any]],
                    topics: list[dict[str, Any]],
-                   chunk_summaries: list[str] | None = None) -> dict[str, Any] | None:
+                   chunk_summaries: list[str] | None = None,
+                   risks: list[str] | None = None) -> dict[str, Any] | None:
     counts = db.execute(
         """SELECT label, COUNT(*) AS n FROM concall_qa_labels
            WHERE concall_id=? GROUP BY label""",
@@ -662,27 +743,58 @@ def _build_summary(db: sqlite3.Connection, concall_id: int, symbol: str,
     ).fetchall()
     qa_counts = {row["label"]: row["n"] for row in counts}
     chunk_summaries = chunk_summaries or []
+    risks = [item for item in (risks or []) if item]
     if not commitments and not topics and not qa_counts and not chunk_summaries:
         return None
-    # Sentiment from topic stance majority.
-    votes = {stance: 0 for stance in STANCES}
-    for item in topics:
-        votes[item["stance"]] = votes.get(item["stance"], 0) + 1
-    if votes.get("positive", 0) >= votes.get("negative", 0) and votes.get("positive", 0) > 0:
-        sentiment = "positive"
-    elif votes.get("negative", 0) > votes.get("positive", 0):
+    # Sentiment from topic stance, weighted by how often each topic was seen.
+    positive = _stance_weight(topics, "positive")
+    negative = _stance_weight(topics, "negative")
+    if positive == 0 and negative == 0:
+        sentiment = "neutral"
+    elif negative >= positive * 1.25:
         sentiment = "negative"
+    elif positive >= negative * 1.25:
+        sentiment = "positive"
     else:
         sentiment = "neutral"
-    # Long summary from per-chunk LLM summaries.
-    summary_parts = [part for part in chunk_summaries if part]
-    if not summary_parts:
-        summary_parts = [item["summary"] for item in topics if item.get("summary")]
-    summary = " ".join(summary_parts)
-    summary = summary[:12000]
+
+    sentences = _dedupe_sentences(chunk_summaries)
+    if not sentences:
+        sentences = [item["summary"] for item in topics if item.get("summary")]
+
+    blocks: list[str] = [f"{symbol} earnings call for the quarter ending {quarter_end}."]
+    tone = f"Tone: {sentiment}."
+    if qa_counts:
+        answered = qa_counts.get("answered", 0)
+        partial = qa_counts.get("partial", 0)
+        missed = qa_counts.get("not_answered", 0)
+        tone += (f" Q&A labels: {answered} answered, {partial} partial, "
+                 f"{missed} not answered.")
+    blocks.append(tone)
+
+    if sentences:
+        body = "\n".join(f"- {sentence}" for sentence in sentences[:25])
+        blocks.append("What management said:\n" + body)
+
+    guidance = _guidance_lines(commitments)
+    if guidance:
+        blocks.append("Guidance and targets:\n" + "\n".join(guidance))
+
+    if topics:
+        topic_line = "; ".join(
+            f"{item['topic']} ({item['stance']})" for item in topics[:10]
+        )
+        blocks.append("Topics: " + topic_line + ".")
+
+    if risks:
+        blocks.append("Risks:\n" + "\n".join(f"- {risk}" for risk in risks[:8]))
+
+    summary = "\n\n".join(blocks)[:12000]
+
     positives = [item["summary"] for item in topics if item.get("stance") == "positive"]
     negatives = [item["summary"] for item in topics if item.get("stance") == "negative"]
-    risks = [item["target_text"] for item in commitments[:8]]
+    if not risks:
+        risks = negatives[:8]
     quote = None
     for item in commitments:
         if item.get("quote"):
@@ -711,6 +823,7 @@ def _build_summary(db: sqlite3.Connection, concall_id: int, symbol: str,
         "model": model,
         "generated_at": _now_utc(),
         "raw_json": json.dumps({"chunk_summaries": chunk_summaries,
+                                "risks": risks,
                                 "qa_counts": qa_counts},
                                ensure_ascii=False, separators=(",", ":")),
     }

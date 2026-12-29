@@ -243,3 +243,35 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Checked: eval consolidated 417/418 OK; db_ask Reliance summary now returns data.
 - Open: db_ask 500-question test 300/500; 82 questions unevaluated; model not wired into db_ask.
 - Next: finish db_ask run, wire money-purse-analyst into db_ask, push code.
+## 2026-12-28 - Fix 5 failing db_ask questions
+
+- Time: 16:28 IST
+- Changed: market_analytics/tools/db_ask.py (prompt rules/examples; _repair_sql); reports/llm_question_test_all.json (5 re-run)
+- Checked: py_compile passed; 5 questions re-run, all OK; 300/300 saved questions OK
+- Open: 200 questions remain in full 500-question db_ask test; money-purse-analyst not wired yet; 22 concalls unlabeled
+- Next: Resume scripts/test_all_questions.py for remaining 200 questions
+
+
+## 2026-12-28 (IST) — Concall parser improvement
+
+- Goal: Improve concall parser and test on 10 large-cap companies.
+- Changed: market_analytics/tools/concall_parser.py (bold detection, dash speaker labels, Q&A start detection, media Q&A inclusion); docs/concall-parser.md (new); CHAT_SUMMARY.md.
+- Checked: py_compile passed; TCS/RELIANCE/INFY still parse; HDFCBANK, ICICIBANK, BHARTIARTL, SUNPHARMA now parse Q&A; AXISBANK/KOTAKBANK/LT short PDFs fail; SBIN/MARUTI/ITC YouTube-only not supported.
+- Open: Short/cover PDFs and YouTube transcripts need separate handling.
+- Next: If needed, add PDF link extraction and YouTube speaker segmentation.
+## 2026-12-28 - Apply concall parser to DB
+
+- Time: 20:44 IST
+- Changed: concall_segments (3558 rows, 38 calls), concall_qa (1080 rows, 1063 with answer)
+- Checked: parse --apply ran; py_compile passed; counts verified via SQL
+- Open: ITC/MARUTI/SBIN YouTube-only transcripts not parsed; short cover PDFs (AXISBANK/KOTAKBANK/LT) parse poorly
+- Next: Add YouTube transcript segmentation if needed; improve short PDF handling
+
+## 2026-12-29 - Verify last changes, improve Ollama config and concall summary
+
+- Time: 11:20 IST
+- Goal: Check the uncommitted changes, fix the Ollama model config, and make the concall summary better.
+- Changed: `Modelfile.money_purse` (schema fixes: `concall_transcripts.transcript_text`, real `news_alerts` columns, `momentum_rank_history.model`, join and alias rules); `market_analytics/tools/concall_ai.py` (risks extracted per chunk, placeholder risk filter, deduped and structured summary with tone, what management said, guidance, topics and risks; sentiment weighted by evidence); rebuilt `money-purse-analyst`; rewrote `concall_summary` rows for TCS and RELIANCE Q2 FY27.
+- Checked: py_compile passed for concall_ai, concall_parser, db_ask, eval_batch; `concall_parser parse` dry run on 24 calls exits 0; 5 eval questions 5/5 OK on the rebuilt model; db_ask returns the new summary; TCS summary 2,600 chars with 9 real risks (was 1,756 chars with guidance rows in risks); RELIANCE 4,182 chars with 12 risks.
+- Open: 36 concalls have no LLM labels or summary yet; 646 untracked `docs/ranks/2024-*` and 2025 files (819 MB) are not committed; the 2026-12-28 daily refresh failed at `publish_ranks.sh` because `requests` was not importable at that moment.
+- Next: run `concall_ai extract --apply` for the remaining calls; decide if the backfill rank files stay out of git.
