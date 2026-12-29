@@ -275,3 +275,11 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Checked: py_compile passed for concall_ai, concall_parser, db_ask, eval_batch; `concall_parser parse` dry run on 24 calls exits 0; 5 eval questions 5/5 OK on the rebuilt model; db_ask returns the new summary; TCS summary 2,600 chars with 9 real risks (was 1,756 chars with guidance rows in risks); RELIANCE 4,182 chars with 12 risks.
 - Open: 36 concalls have no LLM labels or summary yet; 646 untracked `docs/ranks/2024-*` and 2025 files (819 MB) are not committed; the 2026-12-28 daily refresh failed at `publish_ranks.sh` because `requests` was not importable at that moment.
 - Next: run `concall_ai extract --apply` for the remaining calls; decide if the backfill rank files stay out of git.
+
+### 2026-12-29 - Push code and restart the local app (13:05 IST)
+
+- Goal: Push the checked changes and restart the local app.
+- Changed: committed and pushed `66348f1..656ffb5` (Modelfile, concall_ai, concall_parser, db_ask, eval_batch, web/nse_search.html, CHAT_SUMMARY.md, conversation-log.md, concall-parser.md, concall-data-sample.md); restarted the launchd job `com.parthadevcommunity.moneypurse.nse-search`.
+- Checked: push landed on `origin/main`; server listens on 127.0.0.1:8790 with a new PID; `GET /` 200; `/api/news` and `/api/concall?symbol=TCS` return rows; `/api/ask?scope=db` on the rebuilt `money-purse-analyst` returned `SELECT COUNT(*) AS calls FROM concall_transcripts WHERE symbol='TCS' AND fetch_status='ok'` and the answer "There are 8 TCS concalls stored."
+- Open: generated data JSONs stay uncommitted on purpose (819 MB rank backfill); `docs/ranks-index.json` in the working tree lists 736 dates, but the pushed copy still lists 37.
+- Next: fix `scripts/publish_ranks.sh` so `git add docs` cannot sweep in the rank backfill.
