@@ -287,6 +287,18 @@ CREATE TABLE IF NOT EXISTS concall_ask_log (
     model TEXT NOT NULL,
     asked_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS concall_comparisons (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    symbol_a TEXT NOT NULL,
+    symbol_b TEXT NOT NULL,
+    quarter_a TEXT,
+    quarter_b TEXT,
+    comparison_json TEXT NOT NULL,
+    evidence_json TEXT NOT NULL DEFAULT '{}',
+    summary_markdown TEXT NOT NULL,
+    model TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
 """
 
 
@@ -338,7 +350,7 @@ def _chat_json(system: str, user: str, schema: dict[str, Any],
         ],
         "format": schema,
         "stream": False,
-        "options": {"temperature": 0, "num_ctx": 12288, "num_predict": 4096, "stop": []},
+        "options": {"temperature": 0, "num_ctx": 16384, "num_predict": 6144, "stop": []},
     }
     try:
         response = requests.post(CHAT_URL, json=payload, timeout=timeout)
