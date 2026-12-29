@@ -13,6 +13,8 @@ Tables:
 - ``concall_topic_stance``: one row per call and topic (positive, negative,
   or neutral) to compare across quarters.
 - ``concall_summary``: overall tone of the call and its main points.
+- ``concall_comparisons``: one saved two-stock comparison: the model JSON,
+  the dossiers it was given, and a Markdown report.
 
 A quote that is not found word for word in the source text is dropped from
 the quote column and kept in ``raw_json``. A failed LLM call is printed and
@@ -23,7 +25,14 @@ Dry run is the default. Add ``--apply`` to write rows.
     python3 -m market_analytics.tools.concall_ai qa --symbol TCS --quarter 2026-09-30 --apply
     python3 -m market_analytics.tools.concall_ai extract --symbol TCS --quarter 2026-09-30 --apply
     python3 -m market_analytics.tools.concall_ai ask --symbol TCS --quarter 2026-09-30 --question "what did they say about margins?"
+    python3 -m market_analytics.tools.concall_ai dossier --symbols TCS
+    python3 -m market_analytics.tools.concall_ai compare --symbols TCS INFY --apply
     python3 -m market_analytics.tools.concall_ai show --symbol TCS
+
+``compare`` needs saved summary, commitments and Q&A labels for both symbols.
+It reads only those rows, not full transcripts, so two dossiers fit in a local
+model context. Q&A counts and the Q&A rating come from the stored labels, not
+from the model.
 """
 
 from __future__ import annotations
@@ -225,17 +234,25 @@ COMPARE_SYSTEM = (
     "- execution_and_trust: compare what management promised in older quarters "
     "with what the latest quarter shows. Use exact figures and quotes. "
     "If the commitments cover only one quarter, rate insufficient_history.\n"
-    "- tough_questions_handling: use the Q&A counts and the partial or "
-    "not_answered samples. Say how management answered the pushback.\n"
+    "- tough_questions_handling: read qa.total_labelled first. If it is 0, "
+    "rate insufficient_data. Else rate transparent, mixed, or evasive from the "
+    "counts and the partial or not_answered samples. Say how management "
+    "answered the pushback.\n"
     "- growth_confidence: separate concrete targets, capex and order book talk "
     "from vague hedging.\n"
     "head_to_head_verdict compares the two on execution trust, Q&A transparency, "
     "and growth conviction, then gives a short overall takeaway.\n"
+    "Each verdict field needs 2 to 4 full sentences that name both symbols and "
+    "cite the ratings or figures. A bare ticker is not an answer.\n"
+    "If both stocks have the same rating, say the evidence is too thin to "
+    "choose. Do not pick a winner without evidence.\n"
+    "Name each stock by its ticker symbol in every sentence. "
+    "Never write 'stock A' or 'stock B'.\n"
     "Return JSON only."
 )
 
 _RATING_TRUST = ["high", "medium", "low", "insufficient_history"]
-_RATING_QA = ["transparent", "mixed", "evasive"]
+_RATING_QA = ["transparent", "mixed", "evasive", "insufficient_data"]
 _RATING_GROWTH = ["high", "moderate", "cautious"]
 
 
@@ -1447,6 +1464,263 @@ def cmd_show(args: argparse.Namespace) -> int:
     return 0
 
 
+def _qa_stats(dossier: dict[str, Any]) -> str:
+    qa = dossier.get("qa") or {}
+    return (f"{qa.get('answered', 0)} answered, {qa.get('partial', 0)} partial, "
+            f"{qa.get('not_answered', 0)} not_answered, "
+            f"{qa.get('total_labelled', 0)} labelled")
+
+
+def _facts_line(dossier: dict[str, Any]) -> str:
+    quarters = dossier.get("commitment_quarters") or []
+    return (f"- {dossier.get('symbol')}: quarter {dossier.get('quarter_end')}, "
+            f"QA labels: {_qa_stats(dossier)}, "
+            f"commitment quarters: {len(quarters)} ({', '.join(quarters) or 'none'})")
+
+
+def _compare_payload(dossier_a: dict[str, Any],
+                     dossier_b: dict[str, Any]) -> str:
+    facts = ("FACTS - copy these numbers exactly, do not change them:\n"
+             + _facts_line(dossier_a) + "\n" + _facts_line(dossier_b) + "\n\n")
+    return (facts
+            + f"STOCK A DOSSIER ({dossier_a.get('symbol', 'A')}):\n"
+            + json.dumps(dossier_a, ensure_ascii=False)
+            + f"\n\nSTOCK B DOSSIER ({dossier_b.get('symbol', 'B')}):\n"
+            + json.dumps(dossier_b, ensure_ascii=False))
+
+
+def _qa_rating(qa: dict[str, Any]) -> str:
+    """Rate Q&A handling from the label counts, not from the model."""
+    total = int(qa.get("total_labelled", 0) or 0)
+    if total == 0:
+        return "insufficient_data"
+    share = int(qa.get("answered", 0) or 0) / total
+    if share >= 0.7:
+        return "transparent"
+    if share >= 0.4:
+        return "mixed"
+    return "evasive"
+
+
+def _apply_qa_stats(result: dict[str, Any], dossiers: list[dict[str, Any]]) -> None:
+    """Write the Q&A counts and rating from the dossier, not from the model."""
+    for key, dossier in (("stock_a", dossiers[0]), ("stock_b", dossiers[1])):
+        stock = result.get(key)
+        if not isinstance(stock, dict):
+            continue
+        handling = stock.get("tough_questions_handling")
+        if not isinstance(handling, dict):
+            continue
+        qa = dossier.get("qa") or {}
+        handling["qa_stats"] = _qa_stats(dossier)
+        handling["rating"] = _qa_rating(qa)
+        evidence = str(handling.get("evidence") or "")
+        weak = ("no q&a labels", "cannot be read", "no q&a")
+        if int(qa.get("total_labelled", 0) or 0) == 0:
+            handling["evidence"] = (
+                "No Q&A labels are saved for this quarter, so management "
+                "handling of tough questions cannot be read."
+            )
+        elif any(phrase in evidence.lower() for phrase in weak):
+            handling["evidence"] = (
+                f"{qa.get('answered', 0)} of {qa.get('total_labelled', 0)} analyst "
+                f"questions were answered in full, {qa.get('partial', 0)} got a "
+                f"partial answer, and {qa.get('not_answered', 0)} were not "
+                "answered. The saved partial samples show where management gave "
+                "less than a full answer."
+            )
+
+
+def _verdict_problems(result: dict[str, Any], symbol_a: str,
+                      symbol_b: str) -> list[str]:
+    """Find verdict fields that are too thin or name no stock."""
+    verdict = result.get("head_to_head_verdict") or {}
+    problems: list[str] = []
+    for field in ("stronger_execution_trust", "better_qa_transparency",
+                  "stronger_growth_conviction", "overall_takeaway"):
+        text = str(verdict.get(field) or "").strip()
+        if len(text.split()) < 8:
+            problems.append(f"{field} is too short (2 to 4 sentences needed)")
+            continue
+        if symbol_a not in text.upper() and symbol_b not in text.upper():
+            problems.append(f"{field} does not name {symbol_a} or {symbol_b}")
+    return problems
+
+
+def _compare_markdown(result: dict[str, Any], symbol_a: str, symbol_b: str,
+                      model: str, quarter_a: str | None,
+                      quarter_b: str | None) -> str:
+    lines = [f"# Concall comparison: {symbol_a} vs {symbol_b}", "",
+             f"- {symbol_a}: quarter {quarter_a or 'n/a'}",
+             f"- {symbol_b}: quarter {quarter_b or 'n/a'}",
+             f"- Model: {model}", ""]
+    for key, symbol in (("stock_a", symbol_a), ("stock_b", symbol_b)):
+        stock = result.get(key) or {}
+        lines.append(f"## {symbol}")
+        lines.append(str(stock.get("executive_summary", "")))
+        lines.append("")
+        lines.append("**Pros**")
+        for item in stock.get("pros") or []:
+            lines.append(f"- {item}")
+        lines.append("")
+        lines.append("**Cons**")
+        for item in stock.get("cons") or []:
+            lines.append(f"- {item}")
+        lines.append("")
+        trust = stock.get("execution_and_trust") or {}
+        lines.append(f"**Execution and trust: {trust.get('rating', 'n/a')}**")
+        lines.append(str(trust.get("evidence", "")))
+        lines.append("")
+        tough = stock.get("tough_questions_handling") or {}
+        lines.append(f"**Tough questions: {tough.get('rating', 'n/a')}** "
+                     f"({tough.get('qa_stats', 'no counts')})")
+        lines.append(str(tough.get("evidence", "")))
+        lines.append("")
+        growth = stock.get("growth_confidence") or {}
+        lines.append(f"**Growth confidence: {growth.get('rating', 'n/a')}**")
+        lines.append(str(growth.get("evidence", "")))
+        lines.append("")
+    verdict = result.get("head_to_head_verdict") or {}
+    lines.append("## Head to head")
+    lines.append("**Stronger execution and trust:** "
+                 + str(verdict.get("stronger_execution_trust", "")))
+    lines.append("")
+    lines.append("**Better Q&A transparency:** "
+                 + str(verdict.get("better_qa_transparency", "")))
+    lines.append("")
+    lines.append("**Stronger growth conviction:** "
+                 + str(verdict.get("stronger_growth_conviction", "")))
+    lines.append("")
+    lines.append("**Overall takeaway:** " + str(verdict.get("overall_takeaway", "")))
+    lines.append("")
+    return "\n".join(lines)
+
+
+def _print_compare(result: dict[str, Any], symbol_a: str,
+                   symbol_b: str) -> None:
+    for key, symbol in (("stock_a", symbol_a), ("stock_b", symbol_b)):
+        stock = result.get(key) or {}
+        print(f"\n==== {symbol} ====")
+        print(f"Summary: {stock.get('executive_summary', '-')}")
+        print("Pros:")
+        for item in stock.get("pros") or []:
+            print(f"  + {item}")
+        print("Cons:")
+        for item in stock.get("cons") or []:
+            print(f"  - {item}")
+        trust = stock.get("execution_and_trust") or {}
+        print(f"Execution and trust [{trust.get('rating', 'n/a')}]: "
+              f"{trust.get('evidence', '-')}")
+        tough = stock.get("tough_questions_handling") or {}
+        print(f"Tough questions [{tough.get('rating', 'n/a')}] "
+              f"({tough.get('qa_stats', 'no counts')}): "
+              f"{tough.get('evidence', '-')}")
+        growth = stock.get("growth_confidence") or {}
+        print(f"Growth confidence [{growth.get('rating', 'n/a')}]: "
+              f"{growth.get('evidence', '-')}")
+    verdict = result.get("head_to_head_verdict") or {}
+    print("\n==== Head to head ====")
+    print("Execution and trust: "
+          + str(verdict.get("stronger_execution_trust", "-")))
+    print("Q&A transparency: " + str(verdict.get("better_qa_transparency", "-")))
+    print("Growth conviction: " + str(verdict.get("stronger_growth_conviction", "-")))
+    print("Takeaway: " + str(verdict.get("overall_takeaway", "-")))
+
+
+def _save_comparison(db: sqlite3.Connection, symbol_a: str, symbol_b: str,
+                     quarter_a: str | None, quarter_b: str | None,
+                     result: dict[str, Any], evidence: dict[str, Any],
+                     markdown: str, model: str) -> int:
+    cursor = db.execute(
+        """INSERT INTO concall_comparisons (symbol_a, symbol_b, quarter_a,
+                  quarter_b, comparison_json, evidence_json, summary_markdown,
+                  model, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (symbol_a, symbol_b, quarter_a, quarter_b,
+         json.dumps(result, ensure_ascii=False),
+         json.dumps(evidence, ensure_ascii=False),
+         markdown, model, _now_utc()),
+    )
+    db.commit()
+    return int(cursor.lastrowid or 0)
+
+
+def cmd_compare(args: argparse.Namespace) -> int:
+    symbols = [symbol.upper() for symbol in args.symbols]
+    if len(symbols) != 2:
+        print("compare needs exactly two symbols.")
+        return 1
+    if symbols[0] == symbols[1]:
+        print("Give two different symbols.")
+        return 1
+    db = sqlite3.connect(args.database, timeout=60)
+    db.row_factory = sqlite3.Row
+    ensure_schema(db)
+    dossiers = [_build_stock_dossier(db, symbol, args.quarter, args.quarters)
+                for symbol in symbols]
+    missing = [dossier["symbol"] for dossier in dossiers
+               if dossier["overview"] is None]
+    if missing:
+        for dossier in dossiers:
+            if dossier["overview"] is None:
+                for note in dossier["notes"]:
+                    print(f"{dossier['symbol']}: {note}")
+        for symbol in missing:
+            print(f"Save the inputs for {symbol} first:")
+            print(f"  python3 -m market_analytics.tools.concall_ai qa --symbol {symbol} --apply")
+            print(f"  python3 -m market_analytics.tools.concall_ai extract --symbol {symbol} --apply")
+        return 1
+    quarter_a = dossiers[0]["quarter_end"]
+    quarter_b = dossiers[1]["quarter_end"]
+    print(f"Comparing {symbols[0]} ({quarter_a}) with {symbols[1]} ({quarter_b})"
+          f" using {args.model}")
+    print("Dossier tokens:", {dossier["symbol"]: _dossier_tokens(dossier)
+                               for dossier in dossiers})
+    for dossier in dossiers:
+        for note in dossier["notes"]:
+            print(f"note ({dossier['symbol']}): {note}")
+    payload = _compare_payload(dossiers[0], dossiers[1])
+    try:
+        result = _chat_json(COMPARE_SYSTEM, payload, COMPARE_SCHEMA, args.model)
+    except (RuntimeError, requests.RequestException) as error:
+        print(f"compare failed: {error}")
+        return 1
+    _apply_qa_stats(result, dossiers)
+    problems = _verdict_problems(result, symbols[0], symbols[1])
+    if problems:
+        print("First answer failed the checks, asking again:")
+        for problem in problems:
+            print(f"  - {problem}")
+        retry_payload = (
+            payload
+            + "\n\nYour last answer failed these checks: "
+            + "; ".join(problems)
+            + ". Answer each verdict field with 2 to 4 sentences and name both "
+            + f"{symbols[0]} and {symbols[1]}, using the FACTS numbers."
+        )
+        try:
+            result = _chat_json(COMPARE_SYSTEM, retry_payload, COMPARE_SCHEMA,
+                                args.model)
+        except (RuntimeError, requests.RequestException) as error:
+            print(f"compare retry failed: {error}")
+            return 1
+        _apply_qa_stats(result, dossiers)
+        left = _verdict_problems(result, symbols[0], symbols[1])
+        if left:
+            print("Verdict is still thin: " + "; ".join(left))
+    _print_compare(result, symbols[0], symbols[1])
+    if not args.apply:
+        print("\nDry run. Add --apply to write rows.")
+        return 0
+    markdown = _compare_markdown(result, symbols[0], symbols[1], args.model,
+                                 quarter_a, quarter_b)
+    evidence = {"stock_a": dossiers[0], "stock_b": dossiers[1]}
+    row_id = _save_comparison(db, symbols[0], symbols[1], quarter_a, quarter_b,
+                              result, evidence, markdown, args.model)
+    print(f"\nSaved as concall_comparisons id={row_id}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", default=str(DEFAULT_DATABASE))
@@ -1485,6 +1759,15 @@ def main() -> int:
     dossier.add_argument("--quarter")
     dossier.add_argument("--quarters", type=int, default=4)
     dossier.set_defaults(func=cmd_dossier)
+
+    compare = sub.add_parser("compare", help="compare two stocks on execution, Q&A, and growth")
+    compare.add_argument("--symbols", nargs=2, required=True,
+                         metavar=("SYMBOL_A", "SYMBOL_B"))
+    compare.add_argument("--quarter")
+    compare.add_argument("--quarters", type=int, default=4)
+    compare.add_argument("--model", default=DEFAULT_MODEL)
+    compare.add_argument("--apply", action="store_true")
+    compare.set_defaults(func=cmd_compare)
 
     show = sub.add_parser("show", help="print saved labels and extracted items")
     show.add_argument("--symbol", required=True)
