@@ -283,3 +283,12 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Checked: push landed on `origin/main`; server listens on 127.0.0.1:8790 with a new PID; `GET /` 200; `/api/news` and `/api/concall?symbol=TCS` return rows; `/api/ask?scope=db` on the rebuilt `money-purse-analyst` returned `SELECT COUNT(*) AS calls FROM concall_transcripts WHERE symbol='TCS' AND fetch_status='ok'` and the answer "There are 8 TCS concalls stored."
 - Open: generated data JSONs stay uncommitted on purpose (819 MB rank backfill); `docs/ranks-index.json` in the working tree lists 736 dates, but the pushed copy still lists 37.
 - Next: fix `scripts/publish_ranks.sh` so `git add docs` cannot sweep in the rank backfill.
+
+### 2026-12-29 - Fix "no data" for transcript questions (13:35 IST)
+
+- Goal: Make the Ollama ask path return concall transcript text.
+- Cause: `db_ask.ask_question` cut each result cell to 120 characters before the answer step, so 8 rows of `transcript_text` looked empty and the model answered "There is no data". The SQL was correct.
+- Changed: `market_analytics/tools/db_ask.py` - `transcript_text` rows return as plain text (label `symbol quarter fy quarter_end`); one row returns the full text, many rows return the first 20,000 characters with a note; new `text_result` flag skips the CLI row dump; a "no data" answer is replaced when rows exist. CHAT_SUMMARY.md updated.
+- Checked: py_compile passed. CLI: "give me concall transcript of TCS" returns 20,081 chars; "give me the TCS Q2 FY27 concall transcript" returns the full 51,313 chars; count and summary questions still answer correctly. `/api/ask?scope=db` on the restarted app returns 51,313 characters with `SELECT * FROM concall_transcripts WHERE symbol='TCS' AND quarter_end='2026-09-30'`.
+- Open: the app and CLI still default to `llama3:latest`, not the tuned `money-purse-analyst`. The web page was not viewed in a browser.
+- Next: point `DEFAULT_MODEL` at `money-purse-analyst` if the tuned model should be the default.

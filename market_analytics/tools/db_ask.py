@@ -28,6 +28,9 @@ DEFAULT_OLLAMA_HOST = "http://127.0.0.1:11434"
 ROOT = Path(__file__).resolve().parents[2]
 GUIDE_PATH = ROOT / "docs" / "llm-data-guide.md"
 MAX_ROWS = 50
+# Long text columns are returned as text, not as a one to four sentence answer.
+TEXT_COLUMNS = ("transcript_text",)
+MAX_TEXT_CHARS = 20000
 
 
 def _now_utc() -> str:
@@ -486,6 +489,38 @@ def _cell_for_summary(value: Any) -> str:
     return text[:120] + "..." if len(text) > 120 else text
 
 
+def _text_answer(rows: list[list[Any]], columns: list[str],
+                 index: int) -> str:
+    """Return the long text cells as plain text, with a row label."""
+    preferred = ("symbol", "quarter", "fy", "quarter_end")
+    label_index = [i for i, name in enumerate(columns)
+                   if name in preferred and i != index]
+    if not label_index:
+        label_index = [i for i in range(len(columns)) if i != index]
+    pieces: list[str] = []
+    for row in rows:
+        value = row[index] if index < len(row) else None
+        text = str(value).strip() if value is not None else ""
+        if not text:
+            continue
+        label = " ".join(
+            str(row[i]).strip() for i in label_index
+            if i < len(row) and row[i] is not None
+            and len(str(row[i]).strip()) <= 40
+        )
+        pieces.append((label + "\n" if label else "") + text)
+    if not pieces:
+        return ""
+    joined = "\n\n".join(pieces)
+    if len(pieces) == 1 or len(joined) <= MAX_TEXT_CHARS:
+        return joined
+    return (
+        joined[:MAX_TEXT_CHARS]
+        + "\n\n(First " + f"{MAX_TEXT_CHARS:,}" + " of " + f"{len(joined):,}"
+        + " characters. Ask for one quarter to get the full text.)"
+    )
+
+
 def ask_question(question: str, database: Any = DEFAULT_DATABASE,
                 model: str = DEFAULT_MODEL,
                 ollama_host: str = DEFAULT_OLLAMA_HOST) -> dict[str, Any]:
@@ -598,6 +633,27 @@ def ask_question(question: str, database: Any = DEFAULT_DATABASE,
         db.close()
         return result
 
+    text_index = next(
+        (i for i, name in enumerate(columns) if name in TEXT_COLUMNS), None
+    )
+    if text_index is not None and rows:
+        text_answer = _text_answer(rows, columns, text_index)
+        if text_answer:
+            db.execute(
+                "INSERT INTO db_query_log (question, sql, row_count, answer, "
+                "model, asked_at, error) VALUES (?,?,?,?,?,?,?)",
+                (question, sql, len(rows), text_answer[:2000], model,
+                 _now_utc(), None),
+            )
+            db.commit()
+            db.close()
+            result.update({
+                "sql": sql, "row_count": len(rows), "answer": text_answer,
+                "rows": rows, "columns": columns, "truncated": truncated,
+                "text_result": True,
+            })
+            return result
+
     body_lines = [" | ".join(_cell_for_summary(v) for v in row) for row in rows]
     body = "\n".join(body_lines) if body_lines else "(no rows)"
     if truncated:
@@ -611,6 +667,14 @@ def ask_question(question: str, database: Any = DEFAULT_DATABASE,
         summary = _chat_json(SUMMARY_SYSTEM, summary_user, SUMMARY_SCHEMA,
                              model, ollama_host)
         answer = str(summary.get("answer") or "").strip() or "No answer."
+        if rows and re.search(r"\bno (data|rows|results|records)\b",
+                              answer.lower()):
+            preview = body_lines[0][:300] if body_lines else ""
+            answer = (
+                "The database returned " + str(len(rows))
+                + " row(s), but the model did not summarise them."
+                + (" First row: " + preview if preview else "")
+            )
     except Exception as exc:
         answer = "Could not summarise the rows: " + str(exc)
 
@@ -657,7 +721,8 @@ def cmd_query(args: argparse.Namespace) -> int:
     print(f"SQL: {sql}")
     rows = result.get("rows") or []
     columns = result.get("columns") or []
-    if args.show_rows or len(rows) <= 5:
+    if args.show_rows or (len(rows) <= 5
+                          and not result.get("text_result")):
         print("ROWS:")
         print(_format_rows(columns, rows))
         if result.get("truncated"):

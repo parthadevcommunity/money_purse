@@ -386,3 +386,9 @@ Read this file at the start of a new session. It keeps the project context so th
 - Open: 36 concalls have no labels or summary. The 2026-12-28 daily refresh
   failed at `publish_ranks.sh` (missing `requests` at that time).
 - 646 backfill rank files under `docs/ranks/` (819 MB) are untracked.
+- Pushed `656ffb5` and `13b1914` to `origin/main`; local app restarted on
+  `127.0.0.1:8790`.
+- `db_ask` now returns `transcript_text` rows as text instead of a short
+  summary, so "give me the TCS concall transcript" no longer answers "no
+  data". One row gives the full text; many rows give the first 20,000
+  characters. A "no data" answer is replaced when rows exist.
