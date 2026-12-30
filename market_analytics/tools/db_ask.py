@@ -169,7 +169,23 @@ SQL_SYSTEM = (
     "- For commitments mentioning a topic, search metric, target_text, "
     "category and quote with LIKE. Do not search only category or metric.\n"
     "- For 'what did X say about Y', join concall_segments to "
-    "concall_transcripts and use text LIKE '%Y%'.\n\n"
+    "concall_transcripts and use text LIKE '%Y%'.\n"
+    "- For 'latest concall' questions, always filter "
+    "t.quarter_end = (SELECT MAX(quarter_end) FROM concall_transcripts "
+    "WHERE symbol='SYMBOL'). Do not search all quarters.\n"
+    "- For 'does/did SYMBOL discuss/mention TOPIC' questions, search "
+    "concall_segments joined to concall_transcripts and use s.text LIKE "
+    "'%TOPIC%'. Do not use concall_topic_stance alone. Return matching "
+    "rows. If there are no rows, answer no.\n"
+    "- For Q&A pair count questions, use concall_qa joined to "
+    "concall_transcripts on t.id=q.concall_id. Do not use "
+    "concall_qa_labels.\n"
+    "- Indian fiscal quarter dates: Q1 FY27=2026-06-30, Q2 FY27=2026-09-30, "
+    "Q3 FY27=2026-12-31, Q4 FY27=2027-03-31. Q1 FY26=2025-06-30, "
+    "Q2 FY26=2025-09-30. For comparison questions, use these dates.\n"
+    "- Always wrap OR conditions in parentheses inside WHERE. Use "
+    "AND (a LIKE ... OR b LIKE ...). Never mix a symbol filter with an "
+    "unwrapped OR.\n\n"
     "Examples (copy the style, change only names and dates):\n"
     "Q: How many concall transcripts do we have and for which symbols?\n"
     "SQL: SELECT symbol, COUNT(*) AS calls FROM concall_transcripts "
@@ -262,6 +278,35 @@ SQL_SYSTEM = (
     "Q: List the risks from the SYMBOL Q2 FY27 concall.\n"
     "SQL: SELECT risks_json FROM concall_summary "
     "WHERE symbol='SYMBOL' AND quarter_end='2026-09-30'\n"
+    "Q: Does the SYMBOL Q2 FY27 concall discuss cloud?\n"
+    "SQL: SELECT t.symbol, t.quarter_end, substr(s.text,1,200) AS snippet "
+    "FROM concall_segments s JOIN concall_transcripts t "
+    "ON t.id=s.concall_id WHERE t.symbol='SYMBOL' "
+    "AND t.quarter_end='2026-09-30' AND s.text LIKE '%cloud%' "
+    "ORDER BY s.seq LIMIT 20\n"
+    "Q: Did SYMBOL mention 5G in the latest concall?\n"
+    "SQL: SELECT t.symbol, t.quarter_end, substr(s.text,1,200) AS snippet "
+    "FROM concall_segments s JOIN concall_transcripts t "
+    "ON t.id=s.concall_id WHERE t.symbol='SYMBOL' AND t.quarter_end="
+    "(SELECT MAX(quarter_end) FROM concall_transcripts WHERE "
+    "symbol='SYMBOL') AND s.text LIKE '%5G%' ORDER BY s.seq LIMIT 20\n"
+    "Q: How many Q&A pairs are there in the SYMBOL Q2 FY27 concall?\n"
+    "SQL: SELECT COUNT(*) AS qa_pairs FROM concall_qa q JOIN "
+    "concall_transcripts t ON t.id=q.concall_id WHERE t.symbol='SYMBOL' "
+    "AND t.quarter_end='2026-09-30'\n"
+    "Q: Compare SYMBOL management tone between Q1 FY27 and Q2 FY27.\n"
+    "SQL: SELECT t.symbol, t.quarter_end, c.sentiment, c.summary FROM "
+    "concall_summary c JOIN concall_transcripts t ON t.id=c.concall_id "
+    "WHERE t.symbol='SYMBOL' AND t.quarter_end IN "
+    "('2026-06-30','2026-09-30') ORDER BY t.quarter_end\n"
+    "Q: What did SYMBOL management say about growth outlook in the latest "
+    "concall?\n"
+    "SQL: SELECT t.symbol, t.quarter_end, q.question_text, "
+    "substr(q.answer_text,1,300) AS answer FROM concall_qa q JOIN "
+    "concall_transcripts t ON t.id=q.concall_id WHERE t.symbol='SYMBOL' "
+    "AND t.quarter_end=(SELECT MAX(quarter_end) FROM "
+    "concall_transcripts WHERE symbol='SYMBOL') AND (q.question_text LIKE "
+    "'%growth%' OR q.answer_text LIKE '%growth%') ORDER BY q.seq LIMIT 20\n"
     "Note: SYMBOL is a placeholder for the requested ticker.\n"
     "Q: What is the target price for SYMBOL?\n"
     "SQL: null (not available: no target price in the database)"
@@ -280,6 +325,12 @@ SUMMARY_SYSTEM = (
     "You answer the user's question using only the SQL result rows provided.\n"
     "If there are no rows, say there is no data. If rows exist, always answer "
     "from them; never say there is no data.\n"
+    "If the question asks 'does/did ... discuss/mention ...' and rows exist, "
+    "answer 'Yes' and quote one returned snippet. Never answer 'No' when rows "
+    "exist. Never say 'does not discuss', 'did not mention', 'no snippets', "
+    "or 'not found' when rows exist.\n"
+    "For 'what did X say about Y' questions, summarise the returned text in "
+    "your own words. Do not return only a raw fragment.\n"
     "Use INR crore only for columns ending in _cr (revenue_cr, pat_cr, and so "
     "on). PE, PB, EV/EBITDA and ROCE are plain ratios, not crore. ROE and "
     "margin are percentages. Rank and score are plain numbers.\n"
@@ -793,13 +844,24 @@ def ask_question(question: str, database: Any = DEFAULT_DATABASE,
         summary = _chat_json(SUMMARY_SYSTEM, summary_user, SUMMARY_SCHEMA,
                              model, ollama_host)
         answer = str(summary.get("answer") or "").strip() or "No answer."
-        if rows and re.search(r"\bno (data|rows|results|records)\b",
-                              answer.lower()):
+        low_answer = answer.lower()
+        negative_claim = re.search(
+            r"\b(no (data|rows|results|records)|does not (discuss|mention)|"
+            r"did not (discuss|mention)|no snippets|not found|no mention)\b",
+            low_answer,
+        )
+        yes_no_question = (
+            re.match(r"^\s*(does|did)\b", question, re.I)
+            and re.search(r"\b(discuss|mention)\b", question, re.I)
+        )
+        says_no = bool(re.match(r"^\s*no\b", low_answer))
+        if rows and (negative_claim or (yes_no_question and says_no)):
             preview = body_lines[0][:300] if body_lines else ""
             answer = (
                 "The database returned " + str(len(rows))
-                + " row(s), but the model did not summarise them."
-                + (" First row: " + preview if preview else "")
+                + " matching row(s). First row: " + preview
+                if preview else
+                "The database returned " + str(len(rows)) + " matching row(s)."
             )
     except Exception as exc:
         answer = "Could not summarise the rows: " + str(exc)
