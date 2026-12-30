@@ -44,3 +44,6 @@ docs/ranks/2024-*.json
 # Eval test inputs and generated results
 eval_500.jsonl
 reports/eval*.json
+
+# LLM question test generated results
+reports/llm_question_test*
