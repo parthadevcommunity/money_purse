@@ -37,6 +37,8 @@
     .tag.miss { color:#fcd34d; border-color:#7a6220 }
     .news li { margin-bottom:6px }
     .news .when { color:var(--muted); font-size:12px }
+    #refresh-log-btn { position:fixed; top:12px; right:12px; z-index:9999; min-height:36px; padding:0 12px; font-size:12px }
+    #refresh-log-panel { position:fixed; top:56px; right:12px; z-index:9998; width:min(460px,90vw); max-height:60vh; overflow:auto; background:#0b1020; color:#eee; border:1px solid #26334d; border-radius:8px; padding:10px; font:12px/1.4 monospace; white-space:pre-wrap; display:none }
   </style>
 </head>
 <body>
@@ -153,7 +155,7 @@ async function showBrief(symbol){
       <div class="cell"><div class="k">Momentum ${escapeHtml(model)}</div><div class="v">#${escapeHtml(x.rank)} / ${escapeHtml(x.universe)}</div><div class="k">${escapeHtml(x.status || '')} · score ${num(x.score)}</div></div>`).join('') : '';
   const onlyTagged = taggedOnly();
   const briefItems = onlyTagged ? (n.items||[]).filter(i => i.severity) : (n.items||[]);
-  const newsItems = briefItems.map(i => `<li>${i.severity ? `<span class="tag ${i.severity === 'great' ? 'great' : 'worst'}">${escapeHtml(i.severity)}</span> ` : ''}<div>${escapeHtml(i.title || '')}</div><div class="when">${escapeHtml(i.published_at_ist || '')} · ${escapeHtml(i.source || '')}${i.url ? ' · <a href="' + escapeHtml(i.url) + '" target="_blank" rel="noopener">open</a>' : ''}</div></li>`).join('');
+  const newsItems = briefItems.map(i => `<li>${i.severity ? `<span class="tag ${i.severity === 'great' ? 'great' : 'worst'}">${escapeHtml(i.severity)}</span> ` : ''}<div>${escapeHtml(i.title || '')}</div><div class="when">${escapeHtml(i.published_at_ist || '')} · inserted ${escapeHtml(i.scraped_at_ist || istTime(i.scraped_at))} · ${escapeHtml(i.source || '')}${i.url ? ' · <a href="' + escapeHtml(i.url) + '" target="_blank" rel="noopener">open</a>' : ''}</div></li>`).join('');
   const alerts = (n.alerts||[]).map(a => `<li><span class="tag ${a.severity === 'great' ? 'great' : 'worst'}">${escapeHtml(a.severity)}</span> ${escapeHtml(a.title || '')} <span class="when">${escapeHtml(a.published_at_ist || '')}</span></li>`).join('');
   const concallList = (d.concalls && d.concalls.items) || [];
   const concallBlock = concallList.map(c => `<li><div><span class="tag">${escapeHtml(c.quarter)} ${escapeHtml(c.fy)}</span> ${escapeHtml(c.title || '')}</div><div class="when">Filed ${escapeHtml(c.filed_date || '—')} · ${escapeHtml(c.source || '')} · ${escapeHtml(c.transcript_chars || 0)} chars${c.source_url ? ' · <a href="' + escapeHtml(c.source_url) + '" target="_blank" rel="noopener">open PDF</a>' : ''}</div></li>`).join('');
@@ -246,6 +248,7 @@ async function showSystem(){
         ${cell('Last refresh', shortTime(refresh.finished_at || refresh.started_at))}
         ${cell('Refresh status', refresh.status || '—')}
       </div>
+      <div class="status"><button id="run-refresh" type="button" style="min-height:32px;padding:0 12px;margin-top:8px">Run refresh now</button> <span id="refresh-run-note"></span></div>
       <div class="status"><button id="show-refresh-log" type="button" style="min-height:32px;padding:0 12px;margin-top:8px">Show refresh log</button></div>
       <pre id="refresh-log" style="max-height:260px;overflow:auto;font-size:12px;background:#111;color:#eee;padding:8px;border-radius:6px;margin-top:8px;white-space:pre-wrap"></pre></div>
     <div class="block"><h3>Swing backtest</h3>
@@ -263,6 +266,16 @@ async function showSystem(){
       const out = await r.json();
       note.textContent = out.note || '';
     } catch(e){ note.textContent = 'Could not start the backtest.'; }
+  });
+  const runRefreshButton = document.querySelector('#run-refresh');
+  if(runRefreshButton) runRefreshButton.addEventListener('click', async () => {
+    const note = document.querySelector('#refresh-run-note');
+    note.textContent = 'Starting…';
+    try {
+      const r = await fetch('/api/refresh/run');
+      const out = await r.json();
+      note.textContent = out.note || '';
+    } catch(e){ note.textContent = 'Could not start the refresh.'; }
   });
   const showLogButton = document.querySelector('#show-refresh-log');
   if(showLogButton) showLogButton.addEventListener('click', async () => {
@@ -297,7 +310,7 @@ async function doSearch(q){
       res.innerHTML = rows.map(r => `
         <div class="result">
           <div class="symbol">${r.severity ? `<span class="tag ${r.severity === 'great' ? 'great' : 'worst'}">${escapeHtml(r.severity)}</span> ` : ''}${escapeHtml(r.title || '—')}</div>
-          <div class="company">${escapeHtml(r.published_at || '')} · ${escapeHtml(r.category || '')}${r.author ? ' · ' + escapeHtml(r.author) : ''}</div>
+          <div class="company">${escapeHtml(r.published_at || '')} · inserted ${escapeHtml(istTime(r.scraped_at))} · ${escapeHtml(r.category || '')}${r.author ? ' · ' + escapeHtml(r.author) : ''}</div>
           ${r.symbols ? `<div class="meta">Symbols: ${escapeHtml(r.symbols)}</div>` : ''}
           <div class="meta">${escapeHtml(r.content || '')}</div>
           ${r.url ? `<div class="meta"><a href="${escapeHtml(r.url)}" target="_blank" rel="noopener">Open article</a></div>` : ''}
@@ -319,7 +332,7 @@ async function doSearch(q){
       if(!rows.length){ res.innerHTML = '<div class="empty">No tweets.</div>'; return; }
       res.innerHTML = rows.map(r => `
         <div class="result">
-          <div class="symbol">${escapeHtml(r.handle || '—')} · ${escapeHtml(r.published_at || '')}</div>
+          <div class="symbol">${escapeHtml(r.handle || '—')} · ${escapeHtml(r.published_at || '')} · inserted ${escapeHtml(istTime(r.scraped_at))}</div>
           <div class="company">${r.severity ? `<span class="tag ${r.severity === 'great' ? 'great' : 'worst'}">${escapeHtml(r.severity)}</span> ` : ''}${escapeHtml(r.text || '')}</div>
           <div class="meta">${escapeHtml(r.author || '')}${r.symbols ? ' · Symbols: ' + escapeHtml(r.symbols) : ''}</div>
           ${r.url ? `<div class="meta"><a href="${escapeHtml(r.url)}" target="_blank" rel="noopener">Open post</a></div>` : ''}
@@ -341,7 +354,7 @@ async function doSearch(q){
       if(!rows.length){ res.innerHTML = '<div class="empty">No messages.</div>'; return; }
       res.innerHTML = rows.map(r => `
         <div class="result">
-          <div class="symbol">${escapeHtml(r.channel || '—')} · ${escapeHtml(r.published_at || '')}</div>
+          <div class="symbol">${escapeHtml(r.channel || '—')} · ${escapeHtml(r.published_at || '')} · inserted ${escapeHtml(istTime(r.scraped_at))}</div>
           <div class="company">${r.severity ? `<span class="tag ${r.severity === 'great' ? 'great' : 'worst'}">${escapeHtml(r.severity)}</span> ` : ''}${escapeHtml(r.text || '')}</div>
           <div class="meta">${escapeHtml(r.author || '')}${r.symbols ? ' · Symbols: ' + escapeHtml(r.symbols) : ''}</div>
           ${r.url ? `<div class="meta"><a href="${escapeHtml(r.url)}" target="_blank" rel="noopener">Open post</a></div>` : ''}
@@ -383,6 +396,7 @@ document.querySelector('#mode').addEventListener('change', async () => {
   doSearch(q);
 });
 function escapeHtml(v){ return String(v??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function istTime(v){ if(!v) return ''; try { const d = new Date(v); return d.toLocaleString('en-IN', {timeZone:'Asia/Kolkata', day:'numeric', month:'short', year:'numeric', hour:'numeric', minute:'2-digit', hour12:true}) + ' IST'; } catch(e){ return String(v); } }
 function shortTime(value){
   if(!value) return '—';
   const t = String(value).replace('T',' ');
@@ -534,6 +548,25 @@ document.querySelector('#rebuild').addEventListener('click', async () => {
     const d = await r.json();
     st.textContent = `Indexed ${d.indexed} rows.`;
   } catch(e){ st.textContent = 'Rebuild failed.'; }
+});
+// Floating refresh-log button (top right)
+const refreshLogBtn = document.createElement('button');
+refreshLogBtn.id = 'refresh-log-btn';
+refreshLogBtn.textContent = 'Refresh log';
+document.body.appendChild(refreshLogBtn);
+const refreshLogPanel = document.createElement('pre');
+refreshLogPanel.id = 'refresh-log-panel';
+document.body.appendChild(refreshLogPanel);
+refreshLogBtn.addEventListener('click', async () => {
+  if(refreshLogPanel.style.display === 'block'){ refreshLogPanel.style.display = 'none'; return; }
+  refreshLogPanel.style.display = 'block';
+  refreshLogPanel.textContent = 'Loading…';
+  try {
+    const r = await fetch('/api/refresh-log');
+    const out = await r.json();
+    const lines = (out.lines || []).concat(out.error_lines || []);
+    refreshLogPanel.textContent = lines.length ? lines.join('\n') : 'No refresh log found.';
+  } catch(e){ refreshLogPanel.textContent = 'Could not load the refresh log.'; }
 });
 </script>
 </body>

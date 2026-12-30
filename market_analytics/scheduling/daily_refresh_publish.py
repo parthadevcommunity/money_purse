@@ -264,6 +264,11 @@ def running_refresh() -> str | None:
             pid = 0
         if pid and pid != os.getpid() and _process_alive(pid):
             return owner
+        # Remove a stale lock file left by a crashed run.
+        try:
+            RUN_LOCK_PATH.unlink(missing_ok=True)
+        except OSError:
+            pass
     # Fall back to a live process check for runs started before the lock existed.
     try:
         found = subprocess.run(
@@ -525,7 +530,28 @@ def main() -> int:
     ]
     if latest_value_price_date:
         value_command.extend(("--as-of", latest_value_price_date))
-    subprocess.run(value_command, cwd=ROOT, check=True)
+    # Retry the Value pipeline a few times if another writer holds the DB lock.
+    for attempt in range(4):
+        try:
+            subprocess.run(value_command, cwd=ROOT, check=True, stderr=subprocess.PIPE, text=True)
+            break
+        except subprocess.CalledProcessError as error:
+            stderr = (error.stderr or "").lower()
+            if "locked" not in stderr:
+                if error.stderr:
+                    print(error.stderr, flush=True)
+                raise
+            if attempt == 3:
+                if error.stderr:
+                    print(error.stderr, flush=True)
+                raise
+            wait = 10 * (2 ** attempt)
+            print(
+                f"Value pipeline failed (database locked); "
+                f"retrying in {wait}s (attempt {attempt + 2}/4).",
+                flush=True,
+            )
+            time.sleep(wait)
 
     subprocess.run(
         [sys.executable, "-u", str(ROOT / "growth_ranking.py")],
@@ -650,6 +676,11 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except Exception as error:  # noqa: BLE001 - keep a local record of unexpected failures
+        # Remove the run lock file so a crashed run does not leave a stale owner.
+        try:
+            RUN_LOCK_PATH.unlink(missing_ok=True)
+        except OSError:
+            pass
         record_run_status(status="failed", reason=f"{type(error).__name__}: {error}",
                           finished_at=datetime.now(INDIA_TZ).isoformat(), exit_code=1)
         raise

@@ -48,12 +48,17 @@ POSITIVE = (
     "acquisition", "acquires", "stake buy", "buyback", "bonus", "dividend",
     "upgrade", "target raised", "record profit", "profit rises",
     "revenue rises", "expansion", "launch", "fund raise", "fundraising",
+    "beats", "surge", "soars", "jumps", "secures", "bagged",
+    "profit growth", "revenue growth", "order inflow", "margin expansion",
+    "all-time high", "record high",
 )
 NEGATIVE = (
     "downgrade", "fraud", "default", "resignation", "resigns", "probe",
     "penalty", "fine", "loss", "profit falls", "revenue falls", "decline",
     "drop", "falls", "cut", "layoff", "strike", "recall", "insolvency",
     "bankruptcy", "pledge", "sell stake", "stake sale", "warning",
+    "misses", "weak", "slowdown", "pressure", "slump", "plunge", "crash",
+    "disappoints", "shortfall", "slips",
 )
 HIGH_IMPACT = (
     "earnings", "results", "order", "contract", "merger", "acquisition",
@@ -126,9 +131,11 @@ def score_text(text: str) -> tuple[float, float]:
 
 
 def _severity(score: float, impact: float) -> str | None:
-    if score >= 2 or (score >= 1 and impact >= 0.66):
+    # Lower thresholds so plainly positive/negative news is tagged, not only
+    # the strongest items. Impact still nudges borderline cases.
+    if score >= 1 or (score >= 0.5 and impact >= 0.33):
         return "great"
-    if score <= -2 or (score <= -1 and impact >= 0.66):
+    if score <= -1 or (score <= -0.5 and impact >= 0.33):
         return "worst"
     return None
 

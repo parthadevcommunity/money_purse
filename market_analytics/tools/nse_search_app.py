@@ -28,6 +28,7 @@ DATABASE = ROOT / "nse_stock_prices.sqlite3"
 HTML = ROOT / "web" / "nse_search.html"
 DOCS = ROOT / "docs"
 BACKTEST_STATE = ROOT / "logs" / "backtest-run.pid"
+REFRESH_STATE = ROOT / "logs" / "daily-refresh-run.pid"
 
 
 def _now_ist() -> str:
@@ -89,6 +90,60 @@ def _start_backtest() -> tuple[bool, str]:
     )
     BACKTEST_STATE.write_text(str(process.pid))
     return True, f"Backtest started (pid {process.pid})."
+
+
+def _refresh_pid() -> int | None:
+    """Return the running daily refresh pid, or None when nothing runs."""
+    import os
+    import subprocess
+
+    try:
+        import market_analytics.scheduling.daily_refresh_publish as drp
+
+        owner = drp.running_refresh()
+        if owner:
+            return int(owner.split()[0])
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        pid = int(REFRESH_STATE.read_text().strip())
+    except (OSError, ValueError):
+        return None
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return None
+    try:
+        state = subprocess.run(
+            ["ps", "-o", "stat=", "-p", str(pid)],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return pid
+    if not state or state.startswith("Z"):
+        return None
+    return pid
+
+
+def _start_refresh() -> tuple[bool, str]:
+    """Run the daily refresh in the background."""
+    import subprocess
+    import sys
+
+    if _refresh_pid():
+        return False, "A daily refresh is already running."
+    REFRESH_STATE.parent.mkdir(parents=True, exist_ok=True)
+    log = (ROOT / "logs" / "daily-refresh-run.log").open("a", encoding="utf-8")
+    process = subprocess.Popen(
+        [sys.executable, str(ROOT / "daily_refresh_publish.py")],
+        cwd=str(ROOT),
+        stdout=log,
+        stderr=subprocess.STDOUT,
+    )
+    REFRESH_STATE.write_text(str(process.pid))
+    return True, f"Daily refresh started (pid {process.pid})."
 
 
 class NseSearchHandler(BaseHTTPRequestHandler):
@@ -158,7 +213,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 sql = (
                     "SELECT post_id, title, url, image_url, author, published_at, "
                     "category, content, published_at_utc, symbols, summary, "
-                    "source, fetch_status FROM trendlyne_news"
+                    "source, fetch_status, scraped_at FROM trendlyne_news"
                 )
                 if where:
                     sql += " WHERE " + " AND ".join(where)
@@ -646,6 +701,13 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             )
             return
 
+        if route == "/api/refresh/run":
+            started, note = _start_refresh()
+            self._respond_json(
+                json.dumps({"started": started, "note": note}).encode()
+            )
+            return
+
         if route == "/api/refresh-log":
             import glob as _glob
             log_dir = ROOT / "logs"
@@ -898,6 +960,9 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             },
             "alerts_log": {"lines": alert_lines, "last": last_alert[:200]},
             "last_refresh": refresh,
+            "refresh": {
+                "running": _refresh_pid(),
+            },
             "backtest": {
                 "running": _backtest_pid(),
                 "generated_at_ist": backtest.get("generated_at_ist"),
