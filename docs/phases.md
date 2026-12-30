@@ -409,3 +409,24 @@ next. Update this file when a phase is done.
 - Open: only TCS Q2 FY27 has LLM summary rows; other calls need
   `concall_ai extract`; llama3 can still pick a wrong table on a vague
   question, so read the SQL and rows. Changes are local and not committed.
+
+## Concall RAG phase 0-4 (started 2026-12-30)
+
+- Goal: build a local RAG layer over concall transcripts for the Nifty 500 plan.
+- Added `market_analytics/tools/concall_rag.py` and tables `index_constituents`,
+  `concall_chunks`, `concall_chunk_fts`, `concall_embedding_runs`, and
+  `concall_rag_queries`.
+- Fetched the Nifty 500 CSV snapshot: 500 symbols, saved raw snapshot under
+  `data/raw/nifty500/`, table `index_constituents` snapshot 2026-12-30.
+- Chunked the existing transcripts into 1,018 chunks over 13 symbols and 8
+  quarters. Embedded all chunks with local Ollama `nomic-embed-text` (768 dims)
+  and indexed them in ChromaDB under `data/rag/chroma` and FTS5.
+- Added hybrid retrieval (SQL filters + FTS5 + vector search) and RAG answer
+  with source quotes. Added `/api/ask?scope=rag` and a Concall RAG option in the
+  web page. Added manifest specs, docs, setup script embed model pull.
+- Checked: `py_compile` passed; Nifty 500 snapshot has 500 rows; build status
+  chunks=1018, embedded=1018, FTS=1018, Chroma=1018; search and ask returned
+  cited chunks for TCS demand.
+- Open: full Nifty 500 concall loading is intentionally kept for a later phase.
+  RAG covers only the current 43 transcripts. Theme questions return top matching
+  chunks, not a full map-reduce table over all companies yet.

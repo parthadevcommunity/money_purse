@@ -473,3 +473,19 @@ Read this file at the start of a new session. It keeps the project context so th
 - Tested: TCS overview returns metrics; Twitter and Trendlyne news return posts; Telegram news table is empty.
 - Git: ignored eval and LLM question test results; removed large history and 2024 rank files from tracking.
 - Daily refresh finished but skipped publish due to momentum date mismatch; ran publish_ranks.sh manually and pushed ranks.
+
+## 2026-12-30 - Concall RAG phases 0-4
+
+- Added `market_analytics/tools/concall_rag.py` and RAG tables in `nse_stock_prices.sqlite3`: `index_constituents`, `concall_chunks`, `concall_chunk_fts`, `concall_embedding_runs`, `concall_rag_queries`.
+- Fetched Nifty 500 snapshot: 500 symbols, date 2026-12-30, raw CSV under `data/raw/nifty500/`.
+- Built 1,018 chunks for the existing 43 transcripts (13 symbols, 8 quarters). Embedded all with local Ollama `nomic-embed-text` (768 dims). ChromaDB index at `data/rag/chroma`; FTS5 count matches.
+- Added hybrid search and `ask` with source quotes. Added `/api/ask?scope=rag` and web UI Concall RAG option. App restarted on 127.0.0.1:8790.
+- Checked: py_compile passed; Nifty 500 500 rows; chunks/embedded/FTS/Chroma all 1,018; rerun build skipped 1,018; search, ask and API returned cited results. Browser UI not viewed.
+- Open: full Nifty 500 concall loading is kept for the last phase; theme questions return top chunks, not a full per-company summary yet. Changes are local, not committed/pushed.
+
+## 2026-12-30 - Concall RAG accuracy test
+
+- Added `scripts/test_concall_rag.py` and report `reports/concall_rag_test.json`.
+- Checked on current 43 transcripts: retrieval 23/23 graded cases passed; answers 10/10 passed with local `qwen3:8b`.
+- Fixed: multi-company symbol detection; query-focused excerpt windows; quote normalization for PDF ligatures; lexical rerank for exact phrases; wider retry after false "not found"; stricter direct-answer prompt.
+- Open: test set is small (13 symbols); mixed chunks can still produce an analyst-question quote. Full Nifty 500 loading remains last. Changes are local, not committed/pushed.

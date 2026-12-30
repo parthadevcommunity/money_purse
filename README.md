@@ -39,6 +39,19 @@ Model and server come from `OLLAMA_MODEL` (default `qwen3:8b`) and
 `OLLAMA_HOST` (default `http://127.0.0.1:11434`). Full commands, hardware
 needs and fixes: `docs/local-llm-setup.md`.
 
+## Concall RAG (local search and answers)
+
+`market_analytics/tools/concall_rag.py` builds chunks and local embeddings
+(ChromaDB plus FTS5) for concall transcripts. SQLite stays the source of
+truth. The current index covers the existing transcripts; full Nifty 500
+concall loading is a later phase. See `docs/concall-rag.md`.
+
+```bash
+python3 -m market_analytics.tools.concall_rag nifty500 --apply
+python3 -m market_analytics.tools.concall_rag build --apply
+python3 -m market_analytics.tools.concall_rag ask "What did TCS say about demand?" --symbol TCS
+```
+
 ## Value stock ranking (separate from Momentum)
 
 `value_fundamentals.py` is the filings-first Value calculation path. It reads accepted financial records from SQLite and writes Value metric snapshots and ranks to Value-specific tables in `nse_stock_prices.sqlite3`; Momentum tables and calculations are separate.

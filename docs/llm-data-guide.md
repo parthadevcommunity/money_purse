@@ -147,6 +147,22 @@ ORDER BY metric;
 - `v_symbol_news` (source, post_id, title, summary, url, published_at_utc, symbol)
 - `v_data_quality`
 
+## Concall RAG tables and commands
+
+- `index_constituents`: dated index list rows. Current Nifty 500 snapshot: 500 rows (2026-12-30).
+- `concall_chunks`: transcript chunks with metadata and an embedding BLOB.
+- `concall_chunk_fts`: FTS5 keyword index over chunks.
+- `concall_embedding_runs`: chunk and embedding build log.
+- `concall_rag_queries`: asked questions with retrieved hits and answer.
+- Vector index: local ChromaDB under `data/rag/chroma` (rebuildable).
+- Embedding model: local Ollama `nomic-embed-text` (768 dims). No API key.
+- Build chunks and vectors: `python3 -m market_analytics.tools.concall_rag build --apply`.
+- Search chunks: `python3 -m market_analytics.tools.concall_rag search "demand" --symbol TCS`.
+- Ask with sources: `python3 -m market_analytics.tools.concall_rag ask "What did TCS say about demand?" --symbol TCS`.
+- Web API: `/api/ask?q=...&scope=rag&symbol=TCS`.
+- The RAG index currently covers the existing 43 transcripts (13 symbols, 8 quarters).
+  Full Nifty 500 concall loading is a later phase.
+
 ## Limits to tell the user
 
 - Prices end on 2026-12-24. Data is not live.
@@ -162,7 +178,8 @@ ORDER BY metric;
 - Concall transcripts exist only for TCS, RELIANCE, and INFY now (last 8 quarters each, from NSE filings). YouTube fallback was blocked by YouTube IP limits.
 - `quarterly_results` exists only for TCS, RELIANCE, and INFY now (last 8 quarters, 2024-12-31 to 2026-09-30, from NSE XBRL). Q1 and Q3 filings carry only the P&L, so `total_debt_cr`, `cash_cr`, `equity_cr`, `ocf_ytd_cr` and `capex_ytd_cr` are NULL for those quarters (12 of 24 rows filled); the reason is in `raw_json.missing`. `ebitda_cr` is `pbt + finance_cost + depreciation - other_income`. OCF and capex are year-to-date, not quarter-only.
 - LLM labels exist only for TCS Q2 FY27 (2026-09-30) now: 28 Q&A labels, 16 commitments, 5 topics, 1 summary. The model is local `qwen3:8b` through Ollama (`brew services start ollama`). Setup: see `docs/local-llm-setup.md`. Labels are model output, not checked facts. A quote is stored only when it is found word for word in the source (`quote_found=1`). There is no automatic "goal met / missed" verdict yet; compare `concall_commitments` with `quarterly_results` yourself.
-- `concall_ai ask` searches by keywords (with a few synonyms) and sends only the top matching parts (about 9,000 characters) to the model. It is not a full semantic search. If the words in the question do not match the call, it can miss a true answer or say "Not found in the call." Check the printed quote.
+- `concall_ai ask` searches by keywords (with a few synonyms) and sends only the top matching parts (about 9,000 characters) to the model. It is not a full semantic search. For semantic search use `concall_rag` or `/api/ask?scope=rag`. `concall_rag` uses local embeddings and keyword search, but the answer is still model output; check the source quote.
+- `concall_rag` answers from the top matching chunks only. It does not yet aggregate every company in a theme question into a full universe table; it lists the best matching companies. Full Nifty 500 concall loading is not done yet.
 - `db_ask` writes one SELECT query from this guide and the live schema. It runs in read-only mode and caps rows at 50. The model can still pick the wrong table or column, so read the SQL and rows before trusting the answer. It uses the local `qwen3:8b` model through Ollama (set `OLLAMA_MODEL` to change it). Setup, commands and checks: see `docs/local-llm-setup.md`.
 - The database has no target price, buy/sell recommendation, stop loss, entry price, or exit price. For those, set sql to null.
 - In the SQL examples, SYMBOL is a placeholder for the requested ticker. Replace it with the actual symbol.

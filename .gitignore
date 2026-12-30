@@ -36,6 +36,8 @@ _run_daily_no_publish.py
 .DS_Store
 .env
 data/raw/concalls/
+data/raw/nifty500/
+data/rag/
 
 # Large generated history and one-off historical rank backfill (not part of daily refresh)
 docs/stock-momentum-history.json

@@ -80,9 +80,29 @@ TABLE_SPECS: dict[str, tuple[str, str, str | None]] = {
                               "snapshot_date, symbol", "snapshot_date"),
     "app_metadata": ("key and value settings", "key", None),
     "sync_state": ("one row per job", "job", None),
+    "index_constituents": (
+        "one row per index, snapshot date and symbol",
+        "index_name, snapshot_date, symbol", "snapshot_date",
+    ),
     "concall_transcripts": (
         "one row per symbol, quarter end and source with full transcript text",
         "symbol, quarter_end, source", "fetched_at",
+    ),
+    "concall_chunks": (
+        "one chunk of a concall transcript with metadata and embedding",
+        "id", "created_at",
+    ),
+    "concall_chunk_fts": (
+        "one row per concall chunk in the full-text keyword index",
+        "chunk_id", None,
+    ),
+    "concall_embedding_runs": (
+        "one chunking and embedding run",
+        "id", "started_at",
+    ),
+    "concall_rag_queries": (
+        "one question asked to concall RAG with retrieved hits and answer",
+        "id", "asked_at",
     ),
     "concall_segments": (
         "one speaker turn in a concall transcript",
@@ -130,7 +150,7 @@ TABLE_SPECS: dict[str, tuple[str, str, str | None]] = {
     ),
 }
 
-SKIP_PREFIXES = ("sqlite_", "nse_search_fts")
+SKIP_PREFIXES = ("sqlite_", "nse_search_fts", "concall_chunk_fts_")
 
 
 def _table_rows(db: sqlite3.Connection) -> list[str]:

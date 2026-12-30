@@ -383,3 +383,23 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Open: Browser view not checked for inserted-time display
 - Next: User to review tagged news and inserted times in browser
 
+## 2026-12-30 - Concall RAG phases 0-4 (Nifty 500 list, chunks, embeddings, hybrid answer)
+
+- Time: 20:37 IST
+- Goal: Build the local RAG layer for concall analysis, keeping full Nifty 500 concall loading for the last phase.
+- Changed: `market_analytics/tools/concall_rag.py` (new); `market_analytics/tools/nse_search_app.py` (`/api/ask?scope=rag`); `web/nse_search.html` (Concall RAG option and samples); `market_analytics/tools/data_manifest.py`; `scripts/setup_local_llm.sh` (pull `nomic-embed-text`); `.gitignore` (ignore `data/rag/` and `data/raw/nifty500/`); `README.md`; `docs/llm-data-guide.md`; `docs/phases.md`; `docs/concall-rag.md` (new); `docs/data-manifest.json`.
+- Tables: `index_constituents` (Nifty 500 snapshot 2026-12-30, 500 rows), `concall_chunks` (1,018), `concall_chunk_fts` (1,018), `concall_embedding_runs` (6), `concall_rag_queries` (2+).
+- Raw snapshot: `data/raw/nifty500/2026-12-30_ind_nifty500list.csv`.
+- Checked: Python `py_compile` passed for the three edited Python files; `bash -n` passed; Nifty 500 fetch returned 500 rows; build embedded 1,018 chunks over 43 transcripts, 13 symbols, 8 quarters with Ollama `nomic-embed-text` (768 dims); Chroma count 1,018 and FTS 1,018; rerun build skipped all 1,018 chunks; hybrid search returned TCS/RELIANCE hits; `ask` returned cited TCS demand answer; `/api/ask?scope=rag&symbol=TCS` returned found=true with 3 source quotes after app restart.
+- Open: full Nifty 500 concall loading is intentionally not started. Theme questions return top chunks, not a full per-company map-reduce summary yet. Browser UI option not viewed in a browser. Changes are local and not committed/pushed.
+- Next: add full Nifty 500 concall loading/parsing/embedding as the last phase; add map-reduce theme summaries after coverage grows.
+
+### 2026-12-30 - Concall RAG accuracy test (21:37 IST)
+
+- Goal: Test concall RAG retrieval and answer accuracy on the current 43 transcripts before Nifty 500 loading.
+- Added: `scripts/test_concall_rag.py`; updated `market_analytics/tools/concall_rag.py` and `docs/concall-rag.md`.
+- Checked: `python3 scripts/test_concall_rag.py --llm` -> retrieval 23/23 graded cases passed (24 cases; no-data checked in answer test); answers 10/10 passed with `qwen3:8b`; report `reports/concall_rag_test.json`.
+- Fixed from test failures: multi-company `TCS and INFY` search returned only INFY; direct TCS pricing answer was missed; quote verification failed on a PDF ligature. Added symbol detection, query-focused excerpts, quote normalization, lexical reranking, wider retry after false "not found", and stricter direct-answer prompt.
+- Open: test set covers only 13 symbols; mixed chunks can produce an analyst-question quote, so human review is still needed. Full Nifty 500 concall loading and theme map-reduce are not started. Changes are local, not committed/pushed.
+- Next: run a small Nifty 500 pilot test after loading 10-20 companies, then do full Nifty 500 loading in the last phase.
+

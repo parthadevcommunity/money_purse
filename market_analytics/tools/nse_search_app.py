@@ -21,6 +21,7 @@ from market_analytics.tools.concall_ai import (
     save_comparison as save_concall_comparison,
 )
 from market_analytics.tools.db_ask import ask_question as ask_database
+from market_analytics.tools.concall_rag import answer_question as ask_rag
 from market_analytics.tools.twitter_news import to_ist as _twitter_to_ist
 
 ROOT = PROJECT_ROOT
@@ -847,9 +848,24 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             scope = query.get("scope", ["db"])[0].strip().lower()
             symbol = query.get("symbol", [""])[0].strip().upper()
             quarter = query.get("quarter", [""])[0].strip() or None
+            sector = query.get("sector", [""])[0].strip() or None
+            try:
+                top = int(query.get("top", ["6"])[0])
+            except ValueError:
+                top = 6
+            top = max(1, min(top, 12))
+            mode = query.get("mode", ["hybrid"])[0].strip().lower()
+            if mode not in ("hybrid", "vector", "keyword"):
+                mode = "hybrid"
             model = query.get("model", [DEFAULT_MODEL])[0].strip() or DEFAULT_MODEL
             try:
-                if scope == "transcript":
+                if scope in ("rag", "concall_rag"):
+                    result = ask_rag(
+                        question, database=self.database_path,
+                        symbol=symbol or None, quarter_end=quarter,
+                        sector=sector, k=top, mode=mode, model=model,
+                    )
+                elif scope == "transcript":
                     if not symbol:
                         self._respond_json(
                             json.dumps({"error": "symbol is required for transcript scope"}).encode(),

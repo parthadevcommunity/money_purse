@@ -13,6 +13,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 MODEL="${OLLAMA_MODEL:-qwen3:8b}"
+EMBED_MODEL="${OLLAMA_EMBED_MODEL:-nomic-embed-text}"
 HOST="${OLLAMA_HOST:-http://127.0.0.1:11434}"
 HOST="${HOST%/}"
 API="$HOST/api"
@@ -38,6 +39,7 @@ fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 
 say "Repo:  $ROOT"
 say "Model: $MODEL"
+say "Embed: $EMBED_MODEL"
 say "Host:  $HOST"
 say ""
 
@@ -119,6 +121,20 @@ else
   say "Model: pulled"
 fi
 
+# 4b. The embedding model is needed for concall RAG.
+have_embed() { ollama list 2>/dev/null | awk 'NR>1{print $1}' | grep -qx "$EMBED_MODEL"; }
+if have_embed; then
+  say "Embed model: already pulled"
+elif [ "$CHECK" = "1" ]; then
+  say "FAIL: embedding model '$EMBED_MODEL' is not pulled. Run this script without --check."
+  exit 1
+else
+  say "Embed model: pulling '$EMBED_MODEL' (about 274 MB, one time)..."
+  ollama pull "$EMBED_MODEL"
+  have_embed || fail "pull finished but '$EMBED_MODEL' is not in 'ollama list'."
+  say "Embed model: pulled"
+fi
+
 # 5. Optional: build the tuned model from the Modelfile.
 if [ "$BUILD" = "1" ]; then
   if [ "$CHECK" = "1" ]; then
@@ -150,4 +166,5 @@ say ""
 say "Done. Next:"
 say "  python3 scripts/verify_local_llm.py          # full check with a database question"
 say "  python3 -m market_analytics.tools.db_ask query --question \"which stock is rank 1 in V2 momentum?\""
+say "  python3 -m market_analytics.tools.concall_rag build --apply  # chunk and embed concalls"
 say "  python3 nse_search_app.py                    # web app on http://127.0.0.1:8790"
