@@ -4,6 +4,7 @@
 Resumable: already completed question ids are skipped.
 """
 import argparse
+import fcntl
 import json
 import time
 from pathlib import Path
@@ -11,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 EVAL = ROOT / "eval_500.jsonl"
 OUT = ROOT / "reports" / "judged_db_results.json"
+REFRESH_LOCK = ROOT / "logs" / "daily_refresh_publish.lock"
 
 import sys
 sys.path.insert(0, str(ROOT))
@@ -31,6 +33,21 @@ def load_results():
         except json.JSONDecodeError:
             return {"results": []}
     return {"results": []}
+
+def refresh_running() -> bool:
+    """True while the daily refresh holds its lock."""
+    if not REFRESH_LOCK.exists():
+        return False
+    try:
+        with REFRESH_LOCK.open("r+") as handle:
+            try:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return True
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+            return False
+    except OSError:
+        return False
 
 def main():
     ap = argparse.ArgumentParser()
@@ -55,6 +72,9 @@ def main():
                  if args.force or q["id"] not in done]
 
     for item in batch:
+        while refresh_running():
+            print("Daily refresh is running. Pausing judge run for 60s...", flush=True)
+            time.sleep(60)
         q = item["question"]
         t0 = time.time()
         try:

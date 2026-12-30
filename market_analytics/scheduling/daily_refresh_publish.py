@@ -553,6 +553,21 @@ def main() -> int:
             )
             time.sleep(wait)
 
+    # Promote verified Value preview rows for the latest price date. Without
+    # this step, new Value snapshots stay in the preview table and never reach
+    # the published value ranks.
+    promote_command = [
+        sys.executable,
+        "-u",
+        "-m",
+        "market_analytics.value.promote_value_rows",
+        "--apply",
+    ]
+    if latest_value_price_date:
+        promote_command.extend(("--snapshot", latest_value_price_date))
+    subprocess.run(promote_command, cwd=ROOT, check=True)
+    print("Value preview rows promoted for publication.", flush=True)
+
     subprocess.run(
         [sys.executable, "-u", str(ROOT / "growth_ranking.py")],
         cwd=ROOT,
