@@ -1,5 +1,5 @@
 {
-  "generated_at_ist": "26 Dec 2026, 11:30 AM IST",
+  "generated_at_ist": "29 Dec 2026, 08:55 PM IST",
   "config": {
     "model": "V2",
     "top_pct": 20.0,
@@ -15,37 +15,37 @@
     "news_filter": true
   },
   "summary": {
-    "trades": 919,
-    "wins": 373,
+    "trades": 922,
+    "wins": 376,
     "losses": 546,
-    "win_rate_pct": 40.6,
-    "avg_net_pct": 0.21,
-    "avg_win_pct": 8.29,
-    "avg_loss_pct": -5.32,
+    "win_rate_pct": 40.8,
+    "avg_net_pct": 0.23,
+    "avg_win_pct": 8.27,
+    "avg_loss_pct": -5.31,
     "avg_days_held": 9.1,
     "best_trade_pct": 15.92,
     "worst_trade_pct": -16.78,
-    "total_return_pct": 25.84,
-    "cagr_pct": 8.02,
+    "total_return_pct": 28.61,
+    "cagr_pct": 8.77,
     "max_drawdown_pct": 24.39,
     "start_date": "2024-01-01",
-    "end_date": "2026-12-24",
-    "days": 737,
-    "final_value": 1258417.84,
+    "end_date": "2026-12-29",
+    "days": 739,
+    "final_value": 1286126.92,
     "exit_reasons": {
       "days": 150,
-      "session_end": 9,
+      "session_end": 11,
       "stop": 379,
       "stop_gap": 116,
-      "target": 172,
+      "target": 173,
       "target_gap": 93
     },
     "benchmark": {
       "available": true,
       "source": "rank_forward_outcomes, top decile, horizon 20",
-      "observations": 15642,
-      "avg_forward_return_pct": -1.15,
-      "universe_median_return_pct": -2.82
+      "observations": 144145,
+      "avg_forward_return_pct": 1.21,
+      "universe_median_return_pct": -1.13
     }
   },
   "warnings": [],
@@ -10971,112 +10971,148 @@
       "net_pct": 9.76
     },
     {
-      "symbol": "RBLBANK",
-      "entry_date": "2026-12-02",
-      "exit_date": "2026-12-24",
-      "entry_price": 394.0,
-      "exit_price": 415.5,
-      "qty": 19,
-      "days_held": 16,
-      "reason": "session_end",
-      "gross_pct": 5.46,
-      "net_pct": 5.22
-    },
-    {
       "symbol": "ROLLT",
       "entry_date": "2026-12-16",
-      "exit_date": "2026-12-24",
+      "exit_date": "2026-12-29",
       "entry_price": 5.65,
-      "exit_price": 5.87,
+      "exit_price": 6.22,
       "qty": 26597,
-      "days_held": 6,
+      "days_held": 8,
+      "reason": "target",
+      "gross_pct": 10.0,
+      "net_pct": 9.76
+    },
+    {
+      "symbol": "RBLBANK",
+      "entry_date": "2026-12-02",
+      "exit_date": "2026-12-29",
+      "entry_price": 394.0,
+      "exit_price": 412.5,
+      "qty": 19,
+      "days_held": 18,
       "reason": "session_end",
-      "gross_pct": 3.89,
-      "net_pct": 3.65
+      "gross_pct": 4.7,
+      "net_pct": 4.46
     },
     {
       "symbol": "SONACOMS",
       "entry_date": "2026-12-16",
-      "exit_date": "2026-12-24",
+      "exit_date": "2026-12-29",
       "entry_price": 995.0,
-      "exit_price": 973.95,
+      "exit_price": 1010.0,
       "qty": 120,
-      "days_held": 6,
+      "days_held": 8,
       "reason": "session_end",
-      "gross_pct": -2.12,
-      "net_pct": -2.36
+      "gross_pct": 1.51,
+      "net_pct": 1.27
     },
     {
       "symbol": "AERONEU",
       "entry_date": "2026-12-16",
-      "exit_date": "2026-12-24",
+      "exit_date": "2026-12-29",
       "entry_price": 103.11,
-      "exit_price": 101.36,
+      "exit_price": 107.36,
       "qty": 748,
-      "days_held": 6,
+      "days_held": 8,
       "reason": "session_end",
-      "gross_pct": -1.7,
-      "net_pct": -1.94
+      "gross_pct": 4.12,
+      "net_pct": 3.88
     },
     {
       "symbol": "MANKIND",
       "entry_date": "2026-12-16",
-      "exit_date": "2026-12-24",
+      "exit_date": "2026-12-29",
       "entry_price": 2824.0,
-      "exit_price": 2810.0,
+      "exit_price": 2828.0,
       "qty": 21,
-      "days_held": 6,
+      "days_held": 8,
       "reason": "session_end",
-      "gross_pct": -0.5,
-      "net_pct": -0.74
+      "gross_pct": 0.14,
+      "net_pct": -0.1
     },
     {
       "symbol": "NEULANDLAB",
       "entry_date": "2026-12-16",
-      "exit_date": "2026-12-24",
+      "exit_date": "2026-12-29",
       "entry_price": 23380.0,
-      "exit_price": 23675.0,
+      "exit_price": 23290.0,
       "qty": 2,
-      "days_held": 6,
+      "days_held": 8,
       "reason": "session_end",
-      "gross_pct": 1.26,
-      "net_pct": 1.02
+      "gross_pct": -0.38,
+      "net_pct": -0.62
     },
     {
       "symbol": "PRIVISCL",
       "entry_date": "2026-12-16",
-      "exit_date": "2026-12-24",
+      "exit_date": "2026-12-29",
       "entry_price": 3958.0,
-      "exit_price": 4116.5,
+      "exit_price": 4168.5,
       "qty": 10,
-      "days_held": 6,
+      "days_held": 8,
       "reason": "session_end",
-      "gross_pct": 4.0,
-      "net_pct": 3.76
+      "gross_pct": 5.32,
+      "net_pct": 5.08
     },
     {
       "symbol": "SUNPHARMA",
       "entry_date": "2026-12-16",
-      "exit_date": "2026-12-24",
+      "exit_date": "2026-12-29",
       "entry_price": 2025.0,
-      "exit_price": 2130.5,
+      "exit_price": 2167.5,
       "qty": 16,
-      "days_held": 6,
+      "days_held": 8,
       "reason": "session_end",
-      "gross_pct": 5.21,
-      "net_pct": 4.97
+      "gross_pct": 7.04,
+      "net_pct": 6.8
     },
     {
       "symbol": "ETERNAL",
       "entry_date": "2026-12-23",
-      "exit_date": "2026-12-24",
+      "exit_date": "2026-12-29",
       "entry_price": 396.0,
-      "exit_price": 407.15,
+      "exit_price": 412.35,
       "qty": 1761,
+      "days_held": 3,
+      "reason": "session_end",
+      "gross_pct": 4.13,
+      "net_pct": 3.89
+    },
+    {
+      "symbol": "CARERATING",
+      "entry_date": "2026-12-28",
+      "exit_date": "2026-12-29",
+      "entry_price": 1694.8,
+      "exit_price": 1659.8,
+      "qty": 2,
       "days_held": 1,
       "reason": "session_end",
-      "gross_pct": 2.82,
-      "net_pct": 2.58
+      "gross_pct": -2.07,
+      "net_pct": -2.31
+    },
+    {
+      "symbol": "MAXHEALTH",
+      "entry_date": "2026-12-28",
+      "exit_date": "2026-12-29",
+      "entry_price": 1097.9,
+      "exit_price": 1108.9,
+      "qty": 1,
+      "days_held": 1,
+      "reason": "session_end",
+      "gross_pct": 1.0,
+      "net_pct": 0.76
+    },
+    {
+      "symbol": "ANSALAPI",
+      "entry_date": "2026-12-28",
+      "exit_date": "2026-12-29",
+      "entry_price": 4.17,
+      "exit_price": 4.25,
+      "qty": 28,
+      "days_held": 1,
+      "reason": "session_end",
+      "gross_pct": 1.92,
+      "net_pct": 1.68
     }
   ],
   "equity_curve": [
@@ -14026,7 +14062,15 @@
     ],
     [
       "2026-12-24",
-      1258417.84
+      1259924.22
+    ],
+    [
+      "2026-12-28",
+      1281556.85
+    ],
+    [
+      "2026-12-29",
+      1286126.92
     ]
   ]
 }

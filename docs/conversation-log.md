@@ -366,3 +366,20 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Checked: `verify_local_llm.py` = 5/5 PASS. `db_ask` answered "highest PE" correctly. `concall_ai compare TCS vs RELIANCE` gave valid JSON with a multi-sentence verdict. Py_compile passed for all files.
 - Open: the app now uses qwen3 by default; the UI compare call still takes about 3 minutes per run.
 - Next: optionally re-run the 500-question test on qwen3.
+
+### 2026-12-29 - Fix daily publish script (19:30 IST)
+
+- Goal: Fix why the daily run did not publish ranks.
+- Found: Dec 28 run failed at `scripts/publish_ranks.sh` because bare `python3` resolved to Homebrew Python 3.15, which has no `requests` module, so `macro_factor_data.py` raised `ModuleNotFoundError`. Dec 29 run failed earlier with `sqlite3.OperationalError: database is locked` (concurrent writer held the lock).
+- Fixed: added `export PATH="/Library/Frameworks/Python.framework/Versions/3.12/bin:$PATH"` to `scripts/publish_ranks.sh` so `python3` uses the framework build that has `requests`. Verified `macro_factor_data.py` now runs.
+- Also ran `extract --apply` and `qa --apply` for more quarters of TCS and RELIANCE so execution trust and Q&A ratings have real history.
+- Open: avoid running concall `qa`/`extract` during the daily job window (17:00 IST) to prevent the database lock.
+- Next: run `scripts/publish_ranks.sh` manually after the RELIANCE 2026-09-30 qa finishes.
+## 2026-12-29 - Refresh lock cleanup, web run button, news tagging and inserted time
+
+- Time: 21:27 IST
+- Changed: daily_refresh_publish.py; nse_search_app.py; nse_search.html; news_alerts.py; research_context.py; CHAT_SUMMARY.md
+- Checked: py_compile passed for all edited Python files; app restarted on 127.0.0.1:8790; /api/news returns scraped_at; news_alerts rebuilt (669 great, 171 worst)
+- Open: Browser view not checked for inserted-time display
+- Next: User to review tagged news and inserted times in browser
+
