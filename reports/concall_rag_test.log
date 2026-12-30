@@ -1,0 +1,47 @@
+Retrieval: 23/23 passed (24 cases)
+  [PASS] R1: What did TCS say about hiring plans?
+  [PASS] R2: What did TCS say about pricing pressure?
+  [PASS] R3: What did TCS say about capex plans?
+  [PASS] R4: What did TCS say about order book?
+  [PASS] R5: What did TCS say about attrition?
+  [PASS] R6: What did TCS say about wage hikes?
+  [PASS] R7: What did TCS say about the BFSI vertical?
+  [PASS] R8: What did TCS say about GenAI?
+  [PASS] R9: What did TCS say about IoT?
+  [PASS] R10: What did TCS say about demand?
+  [PASS] R11: What did TCS say about demand in Q2 FY27?
+  [PASS] R12: What did TCS say about demand in Q3 FY25?
+  [PASS] R13: What did RELIANCE say about productivity?
+  [PASS] R14: What did RELIANCE say about wallet share?
+  [PASS] R15: What did RELIANCE say about the pricing environment?
+  [PASS] R16: What did INFY say about hiring plans?
+  [PASS] R17: What did INFY say about pricing pressure?
+  [PASS] R18: What did INFY say about attrition?
+  [PASS] R19: What did INFY say about wage hikes?
+  [PASS] R20: What did INFY say about fresher hiring?
+  [PASS] R21: What did INFY say about upskilling?
+  [PASS] R22: What did TCS and INFY say about pricing pressure?
+  [PASS] R23: Which companies talked about AI demand and AI services?
+  [N/A] R24: What did TCS say about asteroid mining?
+Answers: 10/10 passed
+  [PASS] A1: What did TCS say about hiring plans?
+        found=True sources=['TCS'] checks=[]
+  [PASS] A2: What did TCS say about pricing pressure?
+        found=True sources=['TCS'] checks=[]
+  [PASS] A3: What did TCS say about capex plans?
+        found=True sources=['TCS'] checks=[]
+  [PASS] A4: What did TCS say about IoT?
+        found=True sources=['TCS'] checks=[]
+  [PASS] A5: What did TCS say about GenAI?
+        found=True sources=['TCS'] checks=[]
+  [PASS] A6: What did INFY say about fresher hiring?
+        found=True sources=['INFY'] checks=[]
+  [PASS] A7: What did RELIANCE say about wallet share?
+        found=True sources=['RELIANCE'] checks=[]
+  [PASS] A8: What did TCS say about demand in Q2 FY27?
+        found=True sources=['TCS'] checks=[]
+  [PASS] A9: What did TCS and INFY say about pricing pressure?
+        found=True sources=['INFY', 'TCS'] checks=[]
+  [PASS] A10: What did TCS say about asteroid mining?
+        found=False sources=[] checks=[]
+Wrote /Users/parthagundarpi/Documents/money_purse/reports/concall_rag_test.json

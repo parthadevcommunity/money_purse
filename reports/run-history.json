@@ -86,5 +86,68 @@
     "reason": "NSE market holiday: Christmas",
     "finished_at": "2026-12-25T17:10:28.509044+05:30",
     "exit_code": 0
+  },
+  {
+    "started_at": "2026-12-28T17:00:05.811248+05:30",
+    "pid": 93714,
+    "status": "failed",
+    "date": "2026-12-28",
+    "expected_market_date": "2026-12-28",
+    "reason": "CalledProcessError: Command '['/Users/parthagundarpi/Documents/money_purse/scripts/publish_ranks.sh']' returned non-zero exit status 1.",
+    "finished_at": "2026-12-28T19:37:27.223283+05:30",
+    "exit_code": 1
+  },
+  {
+    "started_at": "2026-12-29T17:00:03.443166+05:30",
+    "pid": 11571,
+    "status": "failed",
+    "date": "2026-12-29",
+    "expected_market_date": "2026-12-29",
+    "reason": "CalledProcessError: Command '['/Library/Frameworks/Python.framework/Versions/3.12/bin/python3', '-u', '-m', 'market_analytics.value.population_pipeline', '--step', 'all', '--as-of', '2026-12-29']' returned non-zero exit status 1.",
+    "finished_at": "2026-12-29T17:46:05.214646+05:30",
+    "exit_code": 1
+  },
+  {
+    "started_at": "2026-12-29T21:06:43.639352+05:30",
+    "pid": 33525,
+    "status": "killed",
+    "date": "2026-12-29",
+    "expected_market_date": "2026-12-29",
+    "reason": "stopped by --kill",
+    "finished_at": "2026-12-29T21:07:19.261389+05:30",
+    "exit_code": 0
+  },
+  {
+    "started_at": "2026-12-29T21:07:38.213804+05:30",
+    "pid": 34122,
+    "status": "killed",
+    "date": "2026-12-29",
+    "expected_market_date": "2026-12-29",
+    "reason": "stopped by --kill",
+    "finished_at": "2026-12-29T21:08:17.258939+05:30",
+    "exit_code": 0
+  },
+  {
+    "started_at": "2026-12-30T09:37:01.789690+05:30",
+    "pid": 5808,
+    "status": "completed_not_published",
+    "date": "2026-12-30",
+    "expected_market_date": "2026-12-29",
+    "reason": "momentum snapshot mismatch",
+    "momentum_snapshot": "2026-12-30",
+    "latest_price_date": "2026-12-30",
+    "published": false,
+    "finished_at": "2026-12-30T12:52:42.387007+05:30",
+    "exit_code": 3
+  },
+  {
+    "started_at": "2026-12-30T17:06:08.615653+05:30",
+    "pid": 64084,
+    "status": "failed",
+    "date": "2026-12-30",
+    "expected_market_date": "2026-12-30",
+    "reason": "CalledProcessError: Command '['/Library/Frameworks/Python.framework/Versions/3.12/bin/python3', '-u', '-m', 'market_analytics.value.population_pipeline', '--step', 'all', '--as-of', '2026-12-30']' returned non-zero exit status 1.",
+    "finished_at": "2026-12-30T18:17:01.027374+05:30",
+    "exit_code": 1
   }
 ]

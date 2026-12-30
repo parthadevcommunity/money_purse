@@ -489,3 +489,10 @@ Read this file at the start of a new session. It keeps the project context so th
 - Checked on current 43 transcripts: retrieval 23/23 graded cases passed; answers 10/10 passed with local `qwen3:8b`.
 - Fixed: multi-company symbol detection; query-focused excerpt windows; quote normalization for PDF ligatures; lexical rerank for exact phrases; wider retry after false "not found"; stricter direct-answer prompt.
 - Open: test set is small (13 symbols); mixed chunks can still produce an analyst-question quote. Full Nifty 500 loading remains last. Changes are local, not committed/pushed.
+
+## 2026-12-30 - Setup script and push all local changes
+
+- Added `scripts/setup_all.sh` to install Python packages and run Ollama setup.
+- Updated README setup instructions to use `scripts/setup_all.sh`.
+- Pushing all local changes, including the Nifty 500 loader and reports.
+- Open: background Nifty 500 concall loader is still running.

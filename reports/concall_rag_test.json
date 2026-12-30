@@ -1,0 +1,3353 @@
+{
+  "generated_at_utc": "2026-12-30T16:03:55Z",
+  "database": "/Users/parthagundarpi/Documents/money_purse/nse_stock_prices.sqlite3",
+  "retrieval": {
+    "total": 24,
+    "graded": 23,
+    "passed": 23,
+    "failed": 0,
+    "results": [
+      {
+        "id": 1,
+        "question": "What did TCS say about hiring plans?",
+        "symbol": "TCS",
+        "quarter_end": null,
+        "passed": true,
+        "reason": "ok",
+        "hit_count": 6,
+        "hit_symbols": [
+          "TCS"
+        ],
+        "hit_quarters": [
+          "2024-12-31",
+          "2025-09-30",
+          "2026-03-31",
+          "2026-06-30",
+          "2026-09-30"
+        ],
+        "top": [
+          {
+            "chunk_id": 984,
+            "symbol": "TCS",
+            "quarter_end": "2026-06-30",
+            "section": "earnings",
+            "speaker": "Sudeep Kunnumal",
+            "score": 0.037324,
+            "vector_rank": 22,
+            "keyword_rank": 2,
+            "snippet": "Sudeep Kunnumal (analyst): Thank you, Aarthi and hello everyone. Our workforce at the end of quarter stood at 593,798. This quarter, we completed the annual salary increments for all associates globally and also aligned salary structures of our India associate"
+          },
+          {
+            "chunk_id": 963,
+            "symbol": "TCS",
+            "quarter_end": "2026-03-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.034373,
+            "vector_rank": 20,
+            "keyword_rank": 3,
+            "snippet": "Sudeep Kunnumal (analyst): Thank you, Aarthi. Good evening, all of you. At the outset, I would like to thank all our employees and their families stationed in West Asia for their utmost dedication and resilience during these tough times. All our employees and "
+          },
+          {
+            "chunk_id": 922,
+            "symbol": "TCS",
+            "quarter_end": "2025-09-30",
+            "section": "earnings",
+            "speaker": "Sudeep Kunnumal",
+            "score": 0.033366,
+            "vector_rank": 3,
+            "keyword_rank": 9,
+            "snippet": "Sudeep Kunnumal (analyst): Thank you, Aarthi. Good evening, all of you. In Quarter 2, we announced a wage hike for over 80% of our workforce with effect from September 1st. Our Quarterly Variable Allowance (QVA) was higher than the last quarter, reflecting our"
+          },
+          {
+            "chunk_id": 1003,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Sudeep Kunnumal",
+            "score": 0.031205,
+            "vector_rank": 18,
+            "keyword_rank": 5,
+            "snippet": "Sudeep Kunnumal (analyst): Thank you, Aarthi. Hello everyone. This quarter, we continue to invest in future-ready talent, onboarding top talent globally, taking our workforce to 598,056 associates. Our hiring strategy continues to balance experienced talent, e"
+          },
+          {
+            "chunk_id": 1017,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.030625,
+            "vector_rank": null,
+            "keyword_rank": 4,
+            "snippet": "Ashwin Mehta (analyst): Yes. Thanks for the opportunity. Two questions. So, we'd hoped for 2Q to be better when we talked in 1Q. So, what were the areas of negative surprises this quarter which kept the growth closer to the 1Q levels? And the second question w"
+          },
+          {
+            "chunk_id": 872,
+            "symbol": "TCS",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.029199,
+            "vector_rank": 13,
+            "keyword_rank": 20,
+            "snippet": "Sandeep Shah (analyst): Just to get clarity on BSNL and sorry to harp on the same. The first phase, which largely involved 4G, the belief is the TCV is close to $1 billion. And now you see that tapering extend till 1Q or 2Q of FY '26. So, is it fair to assume "
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "question": "What did TCS say about pricing pressure?",
+        "symbol": "TCS",
+        "quarter_end": null,
+        "passed": true,
+        "reason": "ok",
+        "hit_count": 6,
+        "hit_symbols": [
+          "TCS"
+        ],
+        "hit_quarters": [
+          "2025-06-30",
+          "2026-03-31",
+          "2026-09-30"
+        ],
+        "top": [
+          {
+            "chunk_id": 1011,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.048129,
+            "vector_rank": null,
+            "keyword_rank": 2,
+            "snippet": "Vibhor Singhal (analyst): And, Aarthi, if I can just dwell a bit more on that. Are there any speciﬁc pockets or, let's say, verticals, maybe banking or hi-tech, some other verticals where we're seeing more of this at this point of time and some other key segme"
+          },
+          {
+            "chunk_id": 907,
+            "symbol": "TCS",
+            "quarter_end": "2025-06-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.044873,
+            "vector_rank": null,
+            "keyword_rank": 3,
+            "snippet": "Samir Seksaria (management): A good comparison would be the year-on-year margin. And yes, it's 20 basis points down on a year-on-year basis. Through the year, like we have called out on in our earlier quarterly earnings commentary also, we have continued to ma"
+          },
+          {
+            "chunk_id": 965,
+            "symbol": "TCS",
+            "quarter_end": "2026-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.036622,
+            "vector_rank": 2,
+            "keyword_rank": 9,
+            "snippet": "K Krithivasan (management): ed propel its TCV to an all-time high. One of the two mega deals was the renewal and expansion of our services to Marks & Spencer, a customer of TCS, for well over a decade. The deal is a testimony to the deep trust and strong partn"
+          },
+          {
+            "chunk_id": 906,
+            "symbol": "TCS",
+            "quarter_end": "2025-06-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.028418,
+            "vector_rank": 24,
+            "keyword_rank": 14,
+            "snippet": "Sudheer Guntupalli (analyst): Okay, sir. And just some clarification on your comment in the Press Meet, are you still reiterating that FY '26 will be better than FY '25 at the overall company level or more so you're talking about the core markets? K Krithivasa"
+          },
+          {
+            "chunk_id": 1018,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.02753,
+            "vector_rank": 4,
+            "keyword_rank": 24,
+            "snippet": "K Krithivasan (management): Thank you, operator.  In Q2, our revenue grew 0.5% QoQ in constant currency, with international markets growing strongly at 1.2%.  We delivered an operating margin of 24% and net margin of 19%.  Annualized AI services revenue cro"
+          },
+          {
+            "chunk_id": 1004,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.025393,
+            "vector_rank": null,
+            "keyword_rank": 1,
+            "snippet": "K Krithivasan (management): Thank you, Sudeep. Let me now provide some additional color on industry trends before concluding our prepared remarks.  BFSI was our strongest large vertical and the largest contributor to growth, with 2.5% sequential and 3.9% year"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "question": "What did TCS say about capex plans?",
+        "symbol": "TCS",
+        "quarter_end": null,
+        "passed": true,
+        "reason": "ok",
+        "hit_count": 6,
+        "hit_symbols": [
+          "TCS"
+        ],
+        "hit_quarters": [
+          "2025-03-31",
+          "2025-06-30",
+          "2025-09-30",
+          "2026-03-31",
+          "2026-09-30"
+        ],
+        "top": [
+          {
+            "chunk_id": 924,
+            "symbol": "TCS",
+            "quarter_end": "2025-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.043319,
+            "vector_rank": 7,
+            "keyword_rank": 1,
+            "snippet": "Yogesh Aggarwal (analyst): Hi. Thank you so much. So, Krithi, couple of questions. Firstly, the heightened investments in AI are a very welcome change. My question was, can you provide a little more clarity on the capex required? Because 1 gigawatt seems to be"
+          },
+          {
+            "chunk_id": 965,
+            "symbol": "TCS",
+            "quarter_end": "2026-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.028006,
+            "vector_rank": 9,
+            "keyword_rank": 14,
+            "snippet": "K Krithivasan (management): ed propel its TCV to an all-time high. One of the two mega deals was the renewal and expansion of our services to Marks & Spencer, a customer of TCS, for well over a decade. The deal is a testimony to the deep trust and strong partn"
+          },
+          {
+            "chunk_id": 998,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "main",
+            "speaker": "Multiple",
+            "score": 0.02782,
+            "vector_rank": 4,
+            "keyword_rank": 22,
+            "snippet": "Mumbai (management): TCS/SE/109/2026-27 October 14, 2026 National Stock Exchange of India Limited Exchange Plaza, C-1, Block G, Bandra Kurla Complex, Bandra (East) Symbol (analyst): Scrip Code No. 532540 Dear Sirs, Moderator (moderator): Ladies and gentlemen, "
+          },
+          {
+            "chunk_id": 874,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "section": "main",
+            "speaker": "Multiple",
+            "score": 0.02773,
+            "vector_rank": 5,
+            "keyword_rank": 21,
+            "snippet": "Mumbai (management): Scrip Code No. 532540 TCS/SE/13/2025-26 April 12, 2025 National Stock Exchange of India Limited Exchange Plaza, C-1, Block G, Bandra Kurla Complex, Bandra (East) Symbol (analyst): Dear Sirs, Moderator (moderator): Ladies and gentlemen, goo"
+          },
+          {
+            "chunk_id": 903,
+            "symbol": "TCS",
+            "quarter_end": "2025-06-30",
+            "section": "earnings",
+            "speaker": "CMI",
+            "score": 0.026901,
+            "vector_rank": 22,
+            "keyword_rank": 8,
+            "snippet": "CMI (analyst): everaging our intelligent experience solutions for all digital and mobile. The program consolidates multiple legacy systems on TCS BaNCS, leveraging secure real-time seamless integration with Pension Lab (a leading pension aggregator in the UK m"
+          },
+          {
+            "chunk_id": 1018,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.026847,
+            "vector_rank": 14,
+            "keyword_rank": 15,
+            "snippet": "K Krithivasan (management): Thank you, operator.  In Q2, our revenue grew 0.5% QoQ in constant currency, with international markets growing strongly at 1.2%.  We delivered an operating margin of 24% and net margin of 19%.  Annualized AI services revenue cro"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "question": "What did TCS say about order book?",
+        "symbol": "TCS",
+        "quarter_end": null,
+        "passed": true,
+        "reason": "ok",
+        "hit_count": 6,
+        "hit_symbols": [
+          "TCS"
+        ],
+        "hit_quarters": [
+          "2024-12-31",
+          "2025-06-30",
+          "2025-12-31",
+          "2026-03-31"
+        ],
+        "top": [
+          {
+            "chunk_id": 967,
+            "symbol": "TCS",
+            "quarter_end": "2026-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.056018,
+            "vector_rank": 12,
+            "keyword_rank": 2,
+            "snippet": "K Krithivasan (management): n a year marked by global uncertainty, we have demonstrated resilience, discipline, and the ability to lead through complexity. Our performance in FY26 reﬂects not just strong execution, but enduring trust—from clients who are commi"
+          },
+          {
+            "chunk_id": 949,
+            "symbol": "TCS",
+            "quarter_end": "2025-12-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.054393,
+            "vector_rank": null,
+            "keyword_rank": 1,
+            "snippet": "Sudeep Kunnumal (analyst): Thank you, Krithi. Hi, Nitin. So, as I mentioned, we continue to hire and seek for top talent, both from the lateral market and from the campuses as well. While we are in that journey, what we had announced as part of the restructuri"
+          },
+          {
+            "chunk_id": 964,
+            "symbol": "TCS",
+            "quarter_end": "2026-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.053971,
+            "vector_rank": 21,
+            "keyword_rank": 4,
+            "snippet": "K Krithivasan (management): Thank you, Sudeep. Scaling Enterprise AI adoption requires organizations to address technology debt, data readiness, and operating model complexity. AI will enable clients to rapidly move from end consumer feedback to demand identiﬁ"
+          },
+          {
+            "chunk_id": 872,
+            "symbol": "TCS",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.053444,
+            "vector_rank": 16,
+            "keyword_rank": 10,
+            "snippet": "Sandeep Shah (analyst): Just to get clarity on BSNL and sorry to harp on the same. The first phase, which largely involved 4G, the belief is the TCV is close to $1 billion. And now you see that tapering extend till 1Q or 2Q of FY '26. So, is it fair to assume "
+          },
+          {
+            "chunk_id": 968,
+            "symbol": "TCS",
+            "quarter_end": "2026-03-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.052925,
+            "vector_rank": null,
+            "keyword_rank": 7,
+            "snippet": "Moderator (moderator): Thank you very much. We will now begin the question-and-answer session. We'll take a ﬁrst question from the line of Sudheer Guntupalli from Kotak Mahindra AMC. Please go ahead. Sudheer Guntupalli (analyst): Hi Krithi, thanks for the oppo"
+          },
+          {
+            "chunk_id": 910,
+            "symbol": "TCS",
+            "quarter_end": "2025-06-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.043493,
+            "vector_rank": null,
+            "keyword_rank": 9,
+            "snippet": "Samir Seksaria (management): Abhishek, first, on the BSNL deal, we just received an advance Purchase Order. So this is not in the TCV yet. We are awaiting circle- wise POs. Once we get it, then the execution starts. Once the circle- wise POs are available, you"
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "question": "What did TCS say about attrition?",
+        "symbol": "TCS",
+        "quarter_end": null,
+        "passed": true,
+        "reason": "ok",
+        "hit_count": 6,
+        "hit_symbols": [
+          "TCS"
+        ],
+        "hit_quarters": [
+          "2024-12-31",
+          "2025-03-31",
+          "2025-06-30",
+          "2025-09-30",
+          "2026-09-30"
+        ],
+        "top": [
+          {
+            "chunk_id": 929,
+            "symbol": "TCS",
+            "quarter_end": "2025-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.03701,
+            "vector_rank": 4,
+            "keyword_rank": 5,
+            "snippet": "Surendra Goyal (analyst): So constant currency basis, 70 basis points and this year will be better than 70 basis points. Understood. The second question is with the release of 1% of the workforce; the headcount declined by 20,000 people, or 3%. And then what y"
+          },
+          {
+            "chunk_id": 922,
+            "symbol": "TCS",
+            "quarter_end": "2025-09-30",
+            "section": "earnings",
+            "speaker": "Sudeep Kunnumal",
+            "score": 0.036092,
+            "vector_rank": 13,
+            "keyword_rank": 1,
+            "snippet": "Sudeep Kunnumal (analyst): Thank you, Aarthi. Good evening, all of you. In Quarter 2, we announced a wage hike for over 80% of our workforce with effect from September 1st. Our Quarterly Variable Allowance (QVA) was higher than the last quarter, reflecting our"
+          },
+          {
+            "chunk_id": 1018,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.029116,
+            "vector_rank": 2,
+            "keyword_rank": 17,
+            "snippet": "K Krithivasan (management): Thank you, operator.  In Q2, our revenue grew 0.5% QoQ in constant currency, with international markets growing strongly at 1.2%.  We delivered an operating margin of 24% and net margin of 19%.  Annualized AI services revenue cro"
+          },
+          {
+            "chunk_id": 914,
+            "symbol": "TCS",
+            "quarter_end": "2025-06-30",
+            "section": "earnings",
+            "speaker": "Moderator",
+            "score": 0.028739,
+            "vector_rank": 1,
+            "keyword_rank": 21,
+            "snippet": "Moderator (moderator): Thank you, members of the management. On behalf of TCS, that concludes this conference call. Thank you for joining us, and you may now disconnect your lines. Note: This transcript has been edited for readability and does not purport to b"
+          },
+          {
+            "chunk_id": 873,
+            "symbol": "TCS",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "Moderator",
+            "score": 0.028373,
+            "vector_rank": 3,
+            "keyword_rank": 20,
+            "snippet": "Moderator (moderator): Thank you, members of the management. On behalf of TCS, that concludes this conference call. Thank you for joining us, and you may now disconnect your lines. -------------------------------------------------------------------------------"
+          },
+          {
+            "chunk_id": 881,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.027619,
+            "vector_rank": 10,
+            "keyword_rank": 15,
+            "snippet": "K Krithivasan (management): lly in the US. This was driven by the significant drop in consumer sentiment in February, which preceded changes in global trade and tariffs creating a domino effect on retail CPG and TTH industries. However, prioritizing cost savin"
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "question": "What did TCS say about wage hikes?",
+        "symbol": "TCS",
+        "quarter_end": null,
+        "passed": true,
+        "reason": "ok",
+        "hit_count": 6,
+        "hit_symbols": [
+          "TCS"
+        ],
+        "hit_quarters": [
+          "2025-03-31",
+          "2025-09-30",
+          "2026-03-31",
+          "2026-06-30"
+        ],
+        "top": [
+          {
+            "chunk_id": 888,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.070522,
+            "vector_rank": 2,
+            "keyword_rank": 1,
+            "snippet": "Milind Lakkad (analyst): Yes. So, these promotions were planned and that's why they were carried out. The wage hikes are for FY '26. And that is why, basically, that is the reason why we are basically looking at the way there is uncertainty in the environment."
+          },
+          {
+            "chunk_id": 922,
+            "symbol": "TCS",
+            "quarter_end": "2025-09-30",
+            "section": "earnings",
+            "speaker": "Sudeep Kunnumal",
+            "score": 0.061522,
+            "vector_rank": 1,
+            "keyword_rank": 2,
+            "snippet": "Sudeep Kunnumal (analyst): Thank you, Aarthi. Good evening, all of you. In Quarter 2, we announced a wage hike for over 80% of our workforce with effect from September 1st. Our Quarterly Variable Allowance (QVA) was higher than the last quarter, reflecting our"
+          },
+          {
+            "chunk_id": 975,
+            "symbol": "TCS",
+            "quarter_end": "2026-03-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.060205,
+            "vector_rank": 18,
+            "keyword_rank": 5,
+            "snippet": "Moderator (moderator): Thank you. Our next question is from the line of Rishi Jhunjhunwala from IIFL. Please go ahead. Rishi Jhunjhunwala (analyst): Yes, thanks for the opportunity. I think my questions have been answered, but maybe just a quick clariﬁcation. "
+          },
+          {
+            "chunk_id": 918,
+            "symbol": "TCS",
+            "quarter_end": "2025-09-30",
+            "section": "earnings",
+            "speaker": "Samir Seksaria",
+            "score": 0.044625,
+            "vector_rank": null,
+            "keyword_rank": 4,
+            "snippet": "Samir Seksaria (management): Thank you, Krithi. Good day everyone. In the second quarter of FY26, our revenue was ₹65,799 crore. In reported currency, our revenue grew 3.7% QoQ and 2.4% YoY. In constant currency, our revenue grew 0.8% QoQ. Our Q2 operating mar"
+          },
+          {
+            "chunk_id": 991,
+            "symbol": "TCS",
+            "quarter_end": "2026-06-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.044152,
+            "vector_rank": null,
+            "keyword_rank": 6,
+            "snippet": "K Krithivasan (management): Nitin, in fact, my answer to both the questions is probably similar. If you see the banks are doing very well in US, we also are quite optimistic about the sustained growth in BFSI segment. I did call out retail is one segment where"
+          },
+          {
+            "chunk_id": 974,
+            "symbol": "TCS",
+            "quarter_end": "2026-03-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.043925,
+            "vector_rank": null,
+            "keyword_rank": 7,
+            "snippet": "K Krithivasan (management): Vibhor, I get the question. Fundamentally, we believe our focus on margin is not affecting our revenue growth. Of course, at the same time, in fact, we believe the good margins we have, gives us greater ﬂexibility to approach new de"
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "question": "What did TCS say about the BFSI vertical?",
+        "symbol": "TCS",
+        "quarter_end": null,
+        "passed": true,
+        "reason": "ok",
+        "hit_count": 6,
+        "hit_symbols": [
+          "TCS"
+        ],
+        "hit_quarters": [
+          "2024-12-31",
+          "2025-06-30",
+          "2025-12-31",
+          "2026-03-31",
+          "2026-06-30",
+          "2026-09-30"
+        ],
+        "top": [
+          {
+            "chunk_id": 964,
+            "symbol": "TCS",
+            "quarter_end": "2026-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.061052,
+            "vector_rank": 19,
+            "keyword_rank": 1,
+            "snippet": "K Krithivasan (management): Thank you, Sudeep. Scaling Enterprise AI adoption requires organizations to address technology debt, data readiness, and operating model complexity. AI will enable clients to rapidly move from end consumer feedback to demand identiﬁ"
+          },
+          {
+            "chunk_id": 941,
+            "symbol": "TCS",
+            "quarter_end": "2025-12-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.049545,
+            "vector_rank": 1,
+            "keyword_rank": 6,
+            "snippet": "K Krithivasan (management): Thank you, Sudeep. Let me now share more details on our performance across the industry verticals:  BFSI continues to show good growth momentum despite the current quarter seasonality and being impacted by furloughs. BFSI achieved "
+          },
+          {
+            "chunk_id": 1011,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.046405,
+            "vector_rank": 13,
+            "keyword_rank": 8,
+            "snippet": "Vibhor Singhal (analyst): And, Aarthi, if I can just dwell a bit more on that. Are there any speciﬁc pockets or, let's say, verticals, maybe banking or hi-tech, some other verticals where we're seeing more of this at this point of time and some other key segme"
+          },
+          {
+            "chunk_id": 990,
+            "symbol": "TCS",
+            "quarter_end": "2026-06-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.043446,
+            "vector_rank": 18,
+            "keyword_rank": 4,
+            "snippet": "K Krithivasan (management): Sudheer, I won't say we can quantify the rate of change. I can only talk based on the conversations we are having with our customers. For instance, this quarter, we expect the life sciences to do better. In some verticals, we see th"
+          },
+          {
+            "chunk_id": 859,
+            "symbol": "TCS",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.040992,
+            "vector_rank": 8,
+            "keyword_rank": 10,
+            "snippet": "K Krithivasan (management): h these 12 molecules have been shortlisted and are in vitro assessment. Technology modernization, SAP S/4HANA transformations, cloud engagements, building data foundations for AI and cybersecurity continue to be priority areas that "
+          },
+          {
+            "chunk_id": 909,
+            "symbol": "TCS",
+            "quarter_end": "2025-06-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.040794,
+            "vector_rank": 24,
+            "keyword_rank": 12,
+            "snippet": "Ravi Menon (analyst): Thank you for the opportunity. Samir, looks like there has been significant hiring, probably at the mid and senior levels, because I see that despite the BSNL contract pass-through costs going down, direct costs have not gone down as much"
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "question": "What did TCS say about GenAI?",
+        "symbol": "TCS",
+        "quarter_end": null,
+        "passed": true,
+        "reason": "ok",
+        "hit_count": 6,
+        "hit_symbols": [
+          "TCS"
+        ],
+        "hit_quarters": [
+          "2024-12-31",
+          "2025-03-31",
+          "2025-06-30",
+          "2026-03-31"
+        ],
+        "top": [
+          {
+            "chunk_id": 883,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.050787,
+            "vector_rank": 1,
+            "keyword_rank": 1,
+            "snippet": "K Krithivasan (management): and cybersecurity. • The Energy Resources and Utilities vertical continues to grow well. We have a strong pipeline of opportunities from both existing and potential clients. Key factors contributing to this strength include investme"
+          },
+          {
+            "chunk_id": 881,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.043281,
+            "vector_rank": 6,
+            "keyword_rank": 2,
+            "snippet": "K Krithivasan (management): lly in the US. This was driven by the significant drop in consumer sentiment in February, which preceded changes in global trade and tariffs creating a domino effect on retail CPG and TTH industries. However, prioritizing cost savin"
+          },
+          {
+            "chunk_id": 858,
+            "symbol": "TCS",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.042579,
+            "vector_rank": 8,
+            "keyword_rank": 3,
+            "snippet": "K Krithivasan (management): Thank you, Milind. Starting with the demand levers for Q3, we observed that customer priorities continue to remain centered around cost optimization and business transformation. GenAI, AI and cloud services continue to see significa"
+          },
+          {
+            "chunk_id": 902,
+            "symbol": "TCS",
+            "quarter_end": "2025-06-30",
+            "section": "earnings",
+            "speaker": "CMI",
+            "score": 0.035236,
+            "vector_rank": 11,
+            "keyword_rank": 6,
+            "snippet": "CMI (analyst): In the Communications, Media, and Information vertical, enterprises are re- evaluating their priorities with a strong emphasis on AI and automation, diversification, cost optimization and vendor consolidation. With subscriber growth plateauing a"
+          },
+          {
+            "chunk_id": 903,
+            "symbol": "TCS",
+            "quarter_end": "2025-06-30",
+            "section": "earnings",
+            "speaker": "CMI",
+            "score": 0.035211,
+            "vector_rank": 10,
+            "keyword_rank": 7,
+            "snippet": "CMI (analyst): everaging our intelligent experience solutions for all digital and mobile. The program consolidates multiple legacy systems on TCS BaNCS, leveraging secure real-time seamless integration with Pension Lab (a leading pension aggregator in the UK m"
+          },
+          {
+            "chunk_id": 964,
+            "symbol": "TCS",
+            "quarter_end": "2026-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.03501,
+            "vector_rank": 7,
+            "keyword_rank": 11,
+            "snippet": "K Krithivasan (management): Thank you, Sudeep. Scaling Enterprise AI adoption requires organizations to address technology debt, data readiness, and operating model complexity. AI will enable clients to rapidly move from end consumer feedback to demand identiﬁ"
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "question": "What did TCS say about IoT?",
+        "symbol": "TCS",
+        "quarter_end": null,
+        "passed": true,
+        "reason": "ok",
+        "hit_count": 6,
+        "hit_symbols": [
+          "TCS"
+        ],
+        "hit_quarters": [
+          "2025-03-31",
+          "2025-06-30",
+          "2026-09-30"
+        ],
+        "top": [
+          {
+            "chunk_id": 883,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.035002,
+            "vector_rank": 2,
+            "keyword_rank": 3,
+            "snippet": "K Krithivasan (management): and cybersecurity. • The Energy Resources and Utilities vertical continues to grow well. We have a strong pipeline of opportunities from both existing and potential clients. Key factors contributing to this strength include investme"
+          },
+          {
+            "chunk_id": 881,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.034514,
+            "vector_rank": 5,
+            "keyword_rank": 2,
+            "snippet": "K Krithivasan (management): lly in the US. This was driven by the significant drop in consumer sentiment in February, which preceded changes in global trade and tariffs creating a domino effect on retail CPG and TTH industries. However, prioritizing cost savin"
+          },
+          {
+            "chunk_id": 884,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.031099,
+            "vector_rank": 1,
+            "keyword_rank": 8,
+            "snippet": "K Krithivasan (management): ion journey for improved operational resilience and better customer experience, driven by the vision to provide equitable and sustainable compensation system for motor vehicle accident victims. RAF partnered with TCS to realize its "
+          },
+          {
+            "chunk_id": 878,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "section": "earnings",
+            "speaker": "Samir Seksaria",
+            "score": 0.031025,
+            "vector_rank": 3,
+            "keyword_rank": 6,
+            "snippet": "Samir Seksaria (management): nd automation platforms to make their online degree programs, user-friendly and scalable. These key trends should drive growth for the iON platform. • TCS OmniStoreTM, our AI-powered Universal commerce suite, had 2 deal wins and 3 "
+          },
+          {
+            "chunk_id": 902,
+            "symbol": "TCS",
+            "quarter_end": "2025-06-30",
+            "section": "earnings",
+            "speaker": "CMI",
+            "score": 0.029334,
+            "vector_rank": 23,
+            "keyword_rank": 10,
+            "snippet": "CMI (analyst): In the Communications, Media, and Information vertical, enterprises are re- evaluating their priorities with a strong emphasis on AI and automation, diversification, cost optimization and vendor consolidation. With subscriber growth plateauing a"
+          },
+          {
+            "chunk_id": 1018,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.029324,
+            "vector_rank": 4,
+            "keyword_rank": 13,
+            "snippet": "K Krithivasan (management): Thank you, operator.  In Q2, our revenue grew 0.5% QoQ in constant currency, with international markets growing strongly at 1.2%.  We delivered an operating margin of 24% and net margin of 19%.  Annualized AI services revenue cro"
+          }
+        ]
+      },
+      {
+        "id": 10,
+        "question": "What did TCS say about demand?",
+        "symbol": "TCS",
+        "quarter_end": null,
+        "passed": true,
+        "reason": "ok",
+        "hit_count": 6,
+        "hit_symbols": [
+          "TCS"
+        ],
+        "hit_quarters": [
+          "2024-12-31",
+          "2025-03-31",
+          "2025-06-30",
+          "2026-03-31"
+        ],
+        "top": [
+          {
+            "chunk_id": 965,
+            "symbol": "TCS",
+            "quarter_end": "2026-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.03725,
+            "vector_rank": 4,
+            "keyword_rank": 4,
+            "snippet": "K Krithivasan (management): ed propel its TCV to an all-time high. One of the two mega deals was the renewal and expansion of our services to Marks & Spencer, a customer of TCS, for well over a decade. The deal is a testimony to the deep trust and strong partn"
+          },
+          {
+            "chunk_id": 860,
+            "symbol": "TCS",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.036077,
+            "vector_rank": 6,
+            "keyword_rank": 7,
+            "snippet": "K Krithivasan (management): payment preferences, and compliance regulations, ensuring a unified user experience across all geographies and channels. We implemented a leading order management system and integrated various third-party services, including a wareh"
+          },
+          {
+            "chunk_id": 896,
+            "symbol": "TCS",
+            "quarter_end": "2025-06-30",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.035644,
+            "vector_rank": 9,
+            "keyword_rank": 6,
+            "snippet": "K Krithivasan (management): Thank you, Nehal. Again, good day, everyone. During our April 2025 earnings call, we had called out delays in decision-making and projects start with respect to discretionary investments. This trend has continued and intensified to "
+          },
+          {
+            "chunk_id": 964,
+            "symbol": "TCS",
+            "quarter_end": "2026-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.03228,
+            "vector_rank": 22,
+            "keyword_rank": 11,
+            "snippet": "K Krithivasan (management): Thank you, Sudeep. Scaling Enterprise AI adoption requires organizations to address technology debt, data readiness, and operating model complexity. AI will enable clients to rapidly move from end consumer feedback to demand identiﬁ"
+          },
+          {
+            "chunk_id": 861,
+            "symbol": "TCS",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.031898,
+            "vector_rank": 5,
+            "keyword_rank": 14,
+            "snippet": "K Krithivasan (management): o smaller, manageable compacts. We continue to see excellent traction in growth markets. Clients in growth markets are focused on digital transformation, including cloud migration, cloud- native applications, application modernizati"
+          },
+          {
+            "chunk_id": 883,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.030873,
+            "vector_rank": null,
+            "keyword_rank": 3,
+            "snippet": "K Krithivasan (management): and cybersecurity. • The Energy Resources and Utilities vertical continues to grow well. We have a strong pipeline of opportunities from both existing and potential clients. Key factors contributing to this strength include investme"
+          }
+        ]
+      },
+      {
+        "id": 11,
+        "question": "What did TCS say about demand in Q2 FY27?",
+        "symbol": "TCS",
+        "quarter_end": "2026-09-30",
+        "passed": true,
+        "reason": "ok",
+        "hit_count": 6,
+        "hit_symbols": [
+          "TCS"
+        ],
+        "hit_quarters": [
+          "2026-09-30"
+        ],
+        "top": [
+          {
+            "chunk_id": 1017,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.049778,
+            "vector_rank": 5,
+            "keyword_rank": 1,
+            "snippet": "Ashwin Mehta (analyst): Yes. Thanks for the opportunity. Two questions. So, we'd hoped for 2Q to be better when we talked in 1Q. So, what were the areas of negative surprises this quarter which kept the growth closer to the 1Q levels? And the second question w"
+          },
+          {
+            "chunk_id": 1013,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.047418,
+            "vector_rank": 7,
+            "keyword_rank": 9,
+            "snippet": "Gaurav Rateria (analyst): Hi. Thank you for taking my question. I have a couple of questions. My first question is about your AI revenues. Is that accretive to the gross margins at the company level? And if not, what will change over time? Is it more on the re"
+          },
+          {
+            "chunk_id": 999,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.042798,
+            "vector_rank": 3,
+            "keyword_rank": 7,
+            "snippet": "K Krithivasan (management): Thank you, Nehal. Good day everyone and thank you for joining us. I would like to begin by calling out the key takeaways from our Q2FY27 performance. First, we sustained our growth momentum this quarter, despite an environment that "
+          },
+          {
+            "chunk_id": 1000,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Samir Seksaria",
+            "score": 0.039366,
+            "vector_rank": 9,
+            "keyword_rank": 3,
+            "snippet": "Samir Seksaria (management): Thank you, Krithi. Good day everyone. Our quarterly revenue was ₹73,188 crore, a growth of 1.3% sequentially and 11.2% on a year-on-year basis. In dollar terms, revenue was $7,642 million, a growth of 20 basis points sequentially a"
+          },
+          {
+            "chunk_id": 1004,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.038911,
+            "vector_rank": 4,
+            "keyword_rank": 10,
+            "snippet": "K Krithivasan (management): Thank you, Sudeep. Let me now provide some additional color on industry trends before concluding our prepared remarks.  BFSI was our strongest large vertical and the largest contributor to growth, with 2.5% sequential and 3.9% year"
+          },
+          {
+            "chunk_id": 1018,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.038522,
+            "vector_rank": 1,
+            "keyword_rank": 2,
+            "snippet": "K Krithivasan (management): Thank you, operator.  In Q2, our revenue grew 0.5% QoQ in constant currency, with international markets growing strongly at 1.2%.  We delivered an operating margin of 24% and net margin of 19%.  Annualized AI services revenue cro"
+          }
+        ]
+      },
+      {
+        "id": 12,
+        "question": "What did TCS say about demand in Q3 FY25?",
+        "symbol": "TCS",
+        "quarter_end": "2024-12-31",
+        "passed": true,
+        "reason": "ok",
+        "hit_count": 6,
+        "hit_symbols": [
+          "TCS"
+        ],
+        "hit_quarters": [
+          "2024-12-31"
+        ],
+        "top": [
+          {
+            "chunk_id": 860,
+            "symbol": "TCS",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.044522,
+            "vector_rank": 2,
+            "keyword_rank": 1,
+            "snippet": "K Krithivasan (management): payment preferences, and compliance regulations, ensuring a unified user experience across all geographies and channels. We implemented a leading order management system and integrated various third-party services, including a wareh"
+          },
+          {
+            "chunk_id": 855,
+            "symbol": "TCS",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "Samir Seksaria",
+            "score": 0.042579,
+            "vector_rank": 8,
+            "keyword_rank": 3,
+            "snippet": "Samir Seksaria (management): Thank you, Krithi. Good day, everyone, and wishing all of you a great start to the New Year. In the third quarter of financial year '25, our revenue was ₹63,973 crores, which is a year-over-year growth of 5.6%. In dollar terms, the"
+          },
+          {
+            "chunk_id": 861,
+            "symbol": "TCS",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.038522,
+            "vector_rank": 1,
+            "keyword_rank": 2,
+            "snippet": "K Krithivasan (management): o smaller, manageable compacts. We continue to see excellent traction in growth markets. Clients in growth markets are focused on digital transformation, including cloud migration, cloud- native applications, application modernizati"
+          },
+          {
+            "chunk_id": 862,
+            "symbol": "TCS",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.038418,
+            "vector_rank": 9,
+            "keyword_rank": 7,
+            "snippet": "Moderator (moderator): Thank you very much. We will take our first question from the line of Yogesh Agarwal from HSBC Securities & Capital Markets (India) Pvt Ltd. Please go ahead. Yogesh Aggarwal (analyst): Hi. Thank you. First of all, Happy New Year to you a"
+          },
+          {
+            "chunk_id": 854,
+            "symbol": "TCS",
+            "quarter_end": "2024-12-31",
+            "section": "main",
+            "speaker": "Multiple",
+            "score": 0.037258,
+            "vector_rank": 3,
+            "keyword_rank": 5,
+            "snippet": "Mumbai (management): Scrip Code No. 532540 TCS/SE/250/2024-25 January 13, 2025 National Stock Exchange of India Limited Exchange Plaza, C-1, Block G, Bandra Kurla Complex, Bandra (East) Symbol (analyst): Dear Sirs, Moderator (moderator): Ladies and gentlemen, "
+          },
+          {
+            "chunk_id": 858,
+            "symbol": "TCS",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.03655,
+            "vector_rank": 7,
+            "keyword_rank": 4,
+            "snippet": "K Krithivasan (management): Thank you, Milind. Starting with the demand levers for Q3, we observed that customer priorities continue to remain centered around cost optimization and business transformation. GenAI, AI and cloud services continue to see significa"
+          }
+        ]
+      },
+      {
+        "id": 13,
+        "question": "What did RELIANCE say about productivity?",
+        "symbol": "RELIANCE",
+        "quarter_end": null,
+        "passed": true,
+        "reason": "ok",
+        "hit_count": 6,
+        "hit_symbols": [
+          "RELIANCE"
+        ],
+        "hit_quarters": [
+          "2024-12-31",
+          "2025-06-30",
+          "2025-09-30"
+        ],
+        "top": [
+          {
+            "chunk_id": 591,
+            "symbol": "RELIANCE",
+            "quarter_end": "2025-06-30",
+            "section": "main",
+            "speaker": "Multiple",
+            "score": 0.028475,
+            "vector_rank": 2,
+            "keyword_rank": 21,
+            "snippet": "Dinesh Taluja (management): Not yet, it is under regulatory approvals. So once the regulatory approvals are in place, then the business will get demerged out. Vikash Jain (analyst): And so, all the Reliance retail shareholders will be shareholders of exactly s"
+          },
+          {
+            "chunk_id": 623,
+            "symbol": "RELIANCE",
+            "quarter_end": "2025-09-30",
+            "section": "main",
+            "speaker": "Multiple",
+            "score": 0.027973,
+            "vector_rank": 11,
+            "keyword_rank": 12,
+            "snippet": "Sanjesh Jain (analyst): So, couple of questions, again carrying from Reliance Intelligence. Now Reliance Intelligence is all about DC or GPU as a service, will it reside in Jio or it will be in Reliance Intelligence and as far as DC to DC connectivity, on the "
+          },
+          {
+            "chunk_id": 486,
+            "symbol": "RELIANCE",
+            "quarter_end": "2024-12-31",
+            "section": "main",
+            "speaker": "B. Srinivasan",
+            "score": 0.027864,
+            "vector_rank": 8,
+            "keyword_rank": 16,
+            "snippet": "B. Srinivasan (management): Good evening and a very happy new year to all of you. Very happy to welcome you to the third quarter of financial year 2025 business presentation of Reliance Industries Limited. As always, we have our Chief Financial Officer (CFO) V"
+          },
+          {
+            "chunk_id": 605,
+            "symbol": "RELIANCE",
+            "quarter_end": "2025-09-30",
+            "section": "main",
+            "speaker": "Anshuman Thakur",
+            "score": 0.026501,
+            "vector_rank": 14,
+            "keyword_rank": 17,
+            "snippet": "Anshuman Thakur (management): dge work in AI, and some of the other companies as well, and we are collaborating and working together with them. AI for consumers, some of our products are coming in the market or are already utilizing this, be it on some of the "
+          },
+          {
+            "chunk_id": 626,
+            "symbol": "RELIANCE",
+            "quarter_end": "2025-09-30",
+            "section": "main",
+            "speaker": "Multiple",
+            "score": 0.026014,
+            "vector_rank": 20,
+            "keyword_rank": 14,
+            "snippet": "Kunal Vora (analyst): And will these advantages be unique to JPL or even Reliance Intelligence can deal with multiple parties? Anshuman Thakur (management): Reliance Intelligence is an intelligence game, it will work with everyone. So, there are no restriction"
+          },
+          {
+            "chunk_id": 624,
+            "symbol": "RELIANCE",
+            "quarter_end": "2025-09-30",
+            "section": "main",
+            "speaker": "Multiple",
+            "score": 0.025382,
+            "vector_rank": 23,
+            "keyword_rank": 15,
+            "snippet": "Anshuman Thakur (management): Yes, so the DC investments are going to be part of Reliance Intelligence. The infrastructure will be the components, something might be in RIL directly, otherwise in the subsidiary itself. We have announced the gigawatt scale data"
+          }
+        ]
+      },
+      {
+        "id": 14,
+        "question": "What did RELIANCE say about wallet share?",
+        "symbol": "RELIANCE",
+        "quarter_end": null,
+        "passed": true,
+        "reason": "ok",
+        "hit_count": 6,
+        "hit_symbols": [
+          "RELIANCE"
+        ],
+        "hit_quarters": [
+          "2024-12-31",
+          "2025-09-30",
+          "2025-12-31",
+          "2026-03-31",
+          "2026-06-30",
+          "2026-09-30"
+        ],
+        "top": [
+          {
+            "chunk_id": 625,
+            "symbol": "RELIANCE",
+            "quarter_end": "2025-09-30",
+            "section": "main",
+            "speaker": "Multiple",
+            "score": 0.061462,
+            "vector_rank": 15,
+            "keyword_rank": 2,
+            "snippet": "Anshuman Thakur (management): No, we already have corporate packages for SMEs. We are selling the Azure stack to SMEs. We have our own Jio-stack, Jio-cloud that we now sell to SMEs. So, we have various packages, and we are seeing good traction, good uptake the"
+          },
+          {
+            "chunk_id": 495,
+            "symbol": "RELIANCE",
+            "quarter_end": "2024-12-31",
+            "section": "main",
+            "speaker": "Anshuman Thakur",
+            "score": 0.057778,
+            "vector_rank": 1,
+            "keyword_rank": 5,
+            "snippet": "Anshuman Thakur (management): improve the customer wallet share that we have. The key operating matrices that we report to you every quarter - 482.1 million subscribers, net customer addition of 3.3 million during the quarter. So, we clearly saw a reversal of "
+          },
+          {
+            "chunk_id": 671,
+            "symbol": "RELIANCE",
+            "quarter_end": "2025-12-31",
+            "section": "main",
+            "speaker": "Multiple",
+            "score": 0.052743,
+            "vector_rank": 19,
+            "keyword_rank": 11,
+            "snippet": "Dinesh Taluja (management): It depends on you are incurring the extra delivery cost, you have the infrastructure cost, and you have the delivery cost. We are pretty uniquely positioned in the way that we are able to leverage our existing network of 2500, 3000 "
+          },
+          {
+            "chunk_id": 707,
+            "symbol": "RELIANCE",
+            "quarter_end": "2026-03-31",
+            "section": "main",
+            "speaker": "Multiple",
+            "score": 0.051393,
+            "vector_rank": null,
+            "keyword_rank": 1,
+            "snippet": "Manish Adukia (analyst): Thank you. I have a couple of questions on retail, quick commerce first. There seems to be a fair bit of competition in the market. Horizontal e-commerce players seem to be adding a fair bit of dark stores. And of course, you have the "
+          },
+          {
+            "chunk_id": 723,
+            "symbol": "RELIANCE",
+            "quarter_end": "2026-06-30",
+            "section": "main",
+            "speaker": "Dinesh Taluja",
+            "score": 0.050873,
+            "vector_rank": null,
+            "keyword_rank": 3,
+            "snippet": "Dinesh Taluja (management): ill grow. So that was just to give the foundation the framework of how we are thinking about the business. Now moving on to the update on the consumption baskets on the grocery side, big box stores, we have 1000 plus big box stores,"
+          },
+          {
+            "chunk_id": 763,
+            "symbol": "RELIANCE",
+            "quarter_end": "2026-09-30",
+            "section": "main",
+            "speaker": "Dinesh Taluja",
+            "score": 0.049925,
+            "vector_rank": null,
+            "keyword_rank": 7,
+            "snippet": "Dinesh Taluja (management): growth driver. This is where we are doing quick commerce. We also have a marketplace platform here. We spoke about the 42% growth that we saw in this quarter in this business. The units per order, which is again another metric we tr"
+          }
+        ]
+      },
+      {
+        "id": 15,
+        "question": "What did RELIANCE say about the pricing environment?",
+        "symbol": "RELIANCE",
+        "quarter_end": null,
+        "passed": true,
+        "reason": "ok",
+        "hit_count": 6,
+        "hit_symbols": [
+          "RELIANCE"
+        ],
+        "hit_quarters": [
+          "2025-03-31",
+          "2025-09-30",
+          "2025-12-31"
+        ],
+        "top": [
+          {
+            "chunk_id": 666,
+            "symbol": "RELIANCE",
+            "quarter_end": "2025-12-31",
+            "section": "main",
+            "speaker": "Multiple",
+            "score": 0.034068,
+            "vector_rank": 22,
+            "keyword_rank": 3,
+            "snippet": "Puneet Gulati (analyst): Thank you this is Puneet from HSBC; my first question is on the retail side. You talked about lot of businesses doing quite well. What are the buckets which you think did not do that well in this quarter which led to slightly lower rev"
+          },
+          {
+            "chunk_id": 628,
+            "symbol": "RELIANCE",
+            "quarter_end": "2025-09-30",
+            "section": "main",
+            "speaker": "Multiple",
+            "score": 0.032876,
+            "vector_rank": 17,
+            "keyword_rank": 12,
+            "snippet": "Sriram Ramakrishnan (management): See, definitely the focus initially, like I said, is to deploy our own power plants, RE-RTC power plants in Kutch which will first supply all our internal demand, including, you saw the presentation, we are setting up a gigawa"
+          },
+          {
+            "chunk_id": 527,
+            "symbol": "RELIANCE",
+            "quarter_end": "2025-03-31",
+            "section": "main",
+            "speaker": "V. Srikanth",
+            "score": 0.032145,
+            "vector_rank": 16,
+            "keyword_rank": 17,
+            "snippet": "V. Srikanth (management): production that optimization always happens that we continue to do focused on high octane exports, because from the value point of view and continuing benefit from gasification helped the overall performance. And this is just the numb"
+          },
+          {
+            "chunk_id": 670,
+            "symbol": "RELIANCE",
+            "quarter_end": "2025-12-31",
+            "section": "main",
+            "speaker": "Multiple",
+            "score": 0.030972,
+            "vector_rank": 18,
+            "keyword_rank": 6,
+            "snippet": "Anshuman Thakur (management): So, as I said the last time as well, Jio is in a very good position. Jio can choose the services that it wants to offer and those could be coming in from the Reliance Intelligence side or could come in from any of the other partne"
+          },
+          {
+            "chunk_id": 617,
+            "symbol": "RELIANCE",
+            "quarter_end": "2025-09-30",
+            "section": "main",
+            "speaker": "Amit Chaturvedi",
+            "score": 0.029901,
+            "vector_rank": 8,
+            "keyword_rank": 22,
+            "snippet": "Amit Chaturvedi (management): Thanks, Srini. Talking about major feedstocks first, US ethane prices averaged about 23 cents per gallon, up almost 47% compared to the same quarter last year. Last quarter was of course marked by very, very low US Henry Hub gas p"
+          },
+          {
+            "chunk_id": 630,
+            "symbol": "RELIANCE",
+            "quarter_end": "2025-09-30",
+            "section": "main",
+            "speaker": "Multiple",
+            "score": 0.029334,
+            "vector_rank": 23,
+            "keyword_rank": 10,
+            "snippet": "Vikash Jain (analyst): Sure. So, just to kind of put that again, since there is a 2030 net zero target, so by then most of the internal requirement we would have reached to supply through this is that how I should think about it? Sriram Ramakrishnan (managemen"
+          }
+        ]
+      },
+      {
+        "id": 16,
+        "question": "What did INFY say about hiring plans?",
+        "symbol": "INFY",
+        "quarter_end": null,
+        "passed": true,
+        "reason": "ok",
+        "hit_count": 6,
+        "hit_symbols": [
+          "INFY"
+        ],
+        "hit_quarters": [
+          "2024-12-31",
+          "2025-03-31",
+          "2025-06-30",
+          "2026-09-30"
+        ],
+        "top": [
+          {
+            "chunk_id": 417,
+            "symbol": "INFY",
+            "quarter_end": "2026-09-30",
+            "section": "media",
+            "speaker": "Multiple",
+            "score": 0.051393,
+            "vector_rank": null,
+            "keyword_rank": 1,
+            "snippet": "Jayesh Sanghrajka (management): So if you look at our guidance, our our last guidance was 1.5% to 3%. We had clearly called out at 1.5%, we expect even more uncertainty. Our Q2 has been softer and our volume continues to remain softer. We have also seen pricin"
+          },
+          {
+            "chunk_id": 176,
+            "symbol": "INFY",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.049025,
+            "vector_rank": 3,
+            "keyword_rank": 6,
+            "snippet": "Jayesh Sanghrajka (management): Okay. So, if you look at the headcount, we are on-track in terms of headcount or the fresher hiring this year, we will be hiring 15,000 plus. We are expecting for FY26, at this point-in-time, 20,000 plus fresher hiring. We do no"
+          },
+          {
+            "chunk_id": 205,
+            "symbol": "INFY",
+            "quarter_end": "2025-03-31",
+            "section": "media",
+            "speaker": "Multiple",
+            "score": 0.045129,
+            "vector_rank": null,
+            "keyword_rank": 2,
+            "snippet": "Ritu Singh (analyst): Hi, Salil. Happy to be here. Jayesh, a quick word with your guidance of almost no growth in this year – 0% to 3%. If you could give us more in terms of commentary on what you are seeing? For instance, from TCS, we heard about delays in de"
+          },
+          {
+            "chunk_id": 242,
+            "symbol": "INFY",
+            "quarter_end": "2025-06-30",
+            "section": "media",
+            "speaker": "Multiple",
+            "score": 0.041625,
+            "vector_rank": null,
+            "keyword_rank": 4,
+            "snippet": "Ritu Singh (analyst): Hi, gentlemen. Thanks very much for the question. We are talking about how the numbers have been very strong. The performance has been good. The first quarter revenue is above what the Street had factored in. Two questions on this; if the"
+          },
+          {
+            "chunk_id": 252,
+            "symbol": "INFY",
+            "quarter_end": "2025-06-30",
+            "section": "media",
+            "speaker": "Multiple",
+            "score": 0.041412,
+            "vector_rank": 8,
+            "keyword_rank": 8,
+            "snippet": "Sanjana B (analyst): Good evening gentlemen. Do you see any change in projects either ramping up or ramping down due to the geopolitical uncertainties or any reassessment on the clients’ end? And also, do you think that in FY26 third-party costs and revenues w"
+          },
+          {
+            "chunk_id": 425,
+            "symbol": "INFY",
+            "quarter_end": "2026-09-30",
+            "section": "media",
+            "speaker": "Multiple",
+            "score": 0.041211,
+            "vector_rank": 10,
+            "keyword_rank": 7,
+            "snippet": "Jayesh Sanghrajka (management): So, look, we hire across the pyramid. As we have said earlier, even we are hiring at the bottom of the pyramid, which is the freshers, and we are going to hire 20,000-plus employees over the year. So, we are very conscious about"
+          }
+        ]
+      },
+      {
+        "id": 17,
+        "question": "What did INFY say about pricing pressure?",
+        "symbol": "INFY",
+        "quarter_end": null,
+        "passed": true,
+        "reason": "ok",
+        "hit_count": 6,
+        "hit_symbols": [
+          "INFY"
+        ],
+        "hit_quarters": [
+          "2024-12-31",
+          "2026-06-30",
+          "2026-09-30"
+        ],
+        "top": [
+          {
+            "chunk_id": 444,
+            "symbol": "INFY",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.070266,
+            "vector_rank": 3,
+            "keyword_rank": 1,
+            "snippet": "Jonathan Lee (analyst): That is good color. Thank you. And then on the verticals, look, Hi-Tech and Retail both softened this quarter. Obviously, Hi-Tech tied to a US client ramp down, Retail hurt by lower discretionary spending and smaller third-party. Can yo"
+          },
+          {
+            "chunk_id": 417,
+            "symbol": "INFY",
+            "quarter_end": "2026-09-30",
+            "section": "media",
+            "speaker": "Multiple",
+            "score": 0.068622,
+            "vector_rank": 9,
+            "keyword_rank": 2,
+            "snippet": "Jayesh Sanghrajka (management): So if you look at our guidance, our our last guidance was 1.5% to 3%. We had clearly called out at 1.5%, we expect even more uncertainty. Our Q2 has been softer and our volume continues to remain softer. We have also seen pricin"
+          },
+          {
+            "chunk_id": 180,
+            "symbol": "INFY",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.062777,
+            "vector_rank": 6,
+            "keyword_rank": 4,
+            "snippet": "Salil Parekh (management): So, on the first point, we have made several disclosures on that in the past which hold. In addition, the eDiscovery process for that is complete. Recently in December there were six different class action suits that were filed. The "
+          },
+          {
+            "chunk_id": 441,
+            "symbol": "INFY",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.05931,
+            "vector_rank": 5,
+            "keyword_rank": 7,
+            "snippet": "Jayesh Sanghrajka (management): Hi, Bryan, so if you look at the last couple of years, we have been getting a price increase or RPP increase as we call it. If you look at what we are seeing today is a pricing pressure on the back of competitive intensity, whic"
+          },
+          {
+            "chunk_id": 449,
+            "symbol": "INFY",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.053799,
+            "vector_rank": 10,
+            "keyword_rank": 14,
+            "snippet": "Salil Parekh (management): I think what we see today is there is definitely some of our peers who are putting, I would say, more intense effort into the pricing pressure, but it is also across the board because of the environment and also the discussion on AI "
+          },
+          {
+            "chunk_id": 403,
+            "symbol": "INFY",
+            "quarter_end": "2026-06-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.049498,
+            "vector_rank": 4,
+            "keyword_rank": 3,
+            "snippet": "Kumar Rakesh (analyst): Thanks a lot Jayesh for that. Just one clarification around the one time client decision which you spoke about, if you could give some context to that, that would be great. That is all from my side. Thank you. Jayesh Sanghrajka (managem"
+          }
+        ]
+      },
+      {
+        "id": 18,
+        "question": "What did INFY say about attrition?",
+        "symbol": "INFY",
+        "quarter_end": null,
+        "passed": true,
+        "reason": "ok",
+        "hit_count": 6,
+        "hit_symbols": [
+          "INFY"
+        ],
+        "hit_quarters": [
+          "2024-12-31",
+          "2025-06-30",
+          "2025-12-31",
+          "2026-09-30"
+        ],
+        "top": [
+          {
+            "chunk_id": 425,
+            "symbol": "INFY",
+            "quarter_end": "2026-09-30",
+            "section": "media",
+            "speaker": "Multiple",
+            "score": 0.040545,
+            "vector_rank": 6,
+            "keyword_rank": 1,
+            "snippet": "Jayesh Sanghrajka (management): So, look, we hire across the pyramid. As we have said earlier, even we are hiring at the bottom of the pyramid, which is the freshers, and we are going to hire 20,000-plus employees over the year. So, we are very conscious about"
+          },
+          {
+            "chunk_id": 419,
+            "symbol": "INFY",
+            "quarter_end": "2026-09-30",
+            "section": "media",
+            "speaker": "Multiple",
+            "score": 0.038258,
+            "vector_rank": 2,
+            "keyword_rank": 2,
+            "snippet": "Jayesh Sanghrajka (management): So just to add to what Salil was also saying on hiring, it is a function of what is the attrition that you have, what is the utilization that you have and what is the demand in terms of volume that you see and the productivity b"
+          },
+          {
+            "chunk_id": 175,
+            "symbol": "INFY",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.035727,
+            "vector_rank": 1,
+            "keyword_rank": 15,
+            "snippet": "Jayesh Sanghrajka (management): Yes. So, coming back to your other questions – attrition at this point in time has remained at 13.7%, which is one of the lower attritions that we have seen in the last multiple years. It is range-bound and we do not see a chall"
+          },
+          {
+            "chunk_id": 329,
+            "symbol": "INFY",
+            "quarter_end": "2025-12-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.03567,
+            "vector_rank": 10,
+            "keyword_rank": 5,
+            "snippet": "Jayesh Sanghrajka (management): Yes. So, whatever is known at this point in time on back of the regulation that has changed is being taken this quarter. We do not expect, unless, of course, there are changes in the regulation, we do not expect any further impa"
+          },
+          {
+            "chunk_id": 256,
+            "symbol": "INFY",
+            "quarter_end": "2025-06-30",
+            "section": "earnings",
+            "speaker": "Jayesh Sanghrajka",
+            "score": 0.031992,
+            "vector_rank": 8,
+            "keyword_rank": 10,
+            "snippet": "Jayesh Sanghrajka (management): in ROW. 13. Headcount at the end of the quarter was 323,788. Attrition increased marginally to 14.4%. Operating margin for Q1 was at 20.8%, decline of 20 basis points sequentially. The major components of sequential margin chang"
+          },
+          {
+            "chunk_id": 176,
+            "symbol": "INFY",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.029901,
+            "vector_rank": 22,
+            "keyword_rank": 8,
+            "snippet": "Jayesh Sanghrajka (management): Okay. So, if you look at the headcount, we are on-track in terms of headcount or the fresher hiring this year, we will be hiring 15,000 plus. We are expecting for FY26, at this point-in-time, 20,000 plus fresher hiring. We do no"
+          }
+        ]
+      },
+      {
+        "id": 19,
+        "question": "What did INFY say about wage hikes?",
+        "symbol": "INFY",
+        "quarter_end": null,
+        "passed": true,
+        "reason": "ok",
+        "hit_count": 6,
+        "hit_symbols": [
+          "INFY"
+        ],
+        "hit_quarters": [
+          "2024-12-31",
+          "2025-03-31",
+          "2025-06-30",
+          "2025-12-31",
+          "2026-06-30"
+        ],
+        "top": [
+          {
+            "chunk_id": 265,
+            "symbol": "INFY",
+            "quarter_end": "2025-06-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.070787,
+            "vector_rank": 1,
+            "keyword_rank": 1,
+            "snippet": "Jayesh Sanghrajka (management): Yeah. So same thing, right? The client behaviour in terms of decision-making, the discretionary spends that is happening on the various accounts. So all of those are anecdote data points that we get when we do a ground-up model "
+          },
+          {
+            "chunk_id": 196,
+            "symbol": "INFY",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.066746,
+            "vector_rank": 3,
+            "keyword_rank": 3,
+            "snippet": "Jayesh Sanghrajka (management): Yes, deal pipeline overall has remained strong. If we look at, again, in this quarter also, we did sign a couple of Retail deals as well. Vibhor Singhal (analyst): Got it, sir. Thank you so much for taking my question and wish y"
+          },
+          {
+            "chunk_id": 229,
+            "symbol": "INFY",
+            "quarter_end": "2025-03-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.063281,
+            "vector_rank": 2,
+            "keyword_rank": 6,
+            "snippet": "Jayesh Sanghrajka (management): Yes. So, Abhishek, most of our employees got the wage hikes in January and the middle level to senior level employees will get wage hike, effective 1st of April. The impact of that has been baked in in the guidance range that we"
+          },
+          {
+            "chunk_id": 325,
+            "symbol": "INFY",
+            "quarter_end": "2025-12-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.054129,
+            "vector_rank": null,
+            "keyword_rank": 2,
+            "snippet": "Moderator (moderator): Thank you. Next question is from the line of Ashwin Mehta from Ambit Capital. Please go ahead. Ashwin Mehta (analyst): Yes, hi. So just one question in terms of healthcare. It seems to have done pretty well this quarter, almost $44 mn of"
+          },
+          {
+            "chunk_id": 306,
+            "symbol": "INFY",
+            "quarter_end": "2025-12-31",
+            "section": "media",
+            "speaker": "Multiple",
+            "score": 0.043706,
+            "vector_rank": null,
+            "keyword_rank": 8,
+            "snippet": "Jayesh Sanghrajka (management): So first of all, very Happy New Year to all of you. Before I come to margin, I just wanted to also touch upon the headcount part. If you recollect last year, we had called out that we are going to hire 20,000 freshers this year."
+          },
+          {
+            "chunk_id": 401,
+            "symbol": "INFY",
+            "quarter_end": "2026-06-30",
+            "section": "earnings",
+            "speaker": "Jayesh Sanghrajka",
+            "score": 0.041625,
+            "vector_rank": null,
+            "keyword_rank": 4,
+            "snippet": "Jayesh Sanghrajka (management): entals of our business remain strong. We continue to see healthy client engagements leading to a robust pipeline. We are taking decisive actions to capitalize on the opportunities ahead, especially on 6 identified AI value pools"
+          }
+        ]
+      },
+      {
+        "id": 20,
+        "question": "What did INFY say about fresher hiring?",
+        "symbol": "INFY",
+        "quarter_end": null,
+        "passed": true,
+        "reason": "ok",
+        "hit_count": 6,
+        "hit_symbols": [
+          "INFY"
+        ],
+        "hit_quarters": [
+          "2024-12-31",
+          "2025-09-30",
+          "2026-09-30"
+        ],
+        "top": [
+          {
+            "chunk_id": 176,
+            "symbol": "INFY",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.070787,
+            "vector_rank": 1,
+            "keyword_rank": 1,
+            "snippet": "Jayesh Sanghrajka (management): Okay. So, if you look at the headcount, we are on-track in terms of headcount or the fresher hiring this year, we will be hiring 15,000 plus. We are expecting for FY26, at this point-in-time, 20,000 plus fresher hiring. We do no"
+          },
+          {
+            "chunk_id": 277,
+            "symbol": "INFY",
+            "quarter_end": "2025-09-30",
+            "section": "media",
+            "speaker": "Multiple",
+            "score": 0.067572,
+            "vector_rank": 13,
+            "keyword_rank": 3,
+            "snippet": "Salil Parekh (management): So on AI, I think what we see today is a lot of interest where there is deep work going on, whether it is on a specific knowledge process or it is in credit risk or there is work doing on software development or there is work going o"
+          },
+          {
+            "chunk_id": 278,
+            "symbol": "INFY",
+            "quarter_end": "2025-09-30",
+            "section": "media",
+            "speaker": "Multiple",
+            "score": 0.046778,
+            "vector_rank": 10,
+            "keyword_rank": 9,
+            "snippet": "Salil Parekh (management): On the Maximus and the hiring, Jayesh will come back. On Europe, I think Europe has done extremely well for us. We made some good investments in different countries across Europe. We have seen also, especially in the time you mention"
+          },
+          {
+            "chunk_id": 175,
+            "symbol": "INFY",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.045047,
+            "vector_rank": 16,
+            "keyword_rank": 12,
+            "snippet": "Jayesh Sanghrajka (management): Yes. So, coming back to your other questions – attrition at this point in time has remained at 13.7%, which is one of the lower attritions that we have seen in the last multiple years. It is range-bound and we do not see a chall"
+          },
+          {
+            "chunk_id": 280,
+            "symbol": "INFY",
+            "quarter_end": "2025-09-30",
+            "section": "media",
+            "speaker": "Multiple",
+            "score": 0.044385,
+            "vector_rank": null,
+            "keyword_rank": 5,
+            "snippet": "Beena Parmar (analyst): One last thing. In terms of the AI talk that is going on, your larger rival has kind of announced their AI -- sorry, your immediate smaller rival has announced AI contribution to the revenue. Could you tell us if you would be looking at"
+          },
+          {
+            "chunk_id": 419,
+            "symbol": "INFY",
+            "quarter_end": "2026-09-30",
+            "section": "media",
+            "speaker": "Multiple",
+            "score": 0.043754,
+            "vector_rank": 4,
+            "keyword_rank": 2,
+            "snippet": "Jayesh Sanghrajka (management): So just to add to what Salil was also saying on hiring, it is a function of what is the attrition that you have, what is the utilization that you have and what is the demand in terms of volume that you see and the productivity b"
+          }
+        ]
+      },
+      {
+        "id": 21,
+        "question": "What did INFY say about upskilling?",
+        "symbol": "INFY",
+        "quarter_end": null,
+        "passed": true,
+        "reason": "ok",
+        "hit_count": 6,
+        "hit_symbols": [
+          "INFY"
+        ],
+        "hit_quarters": [
+          "2024-12-31",
+          "2025-09-30",
+          "2025-12-31",
+          "2026-03-31",
+          "2026-06-30"
+        ],
+        "top": [
+          {
+            "chunk_id": 290,
+            "symbol": "INFY",
+            "quarter_end": "2025-09-30",
+            "section": "earnings",
+            "speaker": "In Hi",
+            "score": 0.027347,
+            "vector_rank": 22,
+            "keyword_rank": 6,
+            "snippet": "In Hi (analyst): closures. However, there are opportunities emerging in areas like semiconductors with a strong focus on leveraging Gen AI. Our H1 performance reflects resilience of our business model and agility of our execution capabilities. As we enter H2, "
+          },
+          {
+            "chunk_id": 320,
+            "symbol": "INFY",
+            "quarter_end": "2025-12-31",
+            "section": "earnings",
+            "speaker": "Jayesh Sanghrajka",
+            "score": 0.019393,
+            "vector_rank": null,
+            "keyword_rank": 1,
+            "snippet": "Jayesh Sanghrajka (management): sequentially and 1.4% on a year-on-year basis, reflecting both market conditions and our focus on employee retention and upskilling. 13. Large deal TCV was robust at $4.8 bn in Q3 with 57% net new. Total large deal TCV for 9 mon"
+          },
+          {
+            "chunk_id": 319,
+            "symbol": "INFY",
+            "quarter_end": "2025-12-31",
+            "section": "earnings",
+            "speaker": "Jayesh Sanghrajka",
+            "score": 0.019129,
+            "vector_rank": null,
+            "keyword_rank": 2,
+            "snippet": "Jayesh Sanghrajka (management): Thank you, Salil. Good morning, good evening, everyone, and thank you for joining the call today. First of all, a very Happy New Year to all of you. Coming to the quarter, our Q3 performance demonstrates continued momentum we sa"
+          },
+          {
+            "chunk_id": 369,
+            "symbol": "INFY",
+            "quarter_end": "2026-03-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.016393,
+            "vector_rank": 1,
+            "keyword_rank": null,
+            "snippet": "Vibhor Singhal (analyst): Got it. If I may just extend a bit on that. So, let us say the deals that we are signing at this point of time, you mentioned many of them have that productivity benefit already baked in or let us say built into the original deal. But"
+          },
+          {
+            "chunk_id": 391,
+            "symbol": "INFY",
+            "quarter_end": "2026-06-30",
+            "section": "media",
+            "speaker": "Multiple",
+            "score": 0.016129,
+            "vector_rank": 2,
+            "keyword_rank": null,
+            "snippet": "Salil Parekh (management): Absolutely. I think that is exactly what we are seeing for the small language model for the banking is getting good traction. It is based on our Finacle product set. So, for a lot of the clients there, it is an easy way to leverage a"
+          },
+          {
+            "chunk_id": 173,
+            "symbol": "INFY",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.015873,
+            "vector_rank": 3,
+            "keyword_rank": null,
+            "snippet": "Ritu Singh (analyst): How much of it was organic? How much inorganic because of the in-tech acquisition that as well? Jayesh Sanghrajka (management): So, in-tech, let me just answer that and I will go back to other questions. in-tech was -- last quarter, we ha"
+          }
+        ]
+      },
+      {
+        "id": 22,
+        "question": "What did TCS and INFY say about pricing pressure?",
+        "symbol": null,
+        "quarter_end": null,
+        "passed": true,
+        "reason": "ok",
+        "hit_count": 6,
+        "hit_symbols": [
+          "INFY",
+          "TCS"
+        ],
+        "hit_quarters": [
+          "2024-12-31",
+          "2025-06-30",
+          "2026-03-31",
+          "2026-09-30"
+        ],
+        "top": [
+          {
+            "chunk_id": 1011,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.048129,
+            "vector_rank": null,
+            "keyword_rank": 2,
+            "snippet": "Vibhor Singhal (analyst): And, Aarthi, if I can just dwell a bit more on that. Are there any speciﬁc pockets or, let's say, verticals, maybe banking or hi-tech, some other verticals where we're seeing more of this at this point of time and some other key segme"
+          },
+          {
+            "chunk_id": 444,
+            "symbol": "INFY",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.070018,
+            "vector_rank": 4,
+            "keyword_rank": 1,
+            "snippet": "Jonathan Lee (analyst): That is good color. Thank you. And then on the verticals, look, Hi-Tech and Retail both softened this quarter. Obviously, Hi-Tech tied to a US client ramp down, Retail hurt by lower discretionary spending and smaller third-party. Can yo"
+          },
+          {
+            "chunk_id": 907,
+            "symbol": "TCS",
+            "quarter_end": "2025-06-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.044873,
+            "vector_rank": null,
+            "keyword_rank": 3,
+            "snippet": "Samir Seksaria (management): A good comparison would be the year-on-year margin. And yes, it's 20 basis points down on a year-on-year basis. Through the year, like we have called out on in our earlier quarterly earnings commentary also, we have continued to ma"
+          },
+          {
+            "chunk_id": 180,
+            "symbol": "INFY",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.06255,
+            "vector_rank": 7,
+            "keyword_rank": 4,
+            "snippet": "Salil Parekh (management): So, on the first point, we have made several disclosures on that in the past which hold. In addition, the eDiscovery process for that is complete. Recently in December there were six different class action suits that were filed. The "
+          },
+          {
+            "chunk_id": 965,
+            "symbol": "TCS",
+            "quarter_end": "2026-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.036622,
+            "vector_rank": 2,
+            "keyword_rank": 9,
+            "snippet": "K Krithivasan (management): ed propel its TCV to an all-time high. One of the two mega deals was the renewal and expansion of our services to Marks & Spencer, a customer of TCS, for well over a decade. The deal is a testimony to the deep trust and strong partn"
+          },
+          {
+            "chunk_id": 441,
+            "symbol": "INFY",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.058418,
+            "vector_rank": 9,
+            "keyword_rank": 7,
+            "snippet": "Jayesh Sanghrajka (management): Hi, Bryan, so if you look at the last couple of years, we have been getting a price increase or RPP increase as we call it. If you look at what we are seeing today is a pricing pressure on the back of competitive intensity, whic"
+          }
+        ]
+      },
+      {
+        "id": 23,
+        "question": "Which companies talked about AI demand and AI services?",
+        "symbol": null,
+        "quarter_end": null,
+        "passed": true,
+        "reason": "ok",
+        "hit_count": 6,
+        "hit_symbols": [
+          "INFY",
+          "RELIANCE",
+          "TCS"
+        ],
+        "hit_quarters": [
+          "2024-12-31",
+          "2025-09-30",
+          "2025-12-31",
+          "2026-03-31",
+          "2026-06-30",
+          "2026-09-30"
+        ],
+        "top": [
+          {
+            "chunk_id": 865,
+            "symbol": "TCS",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.051889,
+            "vector_rank": null,
+            "keyword_rank": 12,
+            "snippet": "K Krithivasan (management): Currently, our customers are leveraging AI to do new projects. I talked about drug discovery. Without AI, they would not have approached this particular project at all. So many of them tend to be new projects that leverage this tech"
+          },
+          {
+            "chunk_id": 943,
+            "symbol": "TCS",
+            "quarter_end": "2025-12-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.049778,
+            "vector_rank": 1,
+            "keyword_rank": 5,
+            "snippet": "K Krithivasan (management): d building frontier AI capabilities, the broader industry is facing ongoing geopolitical uncertainty, trade restrictions, and evolving data and AI regulations. This quarter, workforce restructuring continued, with major layoƯs among"
+          },
+          {
+            "chunk_id": 980,
+            "symbol": "TCS",
+            "quarter_end": "2026-06-30",
+            "section": "earnings",
+            "speaker": "Multi",
+            "score": 0.045397,
+            "vector_rank": 13,
+            "keyword_rank": 13,
+            "snippet": "Multi (analyst): The third key takeaway is our AI services revenue continues to accelerate. At the end of Q1 FY27, it stands at $2.6 billion in annualized revenue, which is up 13.6% QoQ. Fourth, client priorities are increasingly aligned with our focus areas o"
+          },
+          {
+            "chunk_id": 446,
+            "symbol": "INFY",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.04239,
+            "vector_rank": 22,
+            "keyword_rank": 22,
+            "snippet": "Salil Parekh (management): So on that, what we see is any large transaction today has either some elements of AI or in the example of a couple of our large deals we gave color onit is really a business transformation, which is driven by AI. So those examples a"
+          },
+          {
+            "chunk_id": 618,
+            "symbol": "RELIANCE",
+            "quarter_end": "2025-09-30",
+            "section": "main",
+            "speaker": "Amit Chaturvedi",
+            "score": 0.034393,
+            "vector_rank": null,
+            "keyword_rank": 1,
+            "snippet": "Amit Chaturvedi (management): rices, the EDC also remained very weak due to sluggish PVC demand and the polyester chain however has been pretty weak of late. Srini also talked about Paraxylene and there is PTA also has been weak, mainly driven by very, very hu"
+          },
+          {
+            "chunk_id": 961,
+            "symbol": "TCS",
+            "quarter_end": "2026-03-31",
+            "section": "earnings",
+            "speaker": "Get AI Ready",
+            "score": 0.034129,
+            "vector_rank": 2,
+            "keyword_rank": null,
+            "snippet": "Get AI Ready (analyst): s proactively to our existing customers and new prospects. In last 2 years, AI model capabilities have evolved tremendously and rapidly. Yet there is a gap in enterprises realizing the true potential of these technologies. One of the ch"
+          }
+        ]
+      },
+      {
+        "id": 24,
+        "question": "What did TCS say about asteroid mining?",
+        "symbol": "TCS",
+        "quarter_end": null,
+        "passed": null,
+        "reason": "no-data retrieval is checked by the answer test",
+        "hit_count": 6,
+        "hit_symbols": [
+          "TCS"
+        ],
+        "hit_quarters": [
+          "2025-03-31",
+          "2026-03-31",
+          "2026-09-30"
+        ],
+        "top": [
+          {
+            "chunk_id": 884,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.030798,
+            "vector_rank": 3,
+            "keyword_rank": 7,
+            "snippet": "K Krithivasan (management): ion journey for improved operational resilience and better customer experience, driven by the vision to provide equitable and sustainable compensation system for motor vehicle accident victims. RAF partnered with TCS to realize its "
+          },
+          {
+            "chunk_id": 1018,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "score": 0.02885,
+            "vector_rank": 6,
+            "keyword_rank": 13,
+            "snippet": "K Krithivasan (management): Thank you, operator.  In Q2, our revenue grew 0.5% QoQ in constant currency, with international markets growing strongly at 1.2%.  We delivered an operating margin of 24% and net margin of 19%.  Annualized AI services revenue cro"
+          },
+          {
+            "chunk_id": 965,
+            "symbol": "TCS",
+            "quarter_end": "2026-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.028175,
+            "vector_rank": 10,
+            "keyword_rank": 12,
+            "snippet": "K Krithivasan (management): ed propel its TCV to an all-time high. One of the two mega deals was the renewal and expansion of our services to Marks & Spencer, a customer of TCS, for well over a decade. The deal is a testimony to the deep trust and strong partn"
+          },
+          {
+            "chunk_id": 881,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "score": 0.027598,
+            "vector_rank": 14,
+            "keyword_rank": 11,
+            "snippet": "K Krithivasan (management): lly in the US. This was driven by the significant drop in consumer sentiment in February, which preceded changes in global trade and tariffs creating a domino effect on retail CPG and TTH industries. However, prioritizing cost savin"
+          },
+          {
+            "chunk_id": 998,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "main",
+            "speaker": "Multiple",
+            "score": 0.027425,
+            "vector_rank": 7,
+            "keyword_rank": 20,
+            "snippet": "Mumbai (management): TCS/SE/109/2026-27 October 14, 2026 National Stock Exchange of India Limited Exchange Plaza, C-1, Block G, Bandra Kurla Complex, Bandra (East) Symbol (analyst): Scrip Code No. 532540 Dear Sirs, Moderator (moderator): Ladies and gentlemen, "
+          },
+          {
+            "chunk_id": 874,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "section": "main",
+            "speaker": "Multiple",
+            "score": 0.027364,
+            "vector_rank": 8,
+            "keyword_rank": 19,
+            "snippet": "Mumbai (management): Scrip Code No. 532540 TCS/SE/13/2025-26 April 12, 2025 National Stock Exchange of India Limited Exchange Plaza, C-1, Block G, Bandra Kurla Complex, Bandra (East) Symbol (analyst): Dear Sirs, Moderator (moderator): Ladies and gentlemen, goo"
+          }
+        ]
+      }
+    ]
+  },
+  "answers": {
+    "total": 10,
+    "passed": 10,
+    "failed": 0,
+    "results": [
+      {
+        "id": 1,
+        "question": "What did TCS say about hiring plans?",
+        "symbol": "TCS",
+        "quarter_end": null,
+        "passed": true,
+        "failed_checks": [],
+        "found": true,
+        "error": null,
+        "retried_with_k": null,
+        "answer": "TCS mentioned that they onboarded 10,000 graduates from the University this year globally and are in the final stages of campus hiring for the coming financial year. They also stated that campus hiring for the year is going according to plan and preparations are underway to onboard a higher number of campus hires next year.",
+        "source_symbols": [
+          "TCS"
+        ],
+        "verified_quotes": [
+          {
+            "tag": "C1017",
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "quote": "We onboarded 10,000 graduates from the University this year globally. And as we speak, we are in the final stages of our campus hiring for the students who graduate in the coming financial year."
+          },
+          {
+            "tag": "C872",
+            "symbol": "TCS",
+            "quarter_end": "2024-12-31",
+            "quote": "Our campus hiring for the year is going according to plan and preparations are underway to onboard a higher number of campus hires next year."
+          }
+        ],
+        "sources": [
+          {
+            "tag": "C1017",
+            "chunk_id": 1017,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "section": "earnings",
+            "source_url": "https://nsearchives.nseindia.in/corporate/TCS_CORPCS_14102026155941_SEInt14102026_signed.pdf",
+            "quote": "We onboarded 10,000 graduates from the University this year globally. And as we speak, we are in the final stages of our campus hiring for the students who graduate in the coming financial year.",
+            "model_quote": "We onboarded 10,000 graduates from the University this year globally. And as we speak, we are in the final stages of our campus hiring for the students who graduate in the coming financial year.",
+            "quote_found": true,
+            "source_in_context": true
+          },
+          {
+            "tag": "C872",
+            "chunk_id": 872,
+            "symbol": "TCS",
+            "quarter_end": "2024-12-31",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "section": "earnings",
+            "source_url": "https://nsearchives.nseindia.in/corporate/TCS_CORPCS_13012025180506_SEInt13012025signed.pdf",
+            "quote": "Our campus hiring for the year is going according to plan and preparations are underway to onboard a higher number of campus hires next year.",
+            "model_quote": "Our campus hiring for the year is going according to plan and preparations are underway to onboard a higher number of campus hires next year.",
+            "quote_found": true,
+            "source_in_context": true
+          }
+        ],
+        "candidates": [
+          {
+            "chunk_id": 984,
+            "symbol": "TCS",
+            "quarter_end": "2026-06-30",
+            "section": "earnings",
+            "speaker": "Sudeep Kunnumal",
+            "role": "analyst",
+            "score": 0.037324,
+            "vector_rank": 22,
+            "keyword_rank": 2
+          },
+          {
+            "chunk_id": 963,
+            "symbol": "TCS",
+            "quarter_end": "2026-03-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "role": "analyst",
+            "score": 0.034373,
+            "vector_rank": 20,
+            "keyword_rank": 3
+          },
+          {
+            "chunk_id": 922,
+            "symbol": "TCS",
+            "quarter_end": "2025-09-30",
+            "section": "earnings",
+            "speaker": "Sudeep Kunnumal",
+            "role": "analyst",
+            "score": 0.033366,
+            "vector_rank": 3,
+            "keyword_rank": 9
+          },
+          {
+            "chunk_id": 1003,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Sudeep Kunnumal",
+            "role": "analyst",
+            "score": 0.031205,
+            "vector_rank": 18,
+            "keyword_rank": 5
+          },
+          {
+            "chunk_id": 1017,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.030625,
+            "vector_rank": null,
+            "keyword_rank": 4
+          },
+          {
+            "chunk_id": 872,
+            "symbol": "TCS",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.029199,
+            "vector_rank": 13,
+            "keyword_rank": 20
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "question": "What did TCS say about pricing pressure?",
+        "symbol": "TCS",
+        "quarter_end": null,
+        "passed": true,
+        "failed_checks": [],
+        "found": true,
+        "error": null,
+        "retried_with_k": null,
+        "answer": "TCS stated there is no pricing pressure across any of the pockets. Management mentioned that pricing is broadly stable at an overall level.",
+        "source_symbols": [
+          "TCS"
+        ],
+        "verified_quotes": [
+          {
+            "tag": "C1011",
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "quote": "There is no pricing pressure that we are seeing across any of the pockets."
+          },
+          {
+            "tag": "C907",
+            "symbol": "TCS",
+            "quarter_end": "2025-06-30",
+            "quote": "Pricing has been reasonably stable at an overall level."
+          }
+        ],
+        "sources": [
+          {
+            "tag": "C1011",
+            "chunk_id": 1011,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "section": "earnings",
+            "source_url": "https://nsearchives.nseindia.in/corporate/TCS_CORPCS_14102026155941_SEInt14102026_signed.pdf",
+            "quote": "There is no pricing pressure that we are seeing across any of the pockets.",
+            "model_quote": "There is no pricing pressure that we are seeing across any of the pockets.",
+            "quote_found": true,
+            "source_in_context": true
+          },
+          {
+            "tag": "C907",
+            "chunk_id": 907,
+            "symbol": "TCS",
+            "quarter_end": "2025-06-30",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "section": "earnings",
+            "source_url": "https://nsearchives.nseindia.in/corporate/TCS_CORPCS_14072025190635_SEint14172025_signed.pdf",
+            "quote": "Pricing has been reasonably stable at an overall level.",
+            "model_quote": "Pricing has been reasonably stable at an overall level.",
+            "quote_found": true,
+            "source_in_context": true
+          }
+        ],
+        "candidates": [
+          {
+            "chunk_id": 1011,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.048129,
+            "vector_rank": null,
+            "keyword_rank": 2
+          },
+          {
+            "chunk_id": 907,
+            "symbol": "TCS",
+            "quarter_end": "2025-06-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.044873,
+            "vector_rank": null,
+            "keyword_rank": 3
+          },
+          {
+            "chunk_id": 965,
+            "symbol": "TCS",
+            "quarter_end": "2026-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "role": "management",
+            "score": 0.036622,
+            "vector_rank": 2,
+            "keyword_rank": 9
+          },
+          {
+            "chunk_id": 906,
+            "symbol": "TCS",
+            "quarter_end": "2025-06-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.028418,
+            "vector_rank": 24,
+            "keyword_rank": 14
+          },
+          {
+            "chunk_id": 1018,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.02753,
+            "vector_rank": 4,
+            "keyword_rank": 24
+          },
+          {
+            "chunk_id": 1004,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "role": "management",
+            "score": 0.025393,
+            "vector_rank": null,
+            "keyword_rank": 1
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "question": "What did TCS say about capex plans?",
+        "symbol": "TCS",
+        "quarter_end": null,
+        "passed": true,
+        "failed_checks": [],
+        "found": true,
+        "error": null,
+        "retried_with_k": null,
+        "answer": "TCS mentioned that they plan to achieve 1 gigawatt of investment over a period of five to seven years, with each 150-megawatt segment requiring approximately $1 billion in capex. The capex will be a combination of equity and debt, with finance partners involved for the equity.",
+        "source_symbols": [
+          "TCS"
+        ],
+        "verified_quotes": [
+          {
+            "tag": "C924",
+            "symbol": "TCS",
+            "quarter_end": "2025-09-30",
+            "quote": "Yogesh Aggarwal (analyst): Hi. Thank you so much. So, Krithi, couple of questions. Firstly, the heightened investments in AI are a very welcome change. My question was, can you provide a little more clarity on the capex required? Because 1 gigawatt seems to be a very, very big investment. I mean global references are almost $20 billion of investment. So, what is the time period? what is the kind of capex? And you said it is sovereign. So, what does it mean in terms of clientele? Would you be selling into your traditional clients or mostly in India? So, a little more clarity would be very helpful. K Krithivasan (management): Yogesh, from a capex perspective, while we have set a target of 1 gigawatt, we will be doing it in phases. We expect to achieve 1 gigawatt over a period of five to seven years. And our calculation roughly is about every 150-megawatt will require a capex of about $1 billion. It's not that we are going to put all the money in year one. And we also clarified that this would be a combination of equity and debt, and we'll also bring in finance partners for the equity."
+          }
+        ],
+        "sources": [
+          {
+            "tag": "C924",
+            "chunk_id": 924,
+            "symbol": "TCS",
+            "quarter_end": "2025-09-30",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "section": "earnings",
+            "source_url": "https://nsearchives.nseindia.in/corporate/TCS_CORPCS_15102025151659_SE_Intimation_signed.pdf",
+            "quote": "Yogesh Aggarwal (analyst): Hi. Thank you so much. So, Krithi, couple of questions. Firstly, the heightened investments in AI are a very welcome change. My question was, can you provide a little more clarity on the capex required? Because 1 gigawatt seems to be a very, very big investment. I mean global references are almost $20 billion of investment. So, what is the time period? what is the kind of capex? And you said it is sovereign. So, what does it mean in terms of clientele? Would you be selling into your traditional clients or mostly in India? So, a little more clarity would be very helpful. K Krithivasan (management): Yogesh, from a capex perspective, while we have set a target of 1 gigawatt, we will be doing it in phases. We expect to achieve 1 gigawatt over a period of five to seven years. And our calculation roughly is about every 150-megawatt will require a capex of about $1 billion. It's not that we are going to put all the money in year one. And we also clarified that this would be a combination of equity and debt, and we'll also bring in finance partners for the equity.",
+            "model_quote": "Yogesh Aggarwal (analyst): Hi. Thank you so much. So, Krithi, couple of questions. Firstly, the heightened investments in AI are a very welcome change. My question was, can you provide a little more clarity on the capex required? Because 1 gigawatt seems to be a very, very big investment. I mean global references are almost $20 billion of investment. So, what is the time period? what is the kind of capex? And you said it is sovereign. So, what does it mean in terms of clientele? Would you be selling into your traditional clients or mostly in India? So, a little more clarity would be very helpful. K Krithivasan (management): Yogesh, from a capex perspective, while we have set a target of 1 gigawatt, we will be doing it in phases. We expect to achieve 1 gigawatt over a period of five to seven years. And our calculation roughly is about every 150-megawatt will require a capex of about $1 billion. It's not that we are going to put all the money in year one. And we also clarified that this would be a combination of equity and debt, and we'll also bring in finance partners for the equity.",
+            "quote_found": true,
+            "source_in_context": true
+          }
+        ],
+        "candidates": [
+          {
+            "chunk_id": 924,
+            "symbol": "TCS",
+            "quarter_end": "2025-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.043319,
+            "vector_rank": 7,
+            "keyword_rank": 1
+          },
+          {
+            "chunk_id": 965,
+            "symbol": "TCS",
+            "quarter_end": "2026-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "role": "management",
+            "score": 0.028006,
+            "vector_rank": 9,
+            "keyword_rank": 14
+          },
+          {
+            "chunk_id": 998,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "main",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.02782,
+            "vector_rank": 4,
+            "keyword_rank": 22
+          },
+          {
+            "chunk_id": 874,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "section": "main",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.02773,
+            "vector_rank": 5,
+            "keyword_rank": 21
+          },
+          {
+            "chunk_id": 903,
+            "symbol": "TCS",
+            "quarter_end": "2025-06-30",
+            "section": "earnings",
+            "speaker": "CMI",
+            "role": "analyst",
+            "score": 0.026901,
+            "vector_rank": 22,
+            "keyword_rank": 8
+          },
+          {
+            "chunk_id": 1018,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.026847,
+            "vector_rank": 14,
+            "keyword_rank": 15
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "question": "What did TCS say about IoT?",
+        "symbol": "TCS",
+        "quarter_end": null,
+        "passed": true,
+        "failed_checks": [],
+        "found": true,
+        "error": null,
+        "retried_with_k": null,
+        "answer": "TCS mentioned IoT as part of the adoption of next-gen technology via relatively small projects. They also highlighted the implementation of AI-powered solutions in various sectors, including healthcare and retail, which may involve IoT applications.",
+        "source_symbols": [
+          "TCS"
+        ],
+        "verified_quotes": [
+          {
+            "tag": "C881",
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "quote": "There is fair interest in the adoption of next-gen technology such as AI, GenAI and IoT via relatively small projects."
+          },
+          {
+            "tag": "C878",
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "quote": "TCS OmniStoreTM, our AI-powered Universal commerce suite, had 2 deal wins and 3 go-lives during the quarter."
+          }
+        ],
+        "sources": [
+          {
+            "tag": "C881",
+            "chunk_id": 881,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "speaker": "K Krithivasan",
+            "role": "management",
+            "section": "earnings",
+            "source_url": "https://nsearchives.nseindia.in/corporate/TCS_CORPCS_12042025174801_SEInt12042025TRsigned.pdf",
+            "quote": "There is fair interest in the adoption of next-gen technology such as AI, GenAI and IoT via relatively small projects.",
+            "model_quote": "There is fair interest in the adoption of next-gen technology such as AI, GenAI and IoT via relatively small projects.",
+            "quote_found": true,
+            "source_in_context": true
+          },
+          {
+            "tag": "C878",
+            "chunk_id": 878,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "speaker": "Samir Seksaria",
+            "role": "management",
+            "section": "earnings",
+            "source_url": "https://nsearchives.nseindia.in/corporate/TCS_CORPCS_12042025174801_SEInt12042025TRsigned.pdf",
+            "quote": "TCS OmniStoreTM, our AI-powered Universal commerce suite, had 2 deal wins and 3 go-lives during the quarter.",
+            "model_quote": "TCS OmniStoreTM, our AI-powered Universal commerce suite, had 2 deal wins and 3 go-lives during the quarter.",
+            "quote_found": true,
+            "source_in_context": true
+          }
+        ],
+        "candidates": [
+          {
+            "chunk_id": 883,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "role": "management",
+            "score": 0.035002,
+            "vector_rank": 2,
+            "keyword_rank": 3
+          },
+          {
+            "chunk_id": 881,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "role": "management",
+            "score": 0.034514,
+            "vector_rank": 5,
+            "keyword_rank": 2
+          },
+          {
+            "chunk_id": 884,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "role": "management",
+            "score": 0.031099,
+            "vector_rank": 1,
+            "keyword_rank": 8
+          },
+          {
+            "chunk_id": 878,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "section": "earnings",
+            "speaker": "Samir Seksaria",
+            "role": "management",
+            "score": 0.031025,
+            "vector_rank": 3,
+            "keyword_rank": 6
+          },
+          {
+            "chunk_id": 902,
+            "symbol": "TCS",
+            "quarter_end": "2025-06-30",
+            "section": "earnings",
+            "speaker": "CMI",
+            "role": "analyst",
+            "score": 0.029334,
+            "vector_rank": 23,
+            "keyword_rank": 10
+          },
+          {
+            "chunk_id": 1018,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.029324,
+            "vector_rank": 4,
+            "keyword_rank": 13
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "question": "What did TCS say about GenAI?",
+        "symbol": "TCS",
+        "quarter_end": null,
+        "passed": true,
+        "failed_checks": [],
+        "found": true,
+        "error": null,
+        "retried_with_k": null,
+        "answer": "TCS mentioned that GenAI, AI and cloud services continue to see significant growth. Clients are investing in agentic AI adoption, building robust data foundation, and taking a value chain-based approach to AI and GenAI transformation. TCS has redefined the software development life cycle by embedding GenAI-driven quality engineering across the organization. TCS also partnered with a leading American electronics retailer to enhance customer engagement and drive operational excellence using GenAI. TCS released the latest version of TCS MasterCraft™ augmented with GenAI and Agentic AI to automate the process of modernizing legacy applications.",
+        "source_symbols": [
+          "TCS"
+        ],
+        "verified_quotes": [
+          {
+            "tag": "C858",
+            "symbol": "TCS",
+            "quarter_end": "2024-12-31",
+            "quote": "GenAI, AI and cloud services continue to see significant growth for us this quarter. Clients are investing in agentic AI adoption, building robust data foundation, and taking a value chain-based approach to AI and GenAI transformation."
+          },
+          {
+            "tag": "C881",
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "quote": "TCS has redefined the software development life cycle by embedding GenAI-driven quality engineering across the organization."
+          }
+        ],
+        "sources": [
+          {
+            "tag": "C858",
+            "chunk_id": 858,
+            "symbol": "TCS",
+            "quarter_end": "2024-12-31",
+            "speaker": "K Krithivasan",
+            "role": "management",
+            "section": "earnings",
+            "source_url": "https://nsearchives.nseindia.in/corporate/TCS_CORPCS_13012025180506_SEInt13012025signed.pdf",
+            "quote": "GenAI, AI and cloud services continue to see significant growth for us this quarter. Clients are investing in agentic AI adoption, building robust data foundation, and taking a value chain-based approach to AI and GenAI transformation.",
+            "model_quote": "GenAI, AI and cloud services continue to see significant growth for us this quarter. Clients are investing in agentic AI adoption, building robust data foundation, and taking a value chain-based approach to AI and GenAI transformation.",
+            "quote_found": true,
+            "source_in_context": true
+          },
+          {
+            "tag": "C881",
+            "chunk_id": 881,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "speaker": "K Krithivasan",
+            "role": "management",
+            "section": "earnings",
+            "source_url": "https://nsearchives.nseindia.in/corporate/TCS_CORPCS_12042025174801_SEInt12042025TRsigned.pdf",
+            "quote": "TCS has redefined the software development life cycle by embedding GenAI-driven quality engineering across the organization.",
+            "model_quote": "TCS has redefined the software development life cycle by embedding GenAI-driven quality engineering across the organization.",
+            "quote_found": true,
+            "source_in_context": true
+          },
+          {
+            "tag": "C858",
+            "chunk_id": 858,
+            "symbol": "TCS",
+            "quarter_end": "2024-12-31",
+            "speaker": "K Krithivasan",
+            "role": "management",
+            "section": "earnings",
+            "source_url": "https://nsearchives.nseindia.in/corporate/TCS_CORPCS_13012025180506_SEInt13012025signed.pdf",
+            "quote": null,
+            "model_quote": "TCS utilized contextual knowledge to design and implement a scalable, unified contact center platform that consolidates chat and IVR systems, enabling seamless workflows across channels.",
+            "quote_found": false,
+            "source_in_context": true
+          },
+          {
+            "tag": "C903",
+            "chunk_id": 903,
+            "symbol": "TCS",
+            "quarter_end": "2025-06-30",
+            "speaker": "CMI",
+            "role": "analyst",
+            "section": "earnings",
+            "source_url": "https://nsearchives.nseindia.in/corporate/TCS_CORPCS_14072025190635_SEint14172025_signed.pdf",
+            "quote": null,
+            "model_quote": "TCS released the latest version of TCS MasterCraft™ augmented with GenAI and Agentic AI. This solution automates the process of modernizing legacy applications, thereby significantly reducing the cost and time required for manual conversions.",
+            "quote_found": false,
+            "source_in_context": true
+          }
+        ],
+        "candidates": [
+          {
+            "chunk_id": 883,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "role": "management",
+            "score": 0.050787,
+            "vector_rank": 1,
+            "keyword_rank": 1
+          },
+          {
+            "chunk_id": 881,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "role": "management",
+            "score": 0.043281,
+            "vector_rank": 6,
+            "keyword_rank": 2
+          },
+          {
+            "chunk_id": 858,
+            "symbol": "TCS",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "role": "management",
+            "score": 0.042579,
+            "vector_rank": 8,
+            "keyword_rank": 3
+          },
+          {
+            "chunk_id": 902,
+            "symbol": "TCS",
+            "quarter_end": "2025-06-30",
+            "section": "earnings",
+            "speaker": "CMI",
+            "role": "analyst",
+            "score": 0.035236,
+            "vector_rank": 11,
+            "keyword_rank": 6
+          },
+          {
+            "chunk_id": 903,
+            "symbol": "TCS",
+            "quarter_end": "2025-06-30",
+            "section": "earnings",
+            "speaker": "CMI",
+            "role": "analyst",
+            "score": 0.035211,
+            "vector_rank": 10,
+            "keyword_rank": 7
+          },
+          {
+            "chunk_id": 964,
+            "symbol": "TCS",
+            "quarter_end": "2026-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "role": "management",
+            "score": 0.03501,
+            "vector_rank": 7,
+            "keyword_rank": 11
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "question": "What did INFY say about fresher hiring?",
+        "symbol": "INFY",
+        "quarter_end": null,
+        "passed": true,
+        "failed_checks": [],
+        "found": true,
+        "error": null,
+        "retried_with_k": null,
+        "answer": "INFY mentioned that they are on-track for fresher hiring this year, expecting to hire 15,000 plus, with a target of 20,000 for FY26. They also noted that they have already hired 12,000-plus freshers in the first half of the year and are well on track to reach the 20,000 target for the year.",
+        "source_symbols": [
+          "INFY"
+        ],
+        "verified_quotes": [
+          {
+            "tag": "C176",
+            "symbol": "INFY",
+            "quarter_end": "2024-12-31",
+            "quote": "we are on-track in terms of headcount or the fresher hiring this year, we will be hiring 15,000 plus. We are expecting for FY26, at this point-in-time, 20,000 plus fresher hiring."
+          },
+          {
+            "tag": "C277",
+            "symbol": "INFY",
+            "quarter_end": "2025-09-30",
+            "quote": "we had given a guidance in terms of the fresh hiring for the year, and we had said 20,000 is what we expect. We have hired in the first half, 12,000-plus freshers already."
+          }
+        ],
+        "sources": [
+          {
+            "tag": "C176",
+            "chunk_id": 176,
+            "symbol": "INFY",
+            "quarter_end": "2024-12-31",
+            "speaker": "Multiple",
+            "role": "management",
+            "section": "earnings",
+            "source_url": "https://nsearchives.nseindia.in/corporate/Infosys_21012025151633_SEfiling_Earningscalltranscript.pdf",
+            "quote": "we are on-track in terms of headcount or the fresher hiring this year, we will be hiring 15,000 plus. We are expecting for FY26, at this point-in-time, 20,000 plus fresher hiring.",
+            "model_quote": "we are on-track in terms of headcount or the fresher hiring this year, we will be hiring 15,000 plus. We are expecting for FY26, at this point-in-time, 20,000 plus fresher hiring.",
+            "quote_found": true,
+            "source_in_context": true
+          },
+          {
+            "tag": "C277",
+            "chunk_id": 277,
+            "symbol": "INFY",
+            "quarter_end": "2025-09-30",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "section": "media",
+            "source_url": "https://nsearchives.nseindia.in/corporate/Infosys_21102025214121_SEfiling_Earningscalltranscript_q2.pdf",
+            "quote": "we had given a guidance in terms of the fresh hiring for the year, and we had said 20,000 is what we expect. We have hired in the first half, 12,000-plus freshers already.",
+            "model_quote": "we had given a guidance in terms of the fresh hiring for the year, and we had said 20,000 is what we expect. We have hired in the first half, 12,000-plus freshers already.",
+            "quote_found": true,
+            "source_in_context": true
+          }
+        ],
+        "candidates": [
+          {
+            "chunk_id": 176,
+            "symbol": "INFY",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "role": "management",
+            "score": 0.070787,
+            "vector_rank": 1,
+            "keyword_rank": 1
+          },
+          {
+            "chunk_id": 277,
+            "symbol": "INFY",
+            "quarter_end": "2025-09-30",
+            "section": "media",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.067572,
+            "vector_rank": 13,
+            "keyword_rank": 3
+          },
+          {
+            "chunk_id": 278,
+            "symbol": "INFY",
+            "quarter_end": "2025-09-30",
+            "section": "media",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.046778,
+            "vector_rank": 10,
+            "keyword_rank": 9
+          },
+          {
+            "chunk_id": 175,
+            "symbol": "INFY",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.045047,
+            "vector_rank": 16,
+            "keyword_rank": 12
+          },
+          {
+            "chunk_id": 280,
+            "symbol": "INFY",
+            "quarter_end": "2025-09-30",
+            "section": "media",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.044385,
+            "vector_rank": null,
+            "keyword_rank": 5
+          },
+          {
+            "chunk_id": 419,
+            "symbol": "INFY",
+            "quarter_end": "2026-09-30",
+            "section": "media",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.043754,
+            "vector_rank": 4,
+            "keyword_rank": 2
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "question": "What did RELIANCE say about wallet share?",
+        "symbol": "RELIANCE",
+        "quarter_end": null,
+        "passed": true,
+        "failed_checks": [],
+        "found": true,
+        "error": null,
+        "retried_with_k": null,
+        "answer": "RELIANCE mentioned that maximizing wallet share with the customer is their objective, regardless of whether the customer buys online or offline. They also noted that omni-channel customers are generating higher wallet share compared to pure offline customers.",
+        "source_symbols": [
+          "RELIANCE"
+        ],
+        "verified_quotes": [
+          {
+            "tag": "C625",
+            "symbol": "RELIANCE",
+            "quarter_end": "2025-09-30",
+            "quote": "our objective is to maximize wallet share with the customer. I am neither an offline player, nor an online player, we look at the am I capturing enough wallet share of the customer, whether he buys online or offline, that is something that does not concern us."
+          },
+          {
+            "tag": "C723",
+            "symbol": "RELIANCE",
+            "quarter_end": "2026-06-30",
+            "quote": "omni-channel customers, if I look at quarterly data, they have spent 2.7 times more than what a pure offline customer is spending, right? So, there is clearly incremental wallet share and value that I am able to capture."
+          }
+        ],
+        "sources": [
+          {
+            "tag": "C625",
+            "chunk_id": 625,
+            "symbol": "RELIANCE",
+            "quarter_end": "2025-09-30",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "section": "main",
+            "source_url": "https://nsearchives.nseindia.in/corporate/kavinavora_19102025225511_SE__Transcripts.pdf",
+            "quote": "our objective is to maximize wallet share with the customer. I am neither an offline player, nor an online player, we look at the am I capturing enough wallet share of the customer, whether he buys online or offline, that is something that does not concern us.",
+            "model_quote": "our objective is to maximize wallet share with the customer. I am neither an offline player, nor an online player, we look at the am I capturing enough wallet share of the customer, whether he buys online or offline, that is something that does not concern us.",
+            "quote_found": true,
+            "source_in_context": true
+          },
+          {
+            "tag": "C723",
+            "chunk_id": 723,
+            "symbol": "RELIANCE",
+            "quarter_end": "2026-06-30",
+            "speaker": "Dinesh Taluja",
+            "role": "management",
+            "section": "main",
+            "source_url": "https://nsearchives.nseindia.in/corporate/kavinavora_19072026180618_SE_Transcript.pdf",
+            "quote": "omni-channel customers, if I look at quarterly data, they have spent 2.7 times more than what a pure offline customer is spending, right? So, there is clearly incremental wallet share and value that I am able to capture.",
+            "model_quote": "omni-channel customers, if I look at quarterly data, they have spent 2.7 times more than what a pure offline customer is spending, right? So, there is clearly incremental wallet share and value that I am able to capture.",
+            "quote_found": true,
+            "source_in_context": true
+          }
+        ],
+        "candidates": [
+          {
+            "chunk_id": 625,
+            "symbol": "RELIANCE",
+            "quarter_end": "2025-09-30",
+            "section": "main",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.061462,
+            "vector_rank": 15,
+            "keyword_rank": 2
+          },
+          {
+            "chunk_id": 495,
+            "symbol": "RELIANCE",
+            "quarter_end": "2024-12-31",
+            "section": "main",
+            "speaker": "Anshuman Thakur",
+            "role": "management",
+            "score": 0.057778,
+            "vector_rank": 1,
+            "keyword_rank": 5
+          },
+          {
+            "chunk_id": 671,
+            "symbol": "RELIANCE",
+            "quarter_end": "2025-12-31",
+            "section": "main",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.052743,
+            "vector_rank": 19,
+            "keyword_rank": 11
+          },
+          {
+            "chunk_id": 707,
+            "symbol": "RELIANCE",
+            "quarter_end": "2026-03-31",
+            "section": "main",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.051393,
+            "vector_rank": null,
+            "keyword_rank": 1
+          },
+          {
+            "chunk_id": 723,
+            "symbol": "RELIANCE",
+            "quarter_end": "2026-06-30",
+            "section": "main",
+            "speaker": "Dinesh Taluja",
+            "role": "management",
+            "score": 0.050873,
+            "vector_rank": null,
+            "keyword_rank": 3
+          },
+          {
+            "chunk_id": 763,
+            "symbol": "RELIANCE",
+            "quarter_end": "2026-09-30",
+            "section": "main",
+            "speaker": "Dinesh Taluja",
+            "role": "management",
+            "score": 0.049925,
+            "vector_rank": null,
+            "keyword_rank": 7
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "question": "What did TCS say about demand in Q2 FY27?",
+        "symbol": "TCS",
+        "quarter_end": "2026-09-30",
+        "passed": true,
+        "failed_checks": [],
+        "found": true,
+        "error": null,
+        "retried_with_k": null,
+        "answer": "TCS mentioned that the demand environment has not materially changed since last quarter, and they are focusing on translating AI advances into measurable enterprise advantage for clients. They also noted that demand is improving around factory automation, engineering productivity, and other areas in manufacturing.",
+        "source_symbols": [
+          "TCS"
+        ],
+        "verified_quotes": [
+          {
+            "tag": "C999",
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "quote": "The demand environment has not materially changed since last quarter, and discretionary programs without near-term value remain under scrutiny. Against this backdrop, our primary opportunity and focus are on translating the advances in AI into measurable enterprise advantage for our clients."
+          },
+          {
+            "tag": "C1004",
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "quote": "Demand is improving around factory automation, engineering productivity, product lifecycle modernization, supply chain resilience, predictive maintenance, and industrial AI."
+          }
+        ],
+        "sources": [
+          {
+            "tag": "C999",
+            "chunk_id": 999,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "speaker": "K Krithivasan",
+            "role": "management",
+            "section": "earnings",
+            "source_url": "https://nsearchives.nseindia.in/corporate/TCS_CORPCS_14102026155941_SEInt14102026_signed.pdf",
+            "quote": "The demand environment has not materially changed since last quarter, and discretionary programs without near-term value remain under scrutiny. Against this backdrop, our primary opportunity and focus are on translating the advances in AI into measurable enterprise advantage for our clients.",
+            "model_quote": "The demand environment has not materially changed since last quarter, and discretionary programs without near-term value remain under scrutiny. Against this backdrop, our primary opportunity and focus are on translating the advances in AI into measurable enterprise advantage for our clients.",
+            "quote_found": true,
+            "source_in_context": true
+          },
+          {
+            "tag": "C1004",
+            "chunk_id": 1004,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "speaker": "K Krithivasan",
+            "role": "management",
+            "section": "earnings",
+            "source_url": "https://nsearchives.nseindia.in/corporate/TCS_CORPCS_14102026155941_SEInt14102026_signed.pdf",
+            "quote": "Demand is improving around factory automation, engineering productivity, product lifecycle modernization, supply chain resilience, predictive maintenance, and industrial AI.",
+            "model_quote": "Demand is improving around factory automation, engineering productivity, product lifecycle modernization, supply chain resilience, predictive maintenance, and industrial AI.",
+            "quote_found": true,
+            "source_in_context": true
+          }
+        ],
+        "candidates": [
+          {
+            "chunk_id": 1017,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.049778,
+            "vector_rank": 5,
+            "keyword_rank": 1
+          },
+          {
+            "chunk_id": 1013,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.047418,
+            "vector_rank": 7,
+            "keyword_rank": 9
+          },
+          {
+            "chunk_id": 999,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "role": "management",
+            "score": 0.042798,
+            "vector_rank": 3,
+            "keyword_rank": 7
+          },
+          {
+            "chunk_id": 1000,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Samir Seksaria",
+            "role": "management",
+            "score": 0.039366,
+            "vector_rank": 9,
+            "keyword_rank": 3
+          },
+          {
+            "chunk_id": 1004,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "role": "management",
+            "score": 0.038911,
+            "vector_rank": 4,
+            "keyword_rank": 10
+          },
+          {
+            "chunk_id": 1018,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.038522,
+            "vector_rank": 1,
+            "keyword_rank": 2
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "question": "What did TCS and INFY say about pricing pressure?",
+        "symbol": null,
+        "quarter_end": null,
+        "passed": true,
+        "failed_checks": [],
+        "found": true,
+        "error": null,
+        "retried_with_k": null,
+        "answer": "TCS stated there is no pricing pressure across any of the pockets, and pricing is broadly stable. INFY mentioned pricing pressure is across different clients and industries, with some deals seeing higher pricing pressure, and they assumed similar to slightly deterioration on pricing for the second half of the year.",
+        "source_symbols": [
+          "INFY",
+          "TCS"
+        ],
+        "verified_quotes": [
+          {
+            "tag": "C1011",
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "quote": "There is no pricing pressure that we are seeing across any of the pockets."
+          },
+          {
+            "tag": "C1011",
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "quote": "at an overall portfolio level, the pricing is broadly stable."
+          },
+          {
+            "tag": "C444",
+            "symbol": "INFY",
+            "quarter_end": "2026-09-30",
+            "quote": "what we are seeing in the ones, while we are taking on the bulk of the deals, there are some small number where we see that is even higher."
+          }
+        ],
+        "sources": [
+          {
+            "tag": "C1011",
+            "chunk_id": 1011,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "section": "earnings",
+            "source_url": "https://nsearchives.nseindia.in/corporate/TCS_CORPCS_14102026155941_SEInt14102026_signed.pdf",
+            "quote": "There is no pricing pressure that we are seeing across any of the pockets.",
+            "model_quote": "There is no pricing pressure that we are seeing across any of the pockets.",
+            "quote_found": true,
+            "source_in_context": true
+          },
+          {
+            "tag": "C1011",
+            "chunk_id": 1011,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "section": "earnings",
+            "source_url": "https://nsearchives.nseindia.in/corporate/TCS_CORPCS_14102026155941_SEInt14102026_signed.pdf",
+            "quote": "at an overall portfolio level, the pricing is broadly stable.",
+            "model_quote": "at an overall portfolio level, the pricing is broadly stable.",
+            "quote_found": true,
+            "source_in_context": true
+          },
+          {
+            "tag": "C444",
+            "chunk_id": 444,
+            "symbol": "INFY",
+            "quarter_end": "2026-09-30",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "section": "earnings",
+            "source_url": "https://nsearchives.nseindia.in/corporate/Infosys_28102026173824_SE_filing_Earnings_call_transcript.pdf",
+            "quote": "what we are seeing in the ones, while we are taking on the bulk of the deals, there are some small number where we see that is even higher.",
+            "model_quote": "what we are seeing in the ones, while we are taking on the bulk of the deals, there are some small number where we see that is even higher.",
+            "quote_found": true,
+            "source_in_context": true
+          },
+          {
+            "tag": "C444",
+            "chunk_id": 444,
+            "symbol": "INFY",
+            "quarter_end": "2026-09-30",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "section": "earnings",
+            "source_url": "https://nsearchives.nseindia.in/corporate/Infosys_28102026173824_SE_filing_Earnings_call_transcript.pdf",
+            "quote": null,
+            "model_quote": "at the lower end of the guidance, we have assumed similar to slightly deterioration on the pricing.",
+            "quote_found": false,
+            "source_in_context": true
+          }
+        ],
+        "candidates": [
+          {
+            "chunk_id": 1011,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.048129,
+            "vector_rank": null,
+            "keyword_rank": 2
+          },
+          {
+            "chunk_id": 444,
+            "symbol": "INFY",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.070018,
+            "vector_rank": 4,
+            "keyword_rank": 1
+          },
+          {
+            "chunk_id": 907,
+            "symbol": "TCS",
+            "quarter_end": "2025-06-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.044873,
+            "vector_rank": null,
+            "keyword_rank": 3
+          },
+          {
+            "chunk_id": 180,
+            "symbol": "INFY",
+            "quarter_end": "2024-12-31",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.06255,
+            "vector_rank": 7,
+            "keyword_rank": 4
+          },
+          {
+            "chunk_id": 965,
+            "symbol": "TCS",
+            "quarter_end": "2026-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "role": "management",
+            "score": 0.036622,
+            "vector_rank": 2,
+            "keyword_rank": 9
+          },
+          {
+            "chunk_id": 441,
+            "symbol": "INFY",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.058418,
+            "vector_rank": 9,
+            "keyword_rank": 7
+          }
+        ]
+      },
+      {
+        "id": 10,
+        "question": "What did TCS say about asteroid mining?",
+        "symbol": "TCS",
+        "quarter_end": null,
+        "passed": true,
+        "failed_checks": [],
+        "found": false,
+        "error": null,
+        "retried_with_k": null,
+        "answer": "Not found in the concall excerpts.",
+        "source_symbols": [],
+        "verified_quotes": [],
+        "sources": [],
+        "candidates": [
+          {
+            "chunk_id": 884,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "role": "management",
+            "score": 0.030798,
+            "vector_rank": 3,
+            "keyword_rank": 7
+          },
+          {
+            "chunk_id": 1018,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "earnings",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.02885,
+            "vector_rank": 6,
+            "keyword_rank": 13
+          },
+          {
+            "chunk_id": 965,
+            "symbol": "TCS",
+            "quarter_end": "2026-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "role": "management",
+            "score": 0.028175,
+            "vector_rank": 10,
+            "keyword_rank": 12
+          },
+          {
+            "chunk_id": 881,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "section": "earnings",
+            "speaker": "K Krithivasan",
+            "role": "management",
+            "score": 0.027598,
+            "vector_rank": 14,
+            "keyword_rank": 11
+          },
+          {
+            "chunk_id": 998,
+            "symbol": "TCS",
+            "quarter_end": "2026-09-30",
+            "section": "main",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.027425,
+            "vector_rank": 7,
+            "keyword_rank": 20
+          },
+          {
+            "chunk_id": 874,
+            "symbol": "TCS",
+            "quarter_end": "2025-03-31",
+            "section": "main",
+            "speaker": "Multiple",
+            "role": "mixed",
+            "score": 0.027364,
+            "vector_rank": 8,
+            "keyword_rank": 19
+          }
+        ]
+      }
+    ]
+  }
+}

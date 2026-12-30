@@ -403,3 +403,12 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Open: test set covers only 13 symbols; mixed chunks can produce an analyst-question quote, so human review is still needed. Full Nifty 500 concall loading and theme map-reduce are not started. Changes are local, not committed/pushed.
 - Next: run a small Nifty 500 pilot test after loading 10-20 companies, then do full Nifty 500 loading in the last phase.
 
+
+## 2026-12-30 - Setup script and push all local changes
+
+- Time: 22:26 IST
+- Goal: Add one setup script for Python packages plus Ollama/models, and push all local changes.
+- Changed: `scripts/setup_all.sh` (new); `README.md` (setup instructions); `docs/conversation-log.md`; `CHAT_SUMMARY.md`; plus existing local loader, judge, RAG, and report changes.
+- Checked: `bash -n scripts/setup_all.sh` passed; README edit applied; full install was not run.
+- Open: Nifty 500 concall loader is still running in the background (37/500 at last check).
+- Next: Monitor loader completion, then verify DB counts, RAG status, and run the RAG test.

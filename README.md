@@ -31,7 +31,7 @@ and need no API key. On a new machine, run this once:
 
 ```bash
 pip3 install -r requirements.txt
-./scripts/setup_local_llm.sh          # starts Ollama, pulls qwen3:8b, tests it
+./scripts/setup_all.sh          # installs packages, starts Ollama, pulls qwen3:8b and nomic-embed-text, tests it
 python3 scripts/verify_local_llm.py   # full check with two database questions
 ```
 
