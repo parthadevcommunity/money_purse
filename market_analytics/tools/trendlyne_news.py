@@ -266,14 +266,31 @@ def save(db: sqlite3.Connection, rows: list[dict[str, Any]]) -> int:
     scraped_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     count = 0
     for row in rows:
-        # Load only new items: skip rows already stored.
+        title = row.get("title")
+        content = row.get("content")
+        # Update already-stored items so scrape time and content stay current.
         existing = db.execute(
             "SELECT 1 FROM trendlyne_news WHERE post_id=?", (row["post_id"],)
         ).fetchone()
         if existing:
+            # Keep the row current on every run. Fill content only when we
+            # fetched it; otherwise leave the stored value in place.
+            if content:
+                db.execute(
+                    """UPDATE trendlyne_news
+                       SET scraped_at=?, content=?, summary=?, symbols=?,
+                           fetch_status='ok', fetch_error=NULL
+                     WHERE post_id=?""",
+                    (scraped_at, content, make_summary(content, title),
+                     tagger.tag(f"{title or ''} {content or ''}", row.get("author")) or None,
+                     row["post_id"]),
+                )
+            else:
+                db.execute(
+                    "UPDATE trendlyne_news SET scraped_at=? WHERE post_id=?",
+                    (scraped_at, row["post_id"]),
+                )
             continue
-        title = row.get("title")
-        content = row.get("content")
         db.execute(
             """INSERT INTO trendlyne_news(
                 post_id, title, url, image_url, author, published_at,
