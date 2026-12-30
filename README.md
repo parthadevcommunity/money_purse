@@ -39,6 +39,40 @@ Model and server come from `OLLAMA_MODEL` (default `qwen3:8b`) and
 `OLLAMA_HOST` (default `http://127.0.0.1:11434`). Full commands, hardware
 needs and fixes: `docs/local-llm-setup.md`.
 
+`git clone` gives you the code, not the data. The SQLite database,
+raw files, logs, and RAG index are not in Git. Copy `nse_stock_prices.sqlite3`
+from another machine or rebuild the tables with the commands below.
+
+## Local web app
+
+Start the main web app:
+
+```bash
+python3 nse_search_app.py
+```
+
+Open [http://127.0.0.1:8790](http://127.0.0.1:8790). It includes stock search,
+Momentum/Value/Growth views, news, Twitter, Telegram, symbol brief, and the
+ask box. The ask box has three modes:
+
+- Database: answers from SQLite with SQL.
+- Concall RAG: searches concall transcripts and returns quoted sources.
+- Transcript: answers from one selected transcript.
+
+The app reads `nse_stock_prices.sqlite3`. It does not change ranks unless you
+use the refresh button.
+
+## Load Nifty 500 concalls
+
+Download transcripts, parse them, delete PDFs, and build the RAG index:
+
+```bash
+python3 -u scripts/load_nifty500_concalls.py
+```
+
+The loader resumes from `reports/nifty500_concalls_progress.json`. Use
+`--limit N` for a small pilot. It deletes a PDF after a successful parse.
+
 ## Concall RAG (local search and answers)
 
 `market_analytics/tools/concall_rag.py` builds chunks and local embeddings
@@ -50,6 +84,46 @@ concall loading is a later phase. See `docs/concall-rag.md`.
 python3 -m market_analytics.tools.concall_rag nifty500 --apply
 python3 -m market_analytics.tools.concall_rag build --apply
 python3 -m market_analytics.tools.concall_rag ask "What did TCS say about demand?" --symbol TCS
+```
+
+## News capture (Trendlyne, Twitter, Telegram)
+
+Run all news sources once:
+
+```bash
+python3 hourly_news.py
+```
+
+Run one source:
+
+```bash
+python3 trendlyne_news.py
+python3 twitter_news.py --handles REDBOXINDIA
+python3 telegram_news.py --channels @moneypurseadv
+```
+
+News is stored in `trendlyne_news`, `twitter_news`, and `telegram_news`.
+You can filter by symbol in the web app or API: `/api/news?symbol=TCS`,
+`/api/twitter?symbol=TCS`, `/api/telegram?symbol=TCS`.
+
+Telegram notes:
+
+- Only public channels work.
+- Image-only posts are downloaded and read with OCR. OCR uses English.
+- Redbox posts that duplicate a Twitter post are skipped and removed.
+- Add channels to `telegram_channels.txt` for the hourly job.
+
+Run news alerts:
+
+```bash
+python3 -m market_analytics.tools.news_alerts --write
+python3 -m market_analytics.tools.news_alerts --write --deliver
+```
+
+Install the hourly news job:
+
+```bash
+./scripts/install_hourly_news_job.sh
 ```
 
 ## Value stock ranking (separate from Momentum)

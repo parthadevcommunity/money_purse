@@ -92,6 +92,61 @@ def _clean_channel(channel: str) -> str:
     return channel
 
 
+def _normalize_text(value: str | None) -> str:
+    if not value:
+        return ""
+    return re.sub(r"[^a-z0-9]+", "", str(value).lower())
+
+
+def _is_redbox_post(text: str | None) -> bool:
+    low = (text or "").lower()
+    return "redbox" in low
+
+
+def _twitter_duplicate(db: sqlite3.Connection, text: str | None) -> bool:
+    """Return True when a Telegram post also exists in twitter_news."""
+    if not _is_redbox_post(text):
+        return False
+    needle = _normalize_text(text)
+    if len(needle) < 30:
+        return False
+    try:
+        rows = db.execute("SELECT text FROM twitter_news").fetchall()
+    except sqlite3.Error:
+        return False
+    for (twitter_text,) in rows:
+        hay = _normalize_text(twitter_text)
+        if len(hay) < 30:
+            continue
+        if hay in needle or needle in hay:
+            return True
+        # OCR can change digits or spacing. Match a stable leading phrase.
+        phrase = hay[:50]
+        if len(phrase) >= 30 and phrase in needle:
+            return True
+    return False
+
+
+def cleanup_duplicates(db: sqlite3.Connection) -> int:
+    """Remove Telegram rows that duplicate a Twitter post."""
+    deleted = 0
+    try:
+        rows = db.execute(
+            "SELECT post_id, text FROM telegram_news"
+        ).fetchall()
+    except sqlite3.Error:
+        return 0
+    for post_id, text in rows:
+        if not _is_redbox_post(text):
+            continue
+        if _twitter_duplicate(db, text):
+            db.execute("DELETE FROM telegram_news WHERE post_id=?", (post_id,))
+            deleted += 1
+    if deleted:
+        db.commit()
+    return deleted
+
+
 def _photo_url(wrap: Any) -> str | None:
     photo = wrap.select_one(".tgme_widget_message_photo_wrap")
     if not photo:
@@ -241,6 +296,7 @@ def save(db: sqlite3.Connection, rows: list[dict[str, Any]]) -> int:
     tagger = SymbolTagger(db)
     scraped_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     count = 0
+    skipped_duplicates = 0
     for row in rows:
         existing = db.execute(
             "SELECT 1 FROM telegram_news WHERE post_id=?", (row["post_id"],)
@@ -248,6 +304,9 @@ def save(db: sqlite3.Connection, rows: list[dict[str, Any]]) -> int:
         if existing:
             continue
         text = row.get("text")
+        if _twitter_duplicate(db, text):
+            skipped_duplicates += 1
+            continue
         db.execute(
             """INSERT INTO telegram_news(
                 post_id, channel, author, text, url, published_at, scraped_at,
@@ -293,16 +352,19 @@ def run(
     try:
         db.row_factory = sqlite3.Row
         saved = save(db, rows)
+        removed = cleanup_duplicates(db)
     finally:
         db.close()
     return {
         "channels": collected_channels,
         "fetched": len(rows),
         "saved": saved,
+        "duplicates_removed": removed,
         "database": str(database),
         "note": (
             "Posts are fetched from public t.me/s preview pages; 0 results can "
-            "happen if a channel is private or has no posts."
+            "happen if a channel is private or has no posts. Redbox posts that "
+            "duplicate a Twitter post are skipped or removed."
         ),
     }
 
