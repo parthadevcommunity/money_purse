@@ -17,8 +17,21 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin
 
+import io
+import re
+
 import requests
 from bs4 import BeautifulSoup
+
+try:
+    from PIL import Image
+    import pytesseract
+
+    OCR_AVAILABLE = True
+except Exception:  # noqa: BLE001 - OCR is optional
+    Image = None  # type: ignore[assignment]
+    pytesseract = None  # type: ignore[assignment]
+    OCR_AVAILABLE = False
 
 from market_analytics import PROJECT_ROOT
 from market_analytics.tools.news_schema import (
@@ -79,6 +92,32 @@ def _clean_channel(channel: str) -> str:
     return channel
 
 
+def _photo_url(wrap: Any) -> str | None:
+    photo = wrap.select_one(".tgme_widget_message_photo_wrap")
+    if not photo:
+        return None
+    style = photo.get("style") or ""
+    match = re.search(r"background-image:\s*url\(['\"]?([^'\")]+)['\"]?\)", style)
+    if not match:
+        return None
+    return match.group(1).strip()
+
+
+def _ocr_image_url(url: str | None) -> str | None:
+    if not url or not OCR_AVAILABLE:
+        return None
+    try:
+        response = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=30)
+        if not response.ok:
+            return None
+        image = Image.open(io.BytesIO(response.content))
+        text = pytesseract.image_to_string(image, lang="eng")
+        text = " ".join(text.split())
+        return text or None
+    except Exception:  # noqa: BLE001 - OCR failure is not fatal
+        return None
+
+
 def _parse_page(soup: BeautifulSoup, channel: str) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     seen: set[str] = set()
@@ -103,6 +142,11 @@ def _parse_page(soup: BeautifulSoup, channel: str) -> list[dict[str, Any]]:
 
         content_el = wrap.select_one(".tgme_widget_message_text")
         text = content_el.get_text(" ", strip=True) if content_el else ""
+
+        image_url = _photo_url(wrap)
+        # Some posts are image-only. Try to read their text with OCR.
+        if not text and image_url:
+            text = _ocr_image_url(image_url) or ""
 
         date_link = wrap.select_one(".tgme_widget_message_date")
         href = date_link.get("href", "") if date_link else ""
@@ -130,6 +174,7 @@ def _parse_page(soup: BeautifulSoup, channel: str) -> list[dict[str, Any]]:
                 "text": text or None,
                 "url": url,
                 "published_at": published_at,
+                "image_url": image_url,
             }
         )
     return rows
