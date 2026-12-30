@@ -452,3 +452,24 @@ Read this file at the start of a new session. It keeps the project context so th
   verify_local_llm, setup_local_llm.sh and the Modelfile.
 - Added `"think": False` to the Ollama chat calls so qwen3 returns JSON.
 - Checked: verify_local_llm 5/5 PASS; db_ask and concall compare work.
+
+## 2026-12-29 - Refresh lock fix, web run button, news tagging and inserted time
+
+- `daily_refresh_publish.py`: stale lock file removed when PID is dead;
+  Value pipeline retries up to 4 times on `database is locked`; run lock
+  file unlinked on failure.
+- `nse_search_app.py`: added `/api/refresh/run` endpoint and
+  `_refresh_pid`/`_start_refresh`; `/api/system` now reports refresh
+  running. `nse_search.html`: "Run refresh now" button.
+- `news_alerts.py`: lowered tag thresholds and added keywords; rebuilt
+  `news_alerts` (669 great, 171 worst).
+- Show inserted time (`scraped_at`) in news, twitter, telegram and brief
+  views; added `scraped_at` to trendlyne SELECT and `_news`.
+- Checked: py_compile passed; app restarted on 127.0.0.1:8790.
+
+## 2026-12-30 - LLM prompt tuning and push fixes
+
+- db_ask prompt: added CAGR rule/example; added overview and Twitter/Trendlyne/Telegram news rules/examples.
+- Tested: TCS overview returns metrics; Twitter and Trendlyne news return posts; Telegram news table is empty.
+- Git: ignored eval and LLM question test results; removed large history and 2024 rank files from tracking.
+- Daily refresh finished but skipped publish due to momentum date mismatch; ran publish_ranks.sh manually and pushed ranks.
