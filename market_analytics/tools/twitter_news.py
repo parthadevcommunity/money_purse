@@ -364,9 +364,20 @@ def save(db: sqlite3.Connection, rows: list[dict[str, Any]]) -> int:
     count = 0
     for row in rows:
         existing = db.execute(
-            "SELECT 1 FROM twitter_news WHERE post_id=?", (row["post_id"],)
+            "SELECT symbols FROM twitter_news WHERE post_id=?", (row["post_id"],)
         ).fetchone()
         if existing:
+            if not str(existing[0] or "").strip():
+                tagged = (
+                    tagger.tag(row.get("text"),
+                               row.get("author") or row.get("handle"))
+                    or None
+                )
+                if tagged:
+                    db.execute(
+                        "UPDATE twitter_news SET symbols=? WHERE post_id=?",
+                        (tagged, row["post_id"]),
+                    )
             continue
         text = row.get("text")
         db.execute(

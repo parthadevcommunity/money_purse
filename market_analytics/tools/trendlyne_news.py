@@ -385,15 +385,16 @@ def save(db: sqlite3.Connection, rows: list[dict[str, Any]]) -> int:
         precise = bool(published_at and ":" in str(published_at))
         # Update already-stored items so scrape time and content stay current.
         existing = db.execute(
-            "SELECT post_id, published_at FROM trendlyne_news WHERE post_id=?",
+            "SELECT post_id, published_at, symbols FROM trendlyne_news "
+            "WHERE post_id=?",
             (row["post_id"],),
         ).fetchone()
         # Match by URL, same IST day and same title, so API rows and carousel
         # rows never duplicate, and recurring URL pages stay separate.
         if existing is None and row.get("url"):
             candidates = db.execute(
-                "SELECT post_id, published_at, title FROM trendlyne_news "
-                "WHERE url=?",
+                "SELECT post_id, published_at, title, symbols FROM "
+                "trendlyne_news WHERE url=?",
                 (row["url"],),
             ).fetchall()
             day = _ist_day(published_at)
@@ -401,11 +402,16 @@ def save(db: sqlite3.Connection, rows: list[dict[str, Any]]) -> int:
             for candidate in candidates:
                 if (day and _ist_day(candidate[1]) == day
                         and (candidate[2] or "").strip().lower() == title_key):
-                    existing = candidate[:2]
+                    existing = candidate[:3]
                     break
         if existing:
             existing_id = existing[0]
             old_published = str(existing[1] or "")
+            old_symbols = str(existing[2] or "").strip()
+            new_symbols = (
+                tagger.tag(f"{title or ''} {content or ''}", row.get("author"))
+                or None
+            )
             fill_time = precise and ":" not in old_published
             # Keep the row current on every run. Fill content only when we
             # fetched it; otherwise leave the stored value in place.
@@ -417,8 +423,7 @@ def save(db: sqlite3.Connection, rows: list[dict[str, Any]]) -> int:
                            fetch_status='ok', fetch_error=NULL
                      WHERE post_id=?""",
                     (scraped_at, content, make_summary(content, title),
-                     tagger.tag(f"{title or ''} {content or ''}", row.get("author")) or None,
-                     published_at, to_utc_iso(published_at),
+                     new_symbols, published_at, to_utc_iso(published_at),
                      existing_id),
                 )
             elif content:
@@ -428,21 +433,37 @@ def save(db: sqlite3.Connection, rows: list[dict[str, Any]]) -> int:
                            fetch_status='ok', fetch_error=NULL
                      WHERE post_id=?""",
                     (scraped_at, content, make_summary(content, title),
-                     tagger.tag(f"{title or ''} {content or ''}", row.get("author")) or None,
-                     existing_id),
+                     new_symbols, existing_id),
                 )
             elif fill_time:
-                db.execute(
-                    """UPDATE trendlyne_news
-                       SET scraped_at=?, published_at=?, published_at_utc=?
-                     WHERE post_id=?""",
-                    (scraped_at, published_at, to_utc_iso(published_at),
-                     existing_id),
-                )
-            else:
+                if old_symbols:
+                    db.execute(
+                        """UPDATE trendlyne_news
+                           SET scraped_at=?, published_at=?, published_at_utc=?
+                         WHERE post_id=?""",
+                        (scraped_at, published_at, to_utc_iso(published_at),
+                         existing_id),
+                    )
+                else:
+                    db.execute(
+                        """UPDATE trendlyne_news
+                           SET scraped_at=?, published_at=?, published_at_utc=?,
+                               symbols=?
+                         WHERE post_id=?""",
+                        (scraped_at, published_at, to_utc_iso(published_at),
+                         new_symbols, existing_id),
+                    )
+            elif old_symbols:
                 db.execute(
                     "UPDATE trendlyne_news SET scraped_at=? WHERE post_id=?",
                     (scraped_at, existing_id),
+                )
+            else:
+                db.execute(
+                    """UPDATE trendlyne_news
+                       SET scraped_at=?, symbols=COALESCE(?, symbols)
+                     WHERE post_id=?""",
+                    (scraped_at, new_symbols, existing_id),
                 )
             continue
         cursor = db.execute(

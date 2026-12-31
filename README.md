@@ -197,6 +197,17 @@ Trendlyne notes:
 - `python3 -m unittest tests.test_news_sort` checks news sort, the IST date
   filter, and Trendlyne row dedupe.
 
+Symbol tagging notes:
+
+- Tags are added when a news row is saved. The daily refresh also rebuilds
+  `nse_search_index` and runs
+  `python3 -m market_analytics.tools.news_schema --retag` to tag untagged rows.
+- A company hint can use a short name ("Honasa Consumer"), the start of a
+  name ("Great Eastern"), or a unique first word ("Alembic Pharma").
+- A one-word company name in text matches only when it starts with a capital
+  letter and is not a common English word. All-caps tickers always match.
+- `python3 -m unittest tests.test_news_tags` checks the tagger and retag step.
+
 Telegram notes:
 
 - Only public channels work.

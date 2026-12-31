@@ -621,6 +621,16 @@ def main() -> int:
     # Refresh the data quality table, the data manifest, and the alert log.
     for label, command in (
         (
+            "Search index",
+            [sys.executable, "-u", "-m", "market_analytics.tools.nse_search_index",
+             "--rebuild"],
+        ),
+        (
+            "News tags",
+            [sys.executable, "-u", "-m", "market_analytics.tools.news_schema",
+             "--retag"],
+        ),
+        (
             "Data quality",
             [sys.executable, "-u", "-m", "market_analytics.tools.quality_views",
              "--views", "--refresh"],

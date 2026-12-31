@@ -550,3 +550,17 @@ Read this file at the start of a new session. It keeps the project context so th
 - `scripts/install_hourly_news_job.sh`: adds `com.parthadevcommunity.moneypurse.trendlyne-news` every 15 min Mon-Fri 08:00-17:00 IST.
 - Data: 25 exact duplicates removed; 46 date-only rows now 1; 40 editorial rows added; 31 Dec 09:11 IST Alembic news stored; total 3,177 rows.
 - Tests: new `tests/test_news_sort.py`, 6 tests OK. App restarted; `/api/news` top is 31 Dec 9:11 AM. UI not viewed in browser. Not committed.
+
+## 2026-12-31 - Better news symbol tagging
+
+- `news_schema.py`: `SymbolTagger` matches short company names, name prefixes, unique first words; one-word names in text need a capital letter; common words skipped. Added `retag_untagged()` and `--retag`.
+- News savers now tag existing rows with empty symbols. Daily refresh rebuilds `nse_search_index` and runs `news_schema --retag`.
+- Data: rebuilt index (2,669 symbols). Untagged rows: Trendlyne 854 -> 86, Twitter 222 -> 189, Telegram 2,100 -> 1,555.
+- Tests: new `tests/test_news_tags.py`; 14 tests OK in `tests.test_news_tags` + `tests.test_news_sort`. API checks OK. Not committed.
+
+## 2026-12-31 - LLM tag access and manual-name tagging
+
+- `news_schema.py`: added manual short forms for Dr Reddy's, Kwality Walls, and Simplex Infra.
+- `research_context.py`: news items now include `symbols` tags; `db_ask.py` guide tells the model to select `symbols`; guide documents tag access.
+- Data: retagged 20 more rows (14 trendlyne, 6 telegram). Vertis Infrastructure Trust is not in the stock universe.
+- Tests: 14 tests OK. Not committed.

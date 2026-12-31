@@ -129,13 +129,63 @@ def make_summary(text: object, title: object = None, limit: int = 300) -> str | 
     return None
 
 
+# Common English and finance words. A single-word company name that matches
+# one of these words is not matched on its own, to avoid false tags.
+COMMON_WORDS = {
+    "focus", "global", "idea", "gold", "silver", "power", "steel", "finance",
+    "capital", "energy", "tech", "auto", "bank", "money", "india", "indian",
+    "prime", "first", "star", "sun", "unity", "supreme", "advance", "perfect",
+    "national", "international", "general", "standard", "classic", "modern",
+    "future", "vision", "pioneer", "rainbow", "blossom", "lotus", "shanti",
+    "tamil", "north", "south", "east", "west", "new", "old", "big", "small",
+    "good", "best", "super", "mega", "micro", "mini", "smart", "quick",
+    "fast", "safe", "sure", "metro", "city", "urban", "rural", "green",
+    "blue", "red", "white", "black", "royal", "crown", "king", "queen",
+    "diamond", "pearl", "ruby", "coral", "wealth", "credit", "trust",
+    "insurance", "housing", "securities", "markets", "market", "trading",
+    "exports", "imports", "industries", "enterprises", "solutions", "systems",
+    "services", "products", "plastics", "chemicals", "pharma", "textiles",
+    "cement", "paper", "sugar", "foods", "food", "agro", "dairy", "hotels",
+    "resorts", "media", "digital", "software", "computers", "telecom",
+    "mobile", "airlines", "airports", "ports", "roads", "rail", "railway",
+    "infra", "infrastructure", "construction", "engineering", "motors",
+    "wheels", "tyres", "paints", "glass", "ceramics", "mining", "metals",
+    "minerals", "aluminium", "copper", "zinc", "iron", "coal", "gas",
+    "petroleum", "petro", "lubricants", "shree", "sri", "bharat", "hind",
+    "hindi", "great", "nice", "better", "strong", "weak", "top", "total",
+    "next", "high", "low", "open", "close", "stock", "stocks", "share",
+    "shares", "board", "result", "results", "profit", "loss", "order",
+    "orders", "deal", "deals", "news", "update", "report", "reports",
+    "quarter",
+}
+
+_LEGAL_SUFFIX = re.compile(
+    r"\b(?:limited|ltd|inc|corp|corporation|company|co)\b\.?"
+)
+
+
+def _normalize_name(value: object) -> str:
+    return re.sub(r"\s+", " ", str(value or "")).strip().lower()
+
+
+def _strip_legal(key: str) -> str:
+    return _LEGAL_SUFFIX.sub("", key).strip(" .,-")
+
+
 class SymbolTagger:
     """Map free text and stock hints to NSE symbols."""
 
     def __init__(self, db: sqlite3.Connection):
         self.symbols: set[str] = set()
+        # Normalized full and short company names -> symbol.
         self.name_to_symbol: dict[str, str] = {}
+        # Multi-word names matched as substrings in text.
         self.company_terms: list[tuple[str, str]] = []
+        # Single-word names matched only when written with a capital letter.
+        self.single_patterns: list[tuple[re.Pattern[str], str]] = []
+        # First word of a company name -> symbol, only when it is unique.
+        self.first_word_options: dict[str, set[str]] = {}
+        self.first_word_to_symbol: dict[str, str] = {}
         try:
             rows = db.execute(
                 "SELECT symbol, company, aliases FROM nse_search_index"
@@ -147,57 +197,139 @@ class SymbolTagger:
             if not sym:
                 continue
             self.symbols.add(sym)
-            for name in (company, aliases):
-                if not name:
+            names: list[str] = []
+            if company:
+                names.append(str(company))
+            if aliases:
+                for part in re.split(r"[;,|]", str(aliases)):
+                    part = part.strip()
+                    if part and part.upper() != sym:
+                        names.append(part)
+            for raw_name in names:
+                full = _normalize_name(raw_name)
+                if not full:
                     continue
-                key = re.sub(r"\s+", " ", str(name)).strip().lower()
-                if not key:
+                short = _strip_legal(full)
+                base = re.sub(r"^the\s+", "", short) or short
+                # Store the full name, the short name, and the name without
+                # a leading "The", so hints like "Honasa Consumer" match
+                # "Honasa Consumer Limited".
+                for variant in (full, short, base):
+                    if variant:
+                        self.name_to_symbol.setdefault(variant, sym)
+                if not base:
                     continue
-                self.name_to_symbol.setdefault(key, sym)
-                terms = {key}
-                # Also match the company name without a legal suffix.
-                short = re.sub(
-                    r"\b(?:limited|ltd|inc|corp|corporation|company|co)\b\.?",
-                    "",
-                    key,
-                ).strip(" .,-")
-                if short:
-                    terms.add(short)
-                first_two = " ".join(key.split()[:2])
-                if len(first_two) >= 6:
-                    terms.add(first_two)
-                for term in terms:
-                    # Only multi-word names reduce false positives such as
-                    # "Morgan Stanley" matching the symbol STANLEY.
-                    if len(term) >= 10 and " " in term:
-                        self.company_terms.append((term, sym))
-        self.company_terms.sort(key=lambda item: len(item[0]), reverse=True)
+                if " " in base:
+                    if len(base) >= 8:
+                        self.company_terms.append((base, sym))
+                    first_word = base.split()[0]
+                    if len(first_word) >= 5 and first_word not in COMMON_WORDS:
+                        self.first_word_options.setdefault(
+                            first_word, set()
+                        ).add(sym)
+                elif len(base) >= 5 and base not in COMMON_WORDS:
+                    cap = base[:1].upper() + base[1:]
+                    pattern = re.compile(
+                        r"(?<![A-Za-z0-9])" + re.escape(cap) + r"(?![A-Za-z0-9])"
+                    )
+                    self.single_patterns.append((pattern, sym))
+                    self.first_word_options.setdefault(base, set()).add(sym)
+        # Short forms that do not appear in the official company name.
+        manual_terms = (
+            ("dr reddy", "DRREDDY"),
+            ("dr reddy's", "DRREDDY"),
+            ("dr reddys", "DRREDDY"),
+            ("kwality wall", "KWIL"),
+            ("kwality walls", "KWIL"),
+            ("simplex infra", "SIMPLEXINF"),
+        )
+        for term, symbol in manual_terms:
+            if symbol in self.symbols:
+                self.company_terms.append((term, symbol))
+        self.company_terms = sorted(
+            set(self.company_terms), key=lambda item: len(item[0]), reverse=True
+        )
+        self.single_patterns = sorted(
+            set((p.pattern, sym) for p, sym in self.single_patterns),
+            key=lambda item: len(item[0]),
+            reverse=True,
+        )
+        self.single_patterns = [
+            (re.compile(pattern), sym) for pattern, sym in self.single_patterns
+        ]
+        self.first_word_to_symbol = {
+            word: next(iter(syms))
+            for word, syms in self.first_word_options.items()
+            if len(syms) == 1
+        }
+        self.first_word_patterns = [
+            (
+                re.compile(
+                    r"(?<![A-Za-z0-9])"
+                    + re.escape(word[:1].upper() + word[1:])
+                    + r"(?![A-Za-z0-9])"
+                ),
+                sym,
+            )
+            for word, sym in self.first_word_to_symbol.items()
+        ]
+
+    def _hint_symbols(self, hint: str) -> set[str]:
+        found: set[str] = set()
+        key = _normalize_name(hint)
+        for token in re.findall(r"[A-Za-z0-9&.\-]{2,20}", hint):
+            if token.isupper() and token.upper() in self.symbols:
+                found.add(token.upper())
+        if not key:
+            return found
+        key_no_the = re.sub(r"^the\s+", "", key)
+        mapped = self.name_to_symbol.get(key) or self.name_to_symbol.get(
+            _strip_legal(key)
+        )
+        if mapped:
+            found.add(mapped)
+            return found
+        # Hint is the start of a company name: "Great Eastern" matches
+        # "The Great Eastern Shipping Company Limited".
+        prefix = key_no_the + " "
+        prefix_matches = {
+            sym
+            for name, sym in self.name_to_symbol.items()
+            if name.startswith(prefix)
+        }
+        if len(prefix_matches) == 1:
+            found.add(next(iter(prefix_matches)))
+            return found
+        # Hint starts with a unique company word: "Alembic Pharma" matches
+        # "Alembic Limited", "Dixon Tech" matches "Dixon Technologies".
+        first_word = key_no_the.split()[0] if key_no_the else ""
+        if len(first_word) >= 5 and first_word in self.first_word_to_symbol:
+            found.add(self.first_word_to_symbol[first_word])
+        return found
+
+    def _text_symbols(self, text: str) -> set[str]:
+        found: set[str] = set()
+        for token in re.findall(r"[A-Za-z0-9&.\-]{2,20}", text):
+            if token.isupper() and token.upper() in self.symbols:
+                found.add(token.upper())
+        low = text.lower()
+        for term, sym in self.company_terms:
+            if term in low:
+                found.add(sym)
+        for pattern, sym in self.single_patterns:
+            if pattern.search(text):
+                found.add(sym)
+        for pattern, sym in self.first_word_patterns:
+            if pattern.search(text):
+                found.add(sym)
+        return found
 
     def tag(self, text: object = None, hint: object = None) -> str:
         found: set[str] = set()
         if isinstance(hint, str) and hint.strip():
-            key = re.sub(r"\s+", " ", hint).strip().lower()
-            mapped = self.name_to_symbol.get(key)
-            if not mapped:
-                short_hint = re.sub(
-                    r"\b(?:limited|ltd|inc|corp|corporation|company|co)\b\.?",
-                    "",
-                    key,
-                ).strip(" .,-")
-                mapped = self.name_to_symbol.get(short_hint)
-            if mapped:
-                found.add(mapped)
-            for token in re.findall(r"[A-Za-z0-9&.\-]{2,20}", hint):
-                if token.isupper() and token.upper() in self.symbols:
-                    found.add(token.upper())
+            found |= self._hint_symbols(hint)
         if isinstance(text, str) and text.strip():
-            for token in re.findall(r"[A-Za-z0-9&.\-]{2,20}", text):
-                if token.isupper() and token.upper() in self.symbols:
-                    found.add(token.upper())
-            low = text.lower()
-            for term, sym in self.company_terms:
-                if term in low:
-                    found.add(sym)
+            found |= self._text_symbols(text)
         return ",".join(sorted(found))
 
 
@@ -251,6 +383,40 @@ def migrate_table(db: sqlite3.Connection, table: str, source: str) -> int:
     return changed
 
 
+def _table_exists(db: sqlite3.Connection, table: str) -> bool:
+    row = db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)
+    ).fetchone()
+    return row is not None
+
+
+def retag_untagged(db: sqlite3.Connection) -> dict[str, int]:
+    """Fill ``symbols`` for rows that have no tag yet, using the current index."""
+    tagger = SymbolTagger(db)
+    result: dict[str, int] = {}
+    for table in ("trendlyne_news", "twitter_news", "telegram_news"):
+        if not _table_exists(db, table):
+            result[table] = 0
+            continue
+        rows = db.execute(
+            f"SELECT post_id, {_text_expr(table)}, {_title_expr(table)}, "
+            f"{_hint_expr(table)} FROM {table} "
+            f"WHERE symbols IS NULL OR trim(symbols)=''"
+        ).fetchall()
+        changed = 0
+        for post_id, body, title, hint in rows:
+            tagged = tagger.tag(f"{title or ''} {body or ''}", hint)
+            if tagged:
+                db.execute(
+                    f"UPDATE {table} SET symbols=? WHERE post_id=?",
+                    (tagged, post_id),
+                )
+                changed += 1
+        result[table] = changed
+    db.commit()
+    return result
+
+
 def migrate(database: Path = DEFAULT_DATABASE) -> dict[str, int]:
     db = sqlite3.connect(database, timeout=60)
     try:
@@ -272,10 +438,21 @@ def main() -> None:
         action="store_true",
         help="Add columns and backfill existing rows",
     )
+    parser.add_argument(
+        "--retag",
+        action="store_true",
+        help="Add symbols to rows that have no tag, using the current index",
+    )
     args = parser.parse_args()
     if args.migrate:
         print(migrate(args.database))
-    else:
+    if args.retag:
+        db = sqlite3.connect(args.database, timeout=60)
+        try:
+            print(retag_untagged(db))
+        finally:
+            db.close()
+    if not args.migrate and not args.retag:
         parser.print_help()
 
 

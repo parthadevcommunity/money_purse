@@ -487,3 +487,30 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Checked: `git status -sb` clean and `HEAD` equals `origin/main` (`193d36d`); both launchd news jobs loaded (`hourly-news`, `trendlyne-news`); first 15-minute job run at 09:15 IST fetched 89 rows, saved 0 (already stored), error log empty; `/api/news?limit=3` top = 31 Dec 9:11 AM Alembic, then 30 Dec 3:37 PM Honasa, then editorial item; `/` and `/ask-loop` return 200.
 - Open: UI not viewed in a browser; 1 old date-only row remains.
 - Next: View news and Ask AI pages in a browser.
+
+## 2026-12-31 - Better news symbol tagging and real-time refresh
+
+- Time: 09:30 IST
+- Goal: Improve news symbol tagging and keep tags fresh.
+- Changed:
+  - `market_analytics/tools/news_schema.py`: `SymbolTagger` now stores short company names ("Honasa Consumer"), matches hints that start a company name ("Great Eastern") or a unique first word ("Alembic Pharma"), matches one-word names in text only with a capital letter, and skips common words. Added `retag_untagged()` and `--retag` CLI flag.
+  - `trendlyne_news.py`, `twitter_news.py`, `telegram_news.py`: existing rows with empty `symbols` now get tagged on save.
+  - `market_analytics/scheduling/daily_refresh_publish.py`: daily refresh now rebuilds `nse_search_index` and runs `news_schema --retag`.
+  - `tests/test_news_tags.py`: new tests for the tagger and retag step. `README.md`: tagging notes.
+- Checked: py_compile OK; `python3 -m unittest tests.test_news_tags tests.test_news_sort` = 14 tests OK. Rebuilt index (2,669 symbols). Retag result: `trendlyne_news` 768, `twitter_news` 33, `telegram_news` 545 rows tagged. Untagged after: trendlyne 86 of 3,177 (was 854), twitter 189 of 533 (was 222), telegram 1,555 of 5,305 (was 2,100). Live API: `/api/news?symbol=HONASA` returns 3 rows, `/api/news?symbol=SDE` returns 2 rows, home = 200.
+- Open: Daily refresh change not run yet; changes not committed or pushed. Big market-wrap rows can carry many symbols, so symbol filters may return them.
+- Next: Commit and push when ready. Check the next daily refresh log for the new steps.
+
+## 2026-12-31 - LLM tag access and better manual-name tagging
+
+- Time: 10:14 IST
+- Goal: Let the LLM read news tags and improve tagging for names not in the index.
+- Changed:
+  - `market_analytics/tools/news_schema.py`: added manual short forms for Dr Reddy's, Kwality Walls, and Simplex Infra.
+  - `market_analytics/tools/research_context.py`: news items now include `symbols` tags.
+  - `market_analytics/tools/db_ask.py`: SQL guide now tells the model to select `symbols` for tags.
+  - `docs/llm-data-guide.md`: documents the `symbols` column for tag access.
+  - Retagged 20 more rows (14 trendlyne, 6 telegram).
+- Checked: py_compile OK; 14 tests OK; `research.py DRREDDY --json` shows `symbols` in news items.
+- Open: Vertis Infrastructure Trust is not in the stock universe, so it is not tagged. Market-wrap rows still carry many symbols.
+- Next: Commit and push these changes.

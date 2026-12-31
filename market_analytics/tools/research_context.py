@@ -336,7 +336,7 @@ def _news(db: sqlite3.Connection, symbol: str, days: int = 30) -> dict[str, Any]
         try:
             rows = db.execute(
                 f"SELECT post_id, {title_col}, summary, url, published_at_utc, "
-                f"scraped_at FROM {table} "
+                f"scraped_at, symbols FROM {table} "
                 f"WHERE ','||COALESCE(symbols,'')||',' LIKE ? "
                 f"AND COALESCE(published_at_utc, published_at) >= ? "
                 f"ORDER BY COALESCE(published_at_utc, published_at) DESC LIMIT 10",
@@ -344,7 +344,7 @@ def _news(db: sqlite3.Connection, symbol: str, days: int = 30) -> dict[str, Any]
             ).fetchall()
         except sqlite3.Error:
             continue
-        for post_id, title, summary, url, published_utc, scraped_utc in rows:
+        for post_id, title, summary, url, published_utc, scraped_utc, symbols in rows:
             items.append(
                 {
                     "post_id": post_id,
@@ -352,6 +352,7 @@ def _news(db: sqlite3.Connection, symbol: str, days: int = 30) -> dict[str, Any]
                     "title": title or summary,
                     "summary": summary,
                     "url": url,
+                    "symbols": symbols,
                     "published_at_utc": published_utc,
                     "published_at_ist": _ist(published_utc),
                     "scraped_at": scraped_utc,
