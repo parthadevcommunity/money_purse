@@ -478,3 +478,12 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Checked: py_compile passed; bash -n passed; `python3 -m unittest tests.test_news_sort` 6 tests OK; `fetch_editorial` returned 40 rows; `tn.run()` fetched 89 and saved 40 (editorial); both launchd jobs installed and loaded; app restarted; `/api/news?limit=5` top = 31 Dec 9:11 AM Alembic, then 30 Dec 3:37 PM, editorial, ...; `/api/news/dates` starts 31 Dec 2026; `/api/all-news` top sorted desc with tie-break. Page not viewed in a browser.
 - Open: 1 old date-only row remains; changes not committed; UI not viewed in browser.
 - Next: View news and Ask AI pages in a browser; check logs/trendlyne_news.log after the next 15-min run; commit when ready.
+
+## 2026-12-31 - Push and verify
+
+- Time: 13:45 IST
+- Goal: Commit and push all local changes, then verify.
+- Changed: committed and pushed everything to origin/main as `193d36d` ("Add ask loop, Ask AI sources with URLs, and Trendlyne news fixes"); includes earlier ask loop, Ask AI sources, Trendlyne news fixes, setup docs, and RAG progress report.
+- Checked: `git status -sb` clean and `HEAD` equals `origin/main` (`193d36d`); both launchd news jobs loaded (`hourly-news`, `trendlyne-news`); first 15-minute job run at 09:15 IST fetched 89 rows, saved 0 (already stored), error log empty; `/api/news?limit=3` top = 31 Dec 9:11 AM Alembic, then 30 Dec 3:37 PM Honasa, then editorial item; `/` and `/ask-loop` return 200.
+- Open: UI not viewed in a browser; 1 old date-only row remains.
+- Next: View news and Ask AI pages in a browser.
