@@ -49,7 +49,10 @@ def load_local_env() -> None:
 
 
 def totp_code(secret: str, digits: int = 6, period: int = 30) -> str:
-    key = base64.b32decode(secret.upper().replace(" ", "").replace("-", ""))
+    s = secret.upper().replace(" ", "").replace("-", "")
+    # Pad to a multiple of 8 for base32 decoding.
+    s = s + "=" * ((8 - len(s) % 8) % 8)
+    key = base64.b32decode(s)
     counter = int(time.time()) // period
     msg = struct.pack(">Q", counter)
     h = hmac.new(key, msg, hashlib.sha1).digest()

@@ -36,6 +36,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from market_analytics import PROJECT_ROOT
+from market_analytics.tools.news_schema import _is_market_wrap
 
 ROOT = PROJECT_ROOT
 DEFAULT_DATABASE = ROOT / "nse_stock_prices.sqlite3"
@@ -91,9 +92,18 @@ def _ensure_schema(db: sqlite3.Connection) -> None:
             url TEXT,
             published_at_utc TEXT,
             sent INTEGER NOT NULL DEFAULT 0,
+            sent_log INTEGER NOT NULL DEFAULT 0,
+            sent_telegram INTEGER NOT NULL DEFAULT 0,
+            sent_ntfy INTEGER NOT NULL DEFAULT 0,
             UNIQUE(post_id, symbol)
         )"""
     )
+    # Backfill new per-channel flags for older rows.
+    for col in ("sent_log", "sent_telegram", "sent_ntfy"):
+        try:
+            db.execute(f"ALTER TABLE news_alerts ADD COLUMN {col} INTEGER NOT NULL DEFAULT 0")
+        except sqlite3.OperationalError:
+            pass
     db.execute(
         """CREATE TABLE IF NOT EXISTS news_signals (
             signal_date TEXT NOT NULL,
@@ -131,12 +141,11 @@ def score_text(text: str) -> tuple[float, float]:
 
 
 def _severity(score: float, impact: float) -> str | None:
-    # Require a stronger signal so routine filings do not flood alerts.
-    # A single positive keyword is not enough; either the score is high or
-    # several high-impact keywords are present.
-    if score >= 2 or (score >= 1 and impact >= 0.67):
+    # Alert only on very important messages: need 3 or more matching
+    # keywords (score magnitude of at least 3). Routine filings are skipped.
+    if score >= 3:
         return "great"
-    if score <= -2 or (score <= -1 and impact >= 0.67):
+    if score <= -3:
         return "worst"
     return None
 
@@ -206,8 +215,13 @@ def build(db: sqlite3.Connection, write: bool = False,
     alerts: list[dict[str, Any]] = []
     signals: dict[tuple[str, str], dict[str, Any]] = {}
     news_rows = _news_rows(db, recent_days=recent_days)
+    seen_keys: set[tuple[str, str, str]] = set()
 
     for row in news_rows:
+        # Skip generic market-wrap posts: they are not company news and
+        # their bodies contain many positive words that cause false alerts.
+        if row["source"] == "trendlyne" and _is_market_wrap(row["title"]):
+            continue
         score, impact = score_text(row["text"])
         if high_impact_only and impact == 0:
             continue
@@ -219,6 +233,18 @@ def build(db: sqlite3.Connection, write: bool = False,
             symbol = symbol.strip()
             if not symbol:
                 continue
+            dedup_key = (str(row["title"] or "").strip().lower(), symbol, day)
+            if dedup_key in seen_keys:
+                continue
+            exists = db.execute(
+                "SELECT 1 FROM news_alerts WHERE lower(title)=? AND symbol=? "
+                "AND substr(COALESCE(published_at_utc,''),1,10)=?",
+                (dedup_key[0], symbol, day),
+            ).fetchone()
+            if exists:
+                seen_keys.add(dedup_key)
+                continue
+            seen_keys.add(dedup_key)
             alerts.append(
                 {
                     "post_id": row["post_id"],
@@ -326,7 +352,7 @@ def deliver(db: sqlite3.Connection, log_path: Path = DEFAULT_ALERT_LOG) -> dict[
     rows = db.execute(
         """SELECT id, created_at, post_id, source, symbol, severity, score,
                   impact, title, url, published_at_utc
-           FROM news_alerts WHERE sent=0 ORDER BY id"""
+           FROM news_alerts WHERE COALESCE(sent_log,0)=0 ORDER BY id"""
     ).fetchall()
     if not rows:
         return {"delivered": 0, "log": str(log_path)}
@@ -360,7 +386,7 @@ def deliver(db: sqlite3.Connection, log_path: Path = DEFAULT_ALERT_LOG) -> dict[
         handle.write("\n".join(lines) + "\n")
     ids = [row[0] for row in rows]
     db.executemany(
-        "UPDATE news_alerts SET sent=1 WHERE id=?", [(i,) for i in ids]
+        "UPDATE news_alerts SET sent_log=1, sent=1 WHERE id=?", [(i,) for i in ids]
     )
     db.commit()
     return {"delivered": len(ids), "log": str(log_path)}
@@ -381,7 +407,7 @@ def send_telegram(db: sqlite3.Connection, token: str | None = None,
     rows = db.execute(
         """SELECT id, symbol, severity, score, title, url, published_at_utc,
                   source, summary
-           FROM news_alerts WHERE sent=0 ORDER BY id"""
+           FROM news_alerts WHERE COALESCE(sent_telegram,0)=0 ORDER BY id"""
     ).fetchall()
     if not rows:
         return {"delivered": 0, "reason": "no unsent alerts"}
@@ -390,7 +416,8 @@ def send_telegram(db: sqlite3.Connection, token: str | None = None,
     for row in rows:
         alert_id, symbol, severity, score, title, url, published_utc, source, summary = row
         claimed = db.execute(
-            "UPDATE news_alerts SET sent=1 WHERE id=? AND sent=0", (alert_id,)
+            "UPDATE news_alerts SET sent_telegram=1 WHERE id=? AND COALESCE(sent_telegram,0)=0",
+            (alert_id,),
         ).rowcount
         db.commit()
         if not claimed:
@@ -409,7 +436,7 @@ def send_telegram(db: sqlite3.Connection, token: str | None = None,
                 response.read()
             sent_ids.append(alert_id)
         except Exception as error:  # noqa: BLE001 - network errors are data
-            db.execute("UPDATE news_alerts SET sent=0 WHERE id=?", (alert_id,))
+            db.execute("UPDATE news_alerts SET sent_telegram=0 WHERE id=?", (alert_id,))
             db.commit()
             errors.append(f"{alert_id}: {type(error).__name__}: {error}")
     return {"delivered": len(sent_ids), "errors": errors}
@@ -425,7 +452,7 @@ def _format_alert(symbol, severity, score, title, summary, source, url,
         cut = full_title[:120].rfind(" ")
         if cut < 60:
             cut = 120
-        headline = full_title[:cut].rstrip() + "…"
+        headline = full_title[:cut].rstrip()
     else:
         headline = full_title
     pub = _ist(published_utc) or ""
@@ -441,7 +468,7 @@ def _format_alert(symbol, severity, score, title, summary, source, url,
             cut = short[:150].rfind(" ")
             if cut < 60:
                 cut = 150
-            short = short[:cut].rstrip() + "…"
+            short = short[:cut].rstrip()
         lines.append(short)
     if url:
         lines.append(url)
@@ -468,7 +495,7 @@ def send_ntfy(db: sqlite3.Connection, topic: str | None = None) -> dict[str, Any
     rows = db.execute(
         """SELECT id, symbol, severity, score, title, url, published_at_utc,
                   source, summary
-           FROM news_alerts WHERE sent=0 ORDER BY id"""
+           FROM news_alerts WHERE COALESCE(sent_ntfy,0)=0 ORDER BY id"""
     ).fetchall()
     if not rows:
         return {"delivered": 0, "reason": "no unsent alerts"}
@@ -478,7 +505,8 @@ def send_ntfy(db: sqlite3.Connection, topic: str | None = None) -> dict[str, Any
         alert_id, symbol, severity, score, title, url, published_utc, source, summary = row
         # Claim the row first so two pollers cannot send the same alert.
         claimed = db.execute(
-            "UPDATE news_alerts SET sent=1 WHERE id=? AND sent=0", (alert_id,)
+            "UPDATE news_alerts SET sent_ntfy=1 WHERE id=? AND COALESCE(sent_ntfy,0)=0",
+            (alert_id,),
         ).rowcount
         db.commit()
         if not claimed:
@@ -506,7 +534,7 @@ def send_ntfy(db: sqlite3.Connection, topic: str | None = None) -> dict[str, Any
             sent_ids.append(alert_id)
         except Exception as error:  # noqa: BLE001 - network errors are data
             ok = False
-            db.execute("UPDATE news_alerts SET sent=0 WHERE id=?", (alert_id,))
+            db.execute("UPDATE news_alerts SET sent_ntfy=0 WHERE id=?", (alert_id,))
             db.commit()
             errors.append(f"{alert_id}: {type(error).__name__}: {error}")
         # Also push portfolio-symbol alerts to the portfolio channel.

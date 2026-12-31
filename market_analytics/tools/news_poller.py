@@ -83,6 +83,21 @@ NTFY_TOPIC = "partha_stock_news"
 
 def _score_alerts(source: str) -> None:
     # In-process alert scoring + ntfy delivery + log delivery.
+    # A file lock keeps two pollers from delivering the same alert twice.
+    import fcntl
+    lock_path = ROOT / "logs" / "scoring.lock"
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        lock_file = open(lock_path, "w")
+    except OSError:
+        lock_file = None
+    if lock_file is not None:
+        try:
+            fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except (BlockingIOError, OSError):
+            lock_file.close()
+            print(f"[{source}] scoring skipped (another process holds the lock)", flush=True)
+            return
     try:
         import importlib
         import os as _os
@@ -100,6 +115,16 @@ def _score_alerts(source: str) -> None:
             db.close()
     except Exception as error:  # noqa: BLE001 - keep daemon alive
         print(f"[{source}] alert scoring failed: {error}", flush=True)
+    finally:
+        if lock_file is not None:
+            try:
+                fcntl.flock(lock_file, fcntl.LOCK_UN)
+            except OSError:
+                pass
+            try:
+                lock_file.close()
+            except OSError:
+                pass
 
 
 def _sleep(seconds: float) -> None:
