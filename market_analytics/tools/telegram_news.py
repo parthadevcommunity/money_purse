@@ -8,17 +8,17 @@ the local SQLite database, and keeps the newest posts per channel.
 from __future__ import annotations
 
 import argparse
+import io
 import json
+import os
 import re
 import sqlite3
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin
-
-import io
-import re
 
 import requests
 from bs4 import BeautifulSoup
@@ -92,6 +92,12 @@ def _clean_channel(channel: str) -> str:
     return channel
 
 
+def _months_delta(months: float):
+    from datetime import timedelta
+
+    return timedelta(days=months * 30.44)
+
+
 def _normalize_text(value: str | None) -> str:
     if not value:
         return ""
@@ -158,6 +164,34 @@ def _photo_url(wrap: Any) -> str | None:
     return match.group(1).strip()
 
 
+OCR_THREADS = max(1, int(os.environ.get("TELEGRAM_OCR_THREADS", "4")))
+_OCR_LANG_CACHE: str | None = None
+
+
+def _ocr_langs() -> str:
+    """Pick the OCR language set. Use English plus Telugu when installed.
+
+    Override with TELEGRAM_OCR_LANGS, e.g. "eng" or "eng+tel".
+    """
+    global _OCR_LANG_CACHE
+    if _OCR_LANG_CACHE is not None:
+        return _OCR_LANG_CACHE
+    override = os.environ.get("TELEGRAM_OCR_LANGS", "").strip()
+    if override:
+        _OCR_LANG_CACHE = override
+        return _OCR_LANG_CACHE
+    langs = "eng"
+    if OCR_AVAILABLE:
+        try:
+            available = set(pytesseract.get_languages(config=""))
+            if "tel" in available:
+                langs = "eng+tel"
+        except Exception:  # noqa: BLE001 - keep English fallback
+            pass
+    _OCR_LANG_CACHE = langs
+    return _OCR_LANG_CACHE
+
+
 def _ocr_image_url(url: str | None) -> str | None:
     if not url or not OCR_AVAILABLE:
         return None
@@ -166,7 +200,8 @@ def _ocr_image_url(url: str | None) -> str | None:
         if not response.ok:
             return None
         image = Image.open(io.BytesIO(response.content))
-        text = pytesseract.image_to_string(image, lang="eng")
+        lang = _ocr_langs()
+        text = pytesseract.image_to_string(image, lang=lang)
         text = " ".join(text.split())
         return text or None
     except Exception:  # noqa: BLE001 - OCR failure is not fatal
@@ -199,9 +234,6 @@ def _parse_page(soup: BeautifulSoup, channel: str) -> list[dict[str, Any]]:
         text = content_el.get_text(" ", strip=True) if content_el else ""
 
         image_url = _photo_url(wrap)
-        # Some posts are image-only. Try to read their text with OCR.
-        if not text and image_url:
-            text = _ocr_image_url(image_url) or ""
 
         date_link = wrap.select_one(".tgme_widget_message_date")
         href = date_link.get("href", "") if date_link else ""
@@ -232,16 +264,39 @@ def _parse_page(soup: BeautifulSoup, channel: str) -> list[dict[str, Any]]:
                 "image_url": image_url,
             }
         )
+
+    # Some posts are image-only. Read their text with OCR in parallel.
+    pending = [
+        row for row in rows if not row.get("text") and row.get("image_url")
+    ]
+    if pending and OCR_AVAILABLE and OCR_THREADS > 1:
+        with ThreadPoolExecutor(max_workers=OCR_THREADS) as pool:
+            texts = list(pool.map(_ocr_image_url, [r["image_url"] for r in pending]))
+        for row, text in zip(pending, texts):
+            if text:
+                row["text"] = text
+    elif pending:
+        for row in pending:
+            text = _ocr_image_url(row["image_url"])
+            if text:
+                row["text"] = text
     return rows
 
 
 def _fetch_channel(
-    session: requests.Session, channel: str, pages: int
+    session: requests.Session, channel: str, pages: int = 1
 ) -> list[dict[str, Any]]:
+    """Fetch the newest posts of a channel.
+
+    The first page is the newest screen. Following pages use Telegram's
+    ``before`` parameter to ask for posts older than the last message id.
+    """
     rows: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
     before: str | None = None
-    for _ in range(max(1, pages)):
+    pages = max(1, pages)
+    while before is None and pages > 0:
+        pages -= 1
         url = PREVIEW_URL.format(channel=channel)
         if before:
             url = f"{url}?before={before}"
@@ -259,7 +314,6 @@ def _fetch_channel(
         for row in new_rows:
             seen_ids.add(row["post_id"])
             rows.append(row)
-        # Prepare next page using the smallest message id on this page.
         ids = []
         for row in page_rows:
             try:
@@ -272,22 +326,148 @@ def _fetch_channel(
     return rows
 
 
-def scrape(channels: list[str], delay: float = 1.0, pages: int = 1) -> list[dict[str, Any]]:
+def _fetch_channel_pages(
+    session: requests.Session,
+    channel: str,
+    pages: int,
+    cutoff: datetime | None = None,
+    on_page: Any = None,
+) -> list[dict[str, Any]]:
+    """Fetch up to ``pages`` older screens of a channel.
+
+    Telegram's preview shows the newest screen. The ``before`` query asks
+    for posts older than a message id, so the walk goes back in time. When
+    ``on_page`` is given, each screen is passed to it at once; this keeps
+    saved data when a long backfill stops early.
+    """
+    rows: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    before: str | None = None
+    remaining = max(1, pages)
+    reached_cutoff = False
+    while remaining > 0:
+        url = PREVIEW_URL.format(channel=channel)
+        if before:
+            url = f"{url}?before={before}"
+        try:
+            response = session.get(url, timeout=30)
+        except requests.RequestException:
+            break
+        if not response.ok:
+            break
+        soup = BeautifulSoup(response.text, "html.parser")
+        page_rows = _parse_page(soup, channel)
+        ids = []
+        for row in page_rows:
+            try:
+                ids.append(int(row["post_id"].split("/")[-1]))
+            except ValueError:
+                pass
+        if not ids:
+            break
+        new_rows = []
+        for row in page_rows:
+            if row["post_id"] in seen_ids:
+                continue
+            seen_ids.add(row["post_id"])
+            new_rows.append(row)
+            if cutoff is not None:
+                stamp = _row_time(row)
+                if stamp is None or stamp < cutoff:
+                    reached_cutoff = True
+        if not new_rows:
+            break
+        batch = []
+        for row in new_rows:
+            if cutoff is not None:
+                stamp = _row_time(row)
+                if stamp is None or stamp < cutoff:
+                    continue
+            batch.append(row)
+        rows.extend(batch)
+        if on_page is not None and batch:
+            on_page(batch)
+        remaining -= 1
+        before = str(min(ids))
+        if reached_cutoff:
+            break
+    return rows
+
+
+def _row_time(row: dict[str, Any]) -> datetime | None:
+    published = row.get("published_at")
+    if not published:
+        return None
+    try:
+        stamp = datetime.fromisoformat(str(published).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    return stamp
+
+
+def _crawl_channel(
+    raw_channel: str,
+    pages: int,
+    months: float | None,
+    on_page: Any = None,
+) -> list[dict[str, Any]]:
+    channel = _clean_channel(raw_channel)
+    if not channel:
+        return []
+    cutoff = None
+    if months is not None and months > 0:
+        cutoff = datetime.now(timezone.utc) - _months_delta(months)
     session = _session()
+    return _fetch_channel_pages(
+        session, channel, pages, cutoff=cutoff, on_page=on_page
+    )
+
+
+def scrape(
+    channels: list[str],
+    delay: float = 1.0,
+    pages: int = 1,
+    months: float | None = None,
+    workers: int = 1,
+    on_rows: Any = None,
+) -> list[dict[str, Any]]:
+    """Crawl channels, in parallel when workers > 1.
+
+    When ``on_rows`` is given, new rows are passed to it page by page on a
+    single channel, and per channel when channels run in parallel.
+    """
+    channels = [c for c in channels if _clean_channel(c)]
+    if not channels:
+        return []
+    results: list[list[dict[str, Any]]] = []
+    if workers and workers > 1 and len(channels) > 1:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = [
+                pool.submit(_crawl_channel, raw, pages, months, None)
+                for raw in channels
+            ]
+            for future in futures:
+                rows = future.result()
+                results.append(rows)
+                if on_rows is not None and rows:
+                    on_rows(rows)
+    else:
+        for raw in channels:
+            rows = _crawl_channel(raw, pages, months, on_rows)
+            results.append(rows)
+            if delay:
+                time.sleep(delay)
     collected: list[dict[str, Any]] = []
     seen: set[str] = set()
-    for raw_channel in channels:
-        channel = _clean_channel(raw_channel)
-        if not channel:
-            continue
-        rows = _fetch_channel(session, channel, pages)
+    for rows in results:
         for row in rows:
-            if not row.get("post_id") or row["post_id"] in seen:
+            post_id = row.get("post_id")
+            if not post_id or post_id in seen:
                 continue
-            seen.add(row["post_id"])
+            seen.add(post_id)
             collected.append(row)
-        if delay:
-            time.sleep(delay)
     return collected
 
 
@@ -338,6 +518,8 @@ def run(
     channels_file: Path | None = None,
     delay: float = 1.0,
     pages: int = 1,
+    months: float | None = None,
+    workers: int = 1,
 ) -> dict[str, Any]:
     collected_channels: list[str] = []
     if channels:
@@ -347,11 +529,37 @@ def run(
             line = line.strip()
             if line and not line.startswith("#"):
                 collected_channels.append(line)
-    rows = scrape(collected_channels, delay=delay, pages=pages)
     db = sqlite3.connect(database, timeout=60)
+    saved_total = 0
     try:
         db.row_factory = sqlite3.Row
-        saved = save(db, rows)
+        _ensure_schema(db)
+
+        def _save_batch(batch: list[dict[str, Any]]) -> None:
+            nonlocal saved_total
+            count = save(db, batch)
+            saved_total += count
+            newest = max(
+                (r.get("published_at") or "" for r in batch), default=""
+            )
+            oldest = min(
+                (r.get("published_at") or "" for r in batch), default=""
+            )
+            print(
+                f"[telegram] page rows={len(batch)} saved={count} "
+                f"total_saved={saved_total} range={oldest}..{newest}",
+                flush=True,
+            )
+
+        rows = scrape(
+            collected_channels,
+            delay=delay,
+            pages=pages,
+            months=months,
+            workers=workers,
+            on_rows=_save_batch,
+        )
+        saved = saved_total
         removed = cleanup_duplicates(db)
     finally:
         db.close()
@@ -387,6 +595,18 @@ def main() -> None:
     parser.add_argument(
         "--pages", type=int, default=1, help="Preview pages to fetch per channel"
     )
+    parser.add_argument(
+        "--months",
+        type=float,
+        default=None,
+        help="Stop when posts are older than this many months",
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="Channels to crawl in parallel (1 = one by one)",
+    )
     args = parser.parse_args()
     channels = None
     if args.channels:
@@ -397,6 +617,8 @@ def main() -> None:
         channels_file=args.channels_file,
         delay=args.delay,
         pages=args.pages,
+        months=args.months,
+        workers=args.workers,
     )
     print(json.dumps(result, indent=2, ensure_ascii=False))
 

@@ -496,3 +496,19 @@ Read this file at the start of a new session. It keeps the project context so th
 - Updated README setup instructions to use `scripts/setup_all.sh`.
 - Pushing all local changes, including the Nifty 500 loader and reports.
 - Open: background Nifty 500 concall loader is still running.
+
+## 2026-12-31 - Telegram 6-month backfill, Telugu OCR, threads; docs
+
+- Telegram tool: added `--months` cutoff, `--pages` page walk via `before`, `--workers` for parallel channels, parallel OCR threads (`TELEGRAM_OCR_THREADS`, default 4), and incremental save per page.
+- OCR: installed Tesseract `tel` data; OCR now uses `eng+tel` when available (`TELEGRAM_OCR_LANGS` override). `scripts/setup_all.sh` downloads `tel.traineddata` when missing.
+- Started 6-month Telegram backfill in background; log at `logs/telegram_backfill.log`. At start: 91 rows in `telegram_news`.
+- Concall Nifty 500: download done (500/500 symbols, 3,016 transcripts); RAG build run 7 still running (chunks growing).
+- Docs: README Telegram notes updated; `docs/conversation-log.md` entry added.
+- Open: backfill and RAG build still running; changes not committed yet.
+
+## 2026-12-31 - Fresh clone setup docs and dependencies
+
+- README: added "New machine setup (fresh clone)" steps with tools, data, app, and jobs.
+- requirements.txt: added pytesseract and Pillow for Telegram OCR.
+- scripts/setup_all.sh: handles missing tesseract, warns when the DB is missing, downloads Telugu OCR data.
+- AGENTS.md: new rule to update README setup and setup_all.sh when a package, tool, model, or data file is added.

@@ -24,6 +24,55 @@ Supporting files are grouped separately: runnable shell scripts are in
 input is in `data/reference/`, and generated rank exports are in `outputs/`.
 GitHub Pages source files remain in `docs/`.
 
+## New machine setup (fresh clone)
+
+Steps to run this project after `git clone` on a new machine:
+
+1. Clone and enter the folder:
+
+   ```bash
+   git clone <repo-url> money_purse
+   cd money_purse
+   ```
+
+2. Install system tools:
+   - Python 3.11 or newer.
+   - Ollama (for local ask and embeddings). Install it from
+     https://ollama.com/download, or on macOS with Homebrew:
+     `./scripts/setup_local_llm.sh --install`.
+   - Tesseract (for Telegram image OCR):
+     `brew install tesseract` on macOS,
+     `sudo apt-get install -y tesseract-ocr` on Ubuntu/Debian.
+
+3. Run the setup script:
+
+   ```bash
+   ./scripts/setup_all.sh
+   ```
+
+   It installs Python packages, adds Telugu OCR data if Tesseract is
+   present, starts Ollama, and pulls `qwen3:8b` and `nomic-embed-text`.
+
+4. Add the database. `nse_stock_prices.sqlite3` is not in Git. Copy it
+   from another machine into the project root, or rebuild the needed
+   tables with the commands in this README.
+
+5. Check the local model, then start the web app:
+
+   ```bash
+   python3 scripts/verify_local_llm.py
+   python3 nse_search_app.py   # http://127.0.0.1:8790
+   ```
+
+6. Optional jobs and data loads:
+   - Hourly news (Trendlyne, Twitter, Telegram):
+     `python3 hourly_news.py`, or install the job with
+     `scripts/install_hourly_news_job.sh`.
+   - Telegram channels: edit `telegram_channels.txt` (one public channel
+     per line).
+   - Nifty 500 concalls and RAG index:
+     `python3 -u scripts/load_nifty500_concalls.py`.
+
 ## Local LLM (ask path)
 
 The ask tools (`db_ask`, `concall_ai`, the web app) use a local Ollama model
@@ -102,6 +151,12 @@ python3 twitter_news.py --handles REDBOXINDIA
 python3 telegram_news.py --channels @moneypurseadv
 ```
 
+Backfill older Telegram posts (walks back with Telegram's `before` paging):
+
+```bash
+python3 -m market_analytics.tools.telegram_news --channels-file telegram_channels.txt --months 6 --pages 2000
+```
+
 News is stored in `trendlyne_news`, `twitter_news`, and `telegram_news`.
 You can filter by symbol in the web app or API: `/api/news?symbol=TCS`,
 `/api/twitter?symbol=TCS`, `/api/telegram?symbol=TCS`.
@@ -109,9 +164,14 @@ You can filter by symbol in the web app or API: `/api/news?symbol=TCS`,
 Telegram notes:
 
 - Only public channels work.
-- Image-only posts are downloaded and read with OCR. OCR uses English.
+- Image-only posts are downloaded and read with OCR. OCR uses English and Telugu when Tesseract has the `tel` language pack. Set `TELEGRAM_OCR_LANGS=eng` to force English only.
+- Set `TELEGRAM_OCR_THREADS` (default 4) to change OCR workers. Image posts on one screen are read in parallel.
+- `--workers N` crawls N channels in parallel. It only matters with more than one channel.
+- Each screen is saved as soon as it is read, so a long backfill keeps its progress if it stops early.
+- `--months 6` stops at posts older than 6 months. `--pages N` sets the maximum screens to read.
 - Redbox posts that duplicate a Twitter post are skipped and removed.
 - Add channels to `telegram_channels.txt` for the hourly job.
+- Telugu OCR data install: download `tel.traineddata` into the Tesseract `tessdata` folder, for example `/opt/homebrew/share/tessdata/`.
 
 Run news alerts:
 

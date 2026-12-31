@@ -553,6 +553,122 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             self._respond_json(body)
             return
 
+        if route == "/api/all-news/dates":
+            db = sqlite3.connect(self.database_path, timeout=30)
+            try:
+                rows = db.execute(
+                    "SELECT DISTINCT date(published_at_utc, '+330 minutes') AS day "
+                    "FROM trendlyne_news WHERE published_at_utc IS NOT NULL "
+                    "UNION "
+                    "SELECT DISTINCT date(published_at_utc, '+330 minutes') AS day "
+                    "FROM twitter_news WHERE published_at_utc IS NOT NULL "
+                    "UNION "
+                    "SELECT DISTINCT date(published_at_utc, '+330 minutes') AS day "
+                    "FROM telegram_news WHERE published_at_utc IS NOT NULL "
+                    "ORDER BY day DESC"
+                ).fetchall()
+            finally:
+                db.close()
+            from datetime import datetime as _dt
+            dates = []
+            for (day,) in rows:
+                try:
+                    dates.append(_dt.strptime(day, "%Y-%m-%d").strftime("%d %b %Y"))
+                except (TypeError, ValueError):
+                    pass
+            self._respond_json(json.dumps({"dates": dates}).encode())
+            return
+
+        if route == "/api/all-news":
+            q = query.get("q", [""])[0].strip()
+            date = query.get("date", [""])[0].strip()
+            symbol = query.get("symbol", [""])[0].strip().upper()
+            tagged = query.get("tagged", [""])[0].strip().lower() in ("1", "true", "yes")
+            try:
+                limit = int(query.get("limit", ["50"])[0])
+            except ValueError:
+                limit = 50
+            db = sqlite3.connect(self.database_path, timeout=30)
+            db.row_factory = sqlite3.Row
+            try:
+                sql = """
+                    WITH all_news AS (
+                        SELECT post_id, 'trendlyne' AS source, title, content AS text,
+                               author, url, published_at, published_at_utc, symbols,
+                               summary, scraped_at, fetch_status, category AS channel
+                        FROM trendlyne_news
+                        UNION ALL
+                        SELECT post_id, 'twitter' AS source, NULL AS title, text,
+                               author, url, published_at, published_at_utc, symbols,
+                               summary, scraped_at, fetch_status, handle AS channel
+                        FROM twitter_news
+                        UNION ALL
+                        SELECT post_id, 'telegram' AS source, NULL AS title, text,
+                               author, url, published_at, published_at_utc, symbols,
+                               summary, scraped_at, fetch_status, channel
+                        FROM telegram_news
+                    )
+                    SELECT * FROM all_news
+                """
+                where = []
+                params = []
+                if q:
+                    where.append(
+                        "(COALESCE(title,'') LIKE ? OR COALESCE(text,'') LIKE ? "
+                        "OR COALESCE(author,'') LIKE ? OR COALESCE(url,'') LIKE ? "
+                        "OR COALESCE(channel,'') LIKE ? "
+                        "OR COALESCE(published_at,'') LIKE ?)"
+                    )
+                    params += [f"%{q}%"] * 6
+                if symbol:
+                    where.append("COALESCE(symbols,'') LIKE ?")
+                    params.append(f"%{symbol}%")
+                if date:
+                    try:
+                        from datetime import datetime as _dtp
+                        day_iso = _dtp.strptime(date, "%d %b %Y").date().isoformat()
+                    except ValueError:
+                        day_iso = ""
+                    if day_iso:
+                        where.append(
+                            "date(published_at_utc, '+330 minutes') = ?"
+                        )
+                        params.append(day_iso)
+                if where:
+                    sql += " WHERE " + " AND ".join(where)
+                rows = db.execute(sql, params).fetchall()
+                results = [dict(r) for r in rows]
+                try:
+                    severities = {
+                        str(row[0]): row[1]
+                        for row in db.execute(
+                            "SELECT post_id, severity FROM news_alerts"
+                        )
+                    }
+                except sqlite3.Error:
+                    severities = {}
+                for result in results:
+                    result["severity"] = severities.get(str(result.get("post_id")))
+                if tagged:
+                    results = [r for r in results if r.get("severity")]
+                import re as _re
+                from datetime import datetime as _dt
+                def _key(r):
+                    utc = r.get("published_at_utc")
+                    if utc:
+                        try:
+                            return _dt.fromisoformat(utc)
+                        except ValueError:
+                            pass
+                    return _dt.min
+                results.sort(key=_key, reverse=True)
+                results = results[: max(1, min(limit, 500))]
+            finally:
+                db.close()
+            body = json.dumps({"results": results}).encode()
+            self._respond_json(body)
+            return
+
         if route == "/api/concall":
             symbol = query.get("symbol", [""])[0].strip().upper()
             try:

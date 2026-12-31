@@ -67,6 +67,14 @@ file under `docs/` and link it from the log entry.
 - For data edits, run one focused SQL query and show the result.
 - Say clearly what you did not check.
 
+## 7a. Setup instructions for a fresh clone
+
+- When you add a Python package, system tool, model, or data file, update
+  `README.md` (section "New machine setup (fresh clone)") and
+  `scripts/setup_all.sh` in the same change.
+- A clone must work after: `pip install -r requirements.txt` and
+  `./scripts/setup_all.sh`, then copy or rebuild data as README says.
+
 ## 8. Secrets
 
 - Keep API keys in `.env`. Never commit `.env`.

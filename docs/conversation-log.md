@@ -412,3 +412,19 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Checked: `bash -n scripts/setup_all.sh` passed; README edit applied; full install was not run.
 - Open: Nifty 500 concall loader is still running in the background (37/500 at last check).
 - Next: Monitor loader completion, then verify DB counts, RAG status, and run the RAG test.
+## 2026-12-31 - Add Telugu OCR and parallel Telegram backfill; update docs
+
+- Time: 07:56 IST
+- Changed: market_analytics/tools/telegram_news.py (Telugu OCR lang, parallel OCR, --workers, incremental page saves); README.md; scripts/setup_all.sh (tel.traineddata); telegram_news table (backfill running)
+- Checked: py_compile passed; OCR languages show eng+tel; pages=2 run saved rows incrementally; bash -n setup_all.sh passed
+- Open: 6-month Telegram backfill is running in background (logs/telegram_backfill.log); Nifty 500 RAG build run 7 still running; changes not committed
+- Next: Check Telegram backfill log until oldest date reaches June 2026, then verify DB counts and commit changes
+
+## 2026-12-31 - Push Telegram/telugu/threads work and fresh-clone setup docs
+
+- Time: 08:06 IST
+- Changed: README.md (new machine setup); requirements.txt (pytesseract, Pillow); scripts/setup_all.sh (tesseract check, DB note); AGENTS.md (setup rule); CHAT_SUMMARY.md
+- Checked: bash -n scripts/setup_all.sh passed; README and AGENTS edits applied; git status reviewed
+- Open: Telegram 6-month backfill and concall RAG run 7 still running in background
+- Next: Confirm push succeeded; check background jobs later
+

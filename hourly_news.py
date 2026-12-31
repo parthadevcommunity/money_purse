@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent
 SCRIPTS = (
     ("trendlyne_news.py",),
     ("twitter_news.py",),
-    ("telegram_news.py", "--channels-file", "telegram_channels.txt"),
+    ("telegram_news.py", "--channels-file", "telegram_channels.txt", "--months", "6"),
 )
 
 
