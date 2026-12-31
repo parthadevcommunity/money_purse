@@ -406,6 +406,47 @@ def send_telegram(db: sqlite3.Connection, token: str | None = None,
     return {"delivered": len(sent_ids), "errors": errors}
 
 
+def send_ntfy(db: sqlite3.Connection, topic: str | None = None) -> dict[str, Any]:
+    """Send unsent alerts to an ntfy.sh topic, then mark them sent.
+
+    Reads ``NTFY_TOPIC`` from the environment when the argument is not
+    given. ntfy.sh topics are public, so use a hard-to-guess name.
+    """
+    import os as _os
+    topic = topic or _os.environ.get("NTFY_TOPIC")
+    if not topic:
+        return {"delivered": 0, "reason": "missing NTFY_TOPIC"}
+    rows = db.execute(
+        """SELECT id, symbol, severity, score, title, url, published_at_utc
+           FROM news_alerts WHERE sent=0 ORDER BY id"""
+    ).fetchall()
+    if not rows:
+        return {"delivered": 0, "reason": "no unsent alerts"}
+    sent_ids: list[int] = []
+    errors: list[str] = []
+    for row in rows:
+        alert_id, symbol, severity, score, title, url, published_utc = row
+        text = (f"{severity.upper()} {symbol} (score {score})\n"
+                f"{title or ''}\n{url or ''}")
+        try:
+            request = urllib.request.Request(
+                f"https://ntfy.sh/{urllib.parse.quote(topic, safe='')}",
+                data=text.encode("utf-8"), method="POST",
+                headers={"Title": f"{severity.upper()} {symbol}",
+                         "Priority": "high" if severity == "worst" else "default"},
+            )
+            with urllib.request.urlopen(request, timeout=20) as response:
+                response.read()
+            sent_ids.append(alert_id)
+        except Exception as error:  # noqa: BLE001 - network errors are data
+            errors.append(f"{alert_id}: {type(error).__name__}: {error}")
+    if sent_ids:
+        db.executemany("UPDATE news_alerts SET sent=1 WHERE id=?",
+                       [(i,) for i in sent_ids])
+        db.commit()
+    return {"delivered": len(sent_ids), "errors": errors, "topic": topic}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", type=Path, default=DEFAULT_DATABASE)
@@ -428,6 +469,15 @@ def main() -> None:
         "--telegram",
         action="store_true",
         help="Send unsent alerts to Telegram after a write (needs env vars)",
+    )
+    parser.add_argument(
+        "--ntfy",
+        action="store_true",
+        help="Send unsent alerts to ntfy.sh after a write (needs NTFY_TOPIC)",
+    )
+    parser.add_argument(
+        "--ntfy-topic",
+        help="ntfy.sh topic name (default: NTFY_TOPIC env var)",
     )
     parser.add_argument("--alert-log", type=Path, default=DEFAULT_ALERT_LOG)
     parser.add_argument(
@@ -456,6 +506,12 @@ def main() -> None:
         if args.telegram:
             result["telegram"] = (
                 send_telegram(db)
+                if write
+                else {"delivered": 0, "note": "needs --write"}
+            )
+        if args.ntfy:
+            result["ntfy"] = (
+                send_ntfy(db, args.ntfy_topic)
                 if write
                 else {"delivered": 0, "note": "needs --write"}
             )

@@ -78,16 +78,24 @@ def _fetch_and_save(source: str) -> bool:
     return False
 
 
+NTFY_TOPIC = "money-purse-alerts"
+
+
 def _score_alerts(source: str) -> None:
-    # In-process alert scoring + log delivery (no phone).
+    # In-process alert scoring + ntfy delivery + log delivery.
     try:
         import importlib
+        import os as _os
         mod = importlib.import_module("market_analytics.tools.news_alerts")
+        _os.environ.setdefault("NTFY_TOPIC", NTFY_TOPIC)
         db = sqlite3.connect(str(DEFAULT_DATABASE), timeout=60)
         db.row_factory = sqlite3.Row
         try:
             mod.build(db, write=True, recent_days=1)
-            mod.deliver(db)
+            ntfy_report = mod.send_ntfy(db)
+            log_report = mod.deliver(db)
+            print(f"[{source}] alerts: ntfy={ntfy_report.get('delivered', 0)} "
+                  f"log={log_report.get('delivered', 0)}", flush=True)
         finally:
             db.close()
     except Exception as error:  # noqa: BLE001 - keep daemon alive
