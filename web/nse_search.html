@@ -54,6 +54,7 @@
     .tag.miss { color:#fcd34d; border-color:#7a6220 }
     .news li { margin-bottom:8px }
     .news li .when { color:var(--muted); font-size:12px }
+    .news-title { font-size:13px; font-weight:600; line-height:1.3; color:var(--text); margin-bottom:4px; word-break:break-word }
     .block h3 { margin:0 0 8px; font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted) }
     .block p { margin:6px 0 }
     .status-line { margin:8px 0; font-size:12px; color:var(--muted) }
@@ -481,7 +482,7 @@ function newsRow(r, titleKey){
   const symbols = r.symbols ? `<div class="symbols">Symbols: ${escapeHtml(r.symbols)}</div>` : '';
   return `<div class="result">
     ${tagsHtml(r)}
-    <div class="symbol">${title}</div>
+    <div class="news-title">${title}</div>
     <div class="company">${bits}${extra ? ' · ' + escapeHtml(extra) : ''}</div>
     ${body ? `<div class="meta clamp">${body}</div>` : ''}
     ${symbols}
