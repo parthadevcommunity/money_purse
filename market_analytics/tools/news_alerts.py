@@ -378,7 +378,8 @@ def send_telegram(db: sqlite3.Connection, token: str | None = None,
     if not token or not chat_id:
         return {"delivered": 0, "reason": "missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID"}
     rows = db.execute(
-        """SELECT id, symbol, severity, score, title, url, published_at_utc
+        """SELECT id, symbol, severity, score, title, url, published_at_utc,
+                  source, summary
            FROM news_alerts WHERE sent=0 ORDER BY id"""
     ).fetchall()
     if not rows:
@@ -386,9 +387,9 @@ def send_telegram(db: sqlite3.Connection, token: str | None = None,
     sent_ids: list[int] = []
     errors: list[str] = []
     for row in rows:
-        alert_id, symbol, severity, score, title, url, published_utc = row
-        text = (f"{severity.upper()} {symbol} (score {score})\n"
-                f"{title or ''}\n{url or ''}")
+        alert_id, symbol, severity, score, title, url, published_utc, source, summary = row
+        _, text = _format_alert(symbol, severity, score, title, summary, source,
+                                url, published_utc)
         payload = urllib.parse.urlencode({
             "chat_id": chat_id, "text": text, "disable_web_page_preview": "true",
         }).encode("ascii")
@@ -409,6 +410,30 @@ def send_telegram(db: sqlite3.Connection, token: str | None = None,
     return {"delivered": len(sent_ids), "errors": errors}
 
 
+def _format_alert(symbol, severity, score, title, summary, source, url,
+                  published_utc) -> tuple[str, str]:
+    """Return (title, body) for a phone alert."""
+    emoji = "🟢" if severity == "great" else "🔴"
+    headline = (title or "").strip()
+    if len(headline) > 120:
+        headline = headline[:117] + "…"
+    pub = _ist(published_utc) or ""
+    lines = [f"{emoji} {severity.upper()} · {symbol}  (score {score})"]
+    if headline:
+        lines.append(headline)
+    meta = " · ".join(part for part in (source, pub) if part)
+    if meta:
+        lines.append(meta)
+    if summary and summary.strip() and summary.strip() != headline:
+        short = summary.strip()
+        if len(short) > 180:
+            short = short[:177] + "…"
+        lines.append(short)
+    if url:
+        lines.append(url)
+    return f"{severity.upper()} {symbol}", "\n".join(lines)
+
+
 def send_ntfy(db: sqlite3.Connection, topic: str | None = None) -> dict[str, Any]:
     """Send unsent alerts to an ntfy.sh topic, then mark them sent.
 
@@ -420,7 +445,8 @@ def send_ntfy(db: sqlite3.Connection, topic: str | None = None) -> dict[str, Any
     if not topic:
         return {"delivered": 0, "reason": "missing NTFY_TOPIC"}
     rows = db.execute(
-        """SELECT id, symbol, severity, score, title, url, published_at_utc
+        """SELECT id, symbol, severity, score, title, url, published_at_utc,
+                  source, summary
            FROM news_alerts WHERE sent=0 ORDER BY id"""
     ).fetchall()
     if not rows:
@@ -428,15 +454,16 @@ def send_ntfy(db: sqlite3.Connection, topic: str | None = None) -> dict[str, Any
     sent_ids: list[int] = []
     errors: list[str] = []
     for row in rows:
-        alert_id, symbol, severity, score, title, url, published_utc = row
-        text = (f"{severity.upper()} {symbol} (score {score})\n"
-                f"{title or ''}\n{url or ''}")
+        alert_id, symbol, severity, score, title, url, published_utc, source, summary = row
+        _, text = _format_alert(symbol, severity, score, title, summary, source,
+                                url, published_utc)
         try:
             request = urllib.request.Request(
                 f"https://ntfy.sh/{urllib.parse.quote(topic, safe='')}",
                 data=text.encode("utf-8"), method="POST",
                 headers={"Title": f"{severity.upper()} {symbol}",
-                         "Priority": "high" if severity == "worst" else "default"},
+                         "Priority": "high" if severity == "worst" else "default",
+                         "Markdown": "yes"},
             )
             with urllib.request.urlopen(request, timeout=20) as response:
                 response.read()
