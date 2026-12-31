@@ -445,7 +445,7 @@ def _format_alert(symbol, severity, score, title, summary, source, url,
         lines.append(short)
     if url:
         lines.append(url)
-    return f"{emoji} {severity.upper()} · {symbol} (score {score})", "\n".join(lines)
+    return f"{emoji} {symbol} (score {score})", "\n".join(lines)
 
 
 def send_ntfy(db: sqlite3.Connection, topic: str | None = None) -> dict[str, Any]:
