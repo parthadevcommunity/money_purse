@@ -242,6 +242,63 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 "symbols": sorted(collected),
             }).encode())
             return
+        if route == "/api/portfolio/import-angelone":
+            import os
+            import sys
+            sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+            from market_analytics.tools.angelone_portfolio_import import (
+                load_local_env, login, fetch_holdings, _symbol_of, _public_ip,
+            )
+            load_local_env()
+            api_key = os.environ.get("ANGEL_API_KEY")
+            client_code = os.environ.get("ANGEL_CLIENT_CODE")
+            password = os.environ.get("ANGEL_PASSWORD")
+            totp = query.get("totp", [""])[0].strip()
+            if not totp:
+                totp = os.environ.get("ANGEL_TOTP")
+            totp_secret = os.environ.get("ANGEL_TOTP_SECRET")
+            if totp_secret and not totp:
+                from market_analytics.tools.angelone_portfolio_import import totp_code
+                totp = totp_code(totp_secret)
+            if not (api_key and client_code and password and totp):
+                self._respond_json(json.dumps({"error": "Angel One credentials or TOTP missing"}).encode(), 400)
+                return
+            public_ip = _public_ip()
+            try:
+                jwt = login(api_key, client_code, password, totp, public_ip)
+                rows = fetch_holdings(api_key, jwt, public_ip)
+            except Exception as exc:  # noqa: BLE001
+                self._respond_json(json.dumps({"error": str(exc)}).encode(), 500)
+                return
+            collected = {}
+            for row in rows:
+                sym = _symbol_of(row)
+                if sym:
+                    collected[sym] = row
+            db = sqlite3.connect(self.database_path, timeout=30)
+            try:
+                db.execute(
+                    "CREATE TABLE IF NOT EXISTS portfolio_stocks ("
+                    "symbol TEXT PRIMARY KEY, added_at TEXT NOT NULL)"
+                )
+                now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                added = 0
+                for sym in collected:
+                    cur = db.execute(
+                        "INSERT OR IGNORE INTO portfolio_stocks (symbol, added_at) VALUES (?, ?)",
+                        (sym, now),
+                    )
+                    added += cur.rowcount
+                db.commit()
+            finally:
+                db.close()
+            self._respond_json(json.dumps({
+                "ok": True,
+                "imported": added,
+                "total": len(collected),
+                "symbols": sorted(collected),
+            }).encode())
+            return
 
         if route == "/api/news/dates":
             db = sqlite3.connect(self.database_path, timeout=30)

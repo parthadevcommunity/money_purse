@@ -154,6 +154,7 @@
       <input id="pf-add" type="text" placeholder="Add symbol, e.g. RELIANCE" style="max-width:180px">
       <button id="pf-add-btn" type="button">Add</button>
       <button id="pf-import-btn" type="button">Import from Upstox</button>
+      <button id="pf-import-angel-btn" type="button">Import from Angel One</button>
       <span id="pf-status" class="status-line"></span>
     </div>
     <div id="pf-list" style="margin-top:8px;font-size:12px"></div>
@@ -746,6 +747,19 @@ if(hashSymbol === 'SYSTEM' || hashSymbol === 'BACKEND'){
     status.textContent = 'Importing from Upstox...';
     try {
       const r = await fetch('/api/portfolio/import-upstox');
+      const d = await r.json();
+      if(d.error){ status.textContent = 'Error: ' + d.error; return; }
+      status.textContent = 'Imported ' + d.imported + ' new (' + d.total + ' total).';
+      loadPortfolio();
+    } catch(e){ status.textContent = 'Import failed.'; }
+  });
+  document.querySelector('#pf-import-angel-btn').addEventListener('click', async () => {
+    const status = document.querySelector('#pf-status');
+    const totp = window.prompt('Enter current Angel One TOTP (6 digits):');
+    if(!totp) return;
+    status.textContent = 'Importing from Angel One...';
+    try {
+      const r = await fetch('/api/portfolio/import-angelone?totp=' + encodeURIComponent(totp.trim()));
       const d = await r.json();
       if(d.error){ status.textContent = 'Error: ' + d.error; return; }
       status.textContent = 'Imported ' + d.imported + ' new (' + d.total + ' total).';
