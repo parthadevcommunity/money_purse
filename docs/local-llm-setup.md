@@ -91,7 +91,7 @@ On macOS you can also let the setup script install it:
 # start server, pull model, test
 ./scripts/setup_local_llm.sh
 
-# also build the tuned model from Modelfile.money_purse
+# tuned model (Modelfile.money_purse) is no longer used
 ./scripts/setup_local_llm.sh --build-analyst
 
 # use a different model or host
@@ -143,8 +143,8 @@ again after a crash. It does not start Ollama.
 
 ## The tuned model (optional)
 
-`Modelfile.money_purse` holds a short SQL prompt with schema rules. Build it
-when you want the rules in direct chat:
+The old Modelfile.money_purse was removed. Tuning is done in the Python
+prompts (db_ask, concall_ai).
 
 ```bash
 ollama pull qwen3:8b
