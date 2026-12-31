@@ -395,7 +395,7 @@ def send_telegram(db: sqlite3.Connection, token: str | None = None,
         if not claimed:
             continue
         _, text = _format_alert(symbol, severity, score, title, summary, source,
-                                url, published_utc, markdown=False)
+                                url, published_utc)
         payload = urllib.parse.urlencode({
             "chat_id": chat_id, "text": text, "disable_web_page_preview": "true",
         }).encode("ascii")
@@ -415,7 +415,7 @@ def send_telegram(db: sqlite3.Connection, token: str | None = None,
 
 
 def _format_alert(symbol, severity, score, title, summary, source, url,
-                  published_utc, markdown: bool = False) -> tuple[str, str]:
+                  published_utc) -> tuple[str, str]:
     """Return (title, body) for a phone alert."""
     emoji = "🟢" if severity == "great" else "🔴"
     headline = (title or "").strip()
@@ -434,10 +434,7 @@ def _format_alert(symbol, severity, score, title, summary, source, url,
             short = short[:177] + "…"
         lines.append(short)
     if url:
-        if markdown:
-            lines.append(f"[Open filing]({url})")
-        else:
-            lines.append(url)
+        lines.append(url)
     return f"{severity.upper()} {symbol}", "\n".join(lines)
 
 
@@ -470,7 +467,7 @@ def send_ntfy(db: sqlite3.Connection, topic: str | None = None) -> dict[str, Any
         if not claimed:
             continue
         _, text = _format_alert(symbol, severity, score, title, summary, source,
-                                url, published_utc, markdown=True)
+                                url, published_utc)
         try:
             request = urllib.request.Request(
                 f"https://ntfy.sh/{urllib.parse.quote(topic, safe='')}",
