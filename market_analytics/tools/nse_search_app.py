@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 import sqlite3
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -155,6 +156,47 @@ class NseSearchHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         route = urlparse(self.path).path
         query = parse_qs(urlparse(self.path).query)
+
+        # Portfolio management endpoints.
+        if route == "/api/portfolio":
+            db = sqlite3.connect(self.database_path, timeout=30)
+            db.row_factory = sqlite3.Row
+            try:
+                rows = db.execute(
+                    "SELECT symbol, added_at FROM portfolio_stocks ORDER BY added_at DESC"
+                ).fetchall()
+            finally:
+                db.close()
+            body = json.dumps({"symbols": [r["symbol"] for r in rows],
+                               "items": [dict(r) for r in rows]}).encode()
+            self._respond_json(body)
+            return
+        if route == "/api/portfolio/add":
+            sym = query.get("symbol", [""])[0].strip().upper()
+            if not sym:
+                self._respond_json(json.dumps({"error": "symbol required"}).encode(), 400)
+                return
+            db = sqlite3.connect(self.database_path, timeout=30)
+            try:
+                db.execute(
+                    "INSERT OR IGNORE INTO portfolio_stocks (symbol, added_at) VALUES (?, ?)",
+                    (sym, datetime.now(timezone.utc).isoformat(timespec="seconds")),
+                )
+                db.commit()
+            finally:
+                db.close()
+            self._respond_json(json.dumps({"ok": True, "symbol": sym}).encode())
+            return
+        if route == "/api/portfolio/remove":
+            sym = query.get("symbol", [""])[0].strip().upper()
+            db = sqlite3.connect(self.database_path, timeout=30)
+            try:
+                db.execute("DELETE FROM portfolio_stocks WHERE symbol = ?", (sym,))
+                db.commit()
+            finally:
+                db.close()
+            self._respond_json(json.dumps({"ok": True, "symbol": sym}).encode())
+            return
 
         if route == "/api/news/dates":
             db = sqlite3.connect(self.database_path, timeout=30)
@@ -678,6 +720,17 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                     result["severity"] = severities.get(str(result.get("post_id")))
                 if tagged:
                     results = [r for r in results if r.get("severity")]
+                portfolio = query.get("portfolio", [""])[0].strip().lower() in ("1", "true", "yes")
+                if portfolio:
+                    pf_rows = db.execute("SELECT symbol FROM portfolio_stocks").fetchall()
+                    pf_syms = {str(r[0]).upper() for r in pf_rows}
+                    results = [
+                        r for r in results
+                        if any(
+                            s.strip().upper() in pf_syms
+                            for s in (r.get("symbols") or "").split(",")
+                        )
+                    ]
                 import re as _re
                 from datetime import datetime as _dt
                 def _key(r):
@@ -792,6 +845,17 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                     result["severity"] = severities.get(str(result.get("post_id")))
                 if tagged:
                     results = [r for r in results if r.get("severity")]
+                portfolio = query.get("portfolio", [""])[0].strip().lower() in ("1", "true", "yes")
+                if portfolio:
+                    pf_rows = db.execute("SELECT symbol FROM portfolio_stocks").fetchall()
+                    pf_syms = {str(r[0]).upper() for r in pf_rows}
+                    results = [
+                        r for r in results
+                        if any(
+                            s.strip().upper() in pf_syms
+                            for s in (r.get("symbols") or "").split(",")
+                        )
+                    ]
                 import re as _re
                 from datetime import datetime as _dt
                 def _key(r):
@@ -1322,6 +1386,14 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8790)
     parser.add_argument("--database", type=Path, default=DATABASE)
     args = parser.parse_args()
+    # Ensure portfolio table exists.
+    _db = sqlite3.connect(args.database, timeout=30)
+    _db.execute(
+        "CREATE TABLE IF NOT EXISTS portfolio_stocks ("
+        "symbol TEXT PRIMARY KEY, added_at TEXT NOT NULL)"
+    )
+    _db.commit()
+    _db.close()
     NseSearchHandler.database_path = args.database
     server = ThreadingHTTPServer(("127.0.0.1", args.port), NseSearchHandler)
     print(f"NSE search index: {args.database}\nOpen http://127.0.0.1:{args.port} (Ctrl+C to stop)")

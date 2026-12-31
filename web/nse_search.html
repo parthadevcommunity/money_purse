@@ -141,10 +141,20 @@
     <div id="cmp-status" class="status" style="margin-top:8px"></div>
     <div id="cmp-result"></div>
   </div>
+  <div class="block" id="portfolio-block" style="margin-bottom:12px">
+    <h3>Portfolio stocks</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input id="pf-add" type="text" placeholder="Add symbol, e.g. RELIANCE" style="max-width:180px">
+      <button id="pf-add-btn" type="button">Add</button>
+      <span id="pf-status" class="status-line"></span>
+    </div>
+    <div id="pf-list" style="margin-top:8px;font-size:12px"></div>
+  </div>
   <div class="toolbar">
     <select id="mode" aria-label="Search mode">
       <option value="news">News</option>
       <option value="all" selected>All news</option>
+      <option value="portfolio">Portfolio news</option>
       <option value="nse-news">NSE filings</option>
       <option value="bse-news">BSE filings</option>
       <option value="twitter">Twitter</option>
@@ -359,12 +369,13 @@ async function doSearch(q){
     } catch(e){ res.innerHTML = '<div class="empty">Search failed.</div>'; }
     return;
   }
-  if(mode === 'all'){
+  if(mode === 'all' || mode === 'portfolio'){
     const date = currentDate();
     const params = new URLSearchParams();
     if(q) params.set('q', q);
     if(date) params.set('date', date);
     if(taggedOnly()) params.set('tagged','1');
+    if(mode === 'portfolio') params.set('portfolio','1');
     params.set('limit','50');
     try {
       const r = await fetch(`/api/all-news?${params.toString()}`);
@@ -651,6 +662,38 @@ if(hashSymbol === 'SYSTEM' || hashSymbol === 'BACKEND'){
   loadDates();
   showBrief(hashSymbol);
 } else {
+  // Portfolio management
+  async function loadPortfolio(){
+    try {
+      const r = await fetch('/api/portfolio');
+      const d = await r.json();
+      const list = d.symbols || [];
+      const el = document.querySelector('#pf-list');
+      el.innerHTML = list.length ? list.map(s =>
+        `<span style="display:inline-block;margin:2px 4px;padding:2px 8px;border:1px solid var(--line);border-radius:999px">${escapeHtml(s)} <a href="#" data-sym="${escapeHtml(s)}" class="pf-remove" style="color:var(--bad);text-decoration:none">×</a></span>`
+      ).join('') : '<span class="status-line">No portfolio stocks yet.</span>';
+      for(const a of el.querySelectorAll('.pf-remove')){
+        a.addEventListener('click', async (e) => {
+          e.preventDefault();
+          const sym = a.dataset.sym;
+          await fetch('/api/portfolio/remove?symbol=' + encodeURIComponent(sym));
+          loadPortfolio();
+          doSearch(document.querySelector('#q').value.trim());
+        });
+      }
+    } catch(e){}
+  }
+  document.querySelector('#pf-add-btn').addEventListener('click', async () => {
+    const sym = document.querySelector('#pf-add').value.trim().toUpperCase();
+    if(!sym) return;
+    await fetch('/api/portfolio/add?symbol=' + encodeURIComponent(sym));
+    document.querySelector('#pf-add').value = '';
+    document.querySelector('#pf-status').textContent = 'Added ' + sym;
+    loadPortfolio();
+    doSearch(document.querySelector('#q').value.trim());
+  });
+  loadPortfolio();
+
   loadDates().then(() => doSearch(''));
 }
 

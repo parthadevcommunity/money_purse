@@ -458,6 +458,13 @@ def send_ntfy(db: sqlite3.Connection, topic: str | None = None) -> dict[str, Any
     topic = topic or _os.environ.get("NTFY_TOPIC")
     if not topic:
         return {"delivered": 0, "reason": "missing NTFY_TOPIC"}
+    portfolio_topic = _os.environ.get("NTFY_PORTFOLIO_TOPIC", "partha_portfolio_news")
+    # Portfolio symbols (best-effort; table may not exist yet).
+    try:
+        pf_rows = db.execute("SELECT symbol FROM portfolio_stocks").fetchall()
+        pf_syms = {str(r[0]).upper() for r in pf_rows}
+    except sqlite3.Error:
+        pf_syms = set()
     rows = db.execute(
         """SELECT id, symbol, severity, score, title, url, published_at_utc,
                   source, summary
@@ -487,6 +494,7 @@ def send_ntfy(db: sqlite3.Connection, topic: str | None = None) -> dict[str, Any
         if url:
             headers["Click"] = url
             headers["Actions"] = f"view, Open filing, {url}"
+        ok = True
         try:
             request = urllib.request.Request(
                 f"https://ntfy.sh/{urllib.parse.quote(topic, safe='')}",
@@ -497,10 +505,22 @@ def send_ntfy(db: sqlite3.Connection, topic: str | None = None) -> dict[str, Any
                 response.read()
             sent_ids.append(alert_id)
         except Exception as error:  # noqa: BLE001 - network errors are data
-            # Un-claim so the next run retries.
+            ok = False
             db.execute("UPDATE news_alerts SET sent=0 WHERE id=?", (alert_id,))
             db.commit()
             errors.append(f"{alert_id}: {type(error).__name__}: {error}")
+        # Also push portfolio-symbol alerts to the portfolio channel.
+        if ok and portfolio_topic and (symbol or "").upper() in pf_syms:
+            try:
+                preq = urllib.request.Request(
+                    f"https://ntfy.sh/{urllib.parse.quote(portfolio_topic, safe='')}",
+                    data=text.encode("utf-8"), method="POST",
+                    headers=headers,
+                )
+                with urllib.request.urlopen(preq, timeout=20) as response:
+                    response.read()
+            except Exception as error:  # noqa: BLE001
+                errors.append(f"{alert_id} (portfolio): {type(error).__name__}: {error}")
     return {"delivered": len(sent_ids), "errors": errors, "topic": topic}
 
 
