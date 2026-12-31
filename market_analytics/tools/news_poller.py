@@ -78,7 +78,7 @@ def _fetch_and_save(source: str) -> bool:
     return False
 
 
-NTFY_TOPIC = "money-purse-alerts"
+NTFY_TOPIC = "partha_stock_news"
 
 
 def _score_alerts(source: str) -> None:
