@@ -153,6 +153,7 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <input id="pf-add" type="text" placeholder="Add symbol, e.g. RELIANCE" style="max-width:180px">
       <button id="pf-add-btn" type="button">Add</button>
+      <button id="pf-import-btn" type="button">Import from Upstox</button>
       <span id="pf-status" class="status-line"></span>
     </div>
     <div id="pf-list" style="margin-top:8px;font-size:12px"></div>
@@ -739,6 +740,17 @@ if(hashSymbol === 'SYSTEM' || hashSymbol === 'BACKEND'){
     document.querySelector('#pf-status').textContent = 'Added ' + sym;
     loadPortfolio();
     doSearch(document.querySelector('#q').value.trim());
+  });
+  document.querySelector('#pf-import-btn').addEventListener('click', async () => {
+    const status = document.querySelector('#pf-status');
+    status.textContent = 'Importing from Upstox...';
+    try {
+      const r = await fetch('/api/portfolio/import-upstox');
+      const d = await r.json();
+      if(d.error){ status.textContent = 'Error: ' + d.error; return; }
+      status.textContent = 'Imported ' + d.imported + ' new (' + d.total + ' total).';
+      loadPortfolio();
+    } catch(e){ status.textContent = 'Import failed.'; }
   });
   loadPortfolio();
 

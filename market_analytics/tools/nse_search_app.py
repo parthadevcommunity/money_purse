@@ -197,6 +197,51 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 db.close()
             self._respond_json(json.dumps({"ok": True, "symbol": sym}).encode())
             return
+        if route == "/api/portfolio/import-upstox":
+            import os
+            import sys
+            sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+            from market_analytics.tools.upstox_portfolio_import import load_local_env, HOLDINGS_URL, POSITIONS_URL, _get, _symbol_of
+            load_local_env()
+            token = os.environ.get("UPSTOX_ACCESS_TOKEN")
+            if not token:
+                self._respond_json(json.dumps({"error": "UPSTOX_ACCESS_TOKEN not set in .env"}).encode(), 400)
+                return
+            collected = {}
+            for url, label in ((HOLDINGS_URL, "holdings"), (POSITIONS_URL, "positions")):
+                try:
+                    rows = _get(url, token)
+                except Exception as exc:  # noqa: BLE001
+                    self._respond_json(json.dumps({"error": f"{label}: {exc}"}).encode(), 500)
+                    return
+                for row in rows:
+                    sym = _symbol_of(row)
+                    if sym:
+                        collected[sym] = row
+            db = sqlite3.connect(self.database_path, timeout=30)
+            try:
+                db.execute(
+                    "CREATE TABLE IF NOT EXISTS portfolio_stocks ("
+                    "symbol TEXT PRIMARY KEY, added_at TEXT NOT NULL)"
+                )
+                now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                added = 0
+                for sym in collected:
+                    cur = db.execute(
+                        "INSERT OR IGNORE INTO portfolio_stocks (symbol, added_at) VALUES (?, ?)",
+                        (sym, now),
+                    )
+                    added += cur.rowcount
+                db.commit()
+            finally:
+                db.close()
+            self._respond_json(json.dumps({
+                "ok": True,
+                "imported": added,
+                "total": len(collected),
+                "symbols": sorted(collected),
+            }).encode())
+            return
 
         if route == "/api/news/dates":
             db = sqlite3.connect(self.database_path, timeout=30)
