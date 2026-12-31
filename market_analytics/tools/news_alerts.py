@@ -468,13 +468,19 @@ def send_ntfy(db: sqlite3.Connection, topic: str | None = None) -> dict[str, Any
             continue
         _, text = _format_alert(symbol, severity, score, title, summary, source,
                                 url, published_utc)
+        headers = {
+            "Title": f"{severity.upper()} {symbol}",
+            "Priority": "high" if severity == "worst" else "default",
+            "Markdown": "yes",
+        }
+        if url:
+            headers["Click"] = url
+            headers["Actions"] = f"view, Open filing, {url}"
         try:
             request = urllib.request.Request(
                 f"https://ntfy.sh/{urllib.parse.quote(topic, safe='')}",
                 data=text.encode("utf-8"), method="POST",
-                headers={"Title": f"{severity.upper()} {symbol}",
-                         "Priority": "high" if severity == "worst" else "default",
-                         "Markdown": "yes"},
+                headers=headers,
             )
             with urllib.request.urlopen(request, timeout=20) as response:
                 response.read()
