@@ -478,9 +478,11 @@ def send_ntfy(db: sqlite3.Connection, topic: str | None = None) -> dict[str, Any
             continue
         _, text = _format_alert(symbol, severity, score, title, summary, source,
                                 url, published_utc)
+        tag = "green_circle" if severity == "great" else "red_circle"
         headers = {
-            "Title": f"{severity.upper()} {symbol}",
+            "Title": f"{symbol} (score {score})",
             "Priority": "high" if severity == "worst" else "default",
+            "Tags": tag,
         }
         if url:
             headers["Click"] = url
