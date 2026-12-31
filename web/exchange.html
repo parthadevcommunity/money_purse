@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exchange filings</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #0b0f14; color: #e6e6e6; }
+  h1 { font-size: 18px; margin: 0 0 12px; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  select, input { background: #1a2028; color: #e6e6e6; border: 1px solid #2a3440; border-radius: 6px; padding: 6px 8px; }
+  .row { background: #121820; border: 1px solid #1f2933; border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+  .title { font-weight: 600; margin-bottom: 4px; }
+  .meta { font-size: 12px; color: #9aa4b2; margin-bottom: 4px; }
+  .sym { display: inline-block; background: #1f3a5f; color: #cfe3ff; border-radius: 4px; padding: 1px 6px; margin-right: 4px; font-size: 11px; }
+  .chip { display: inline-block; border-radius: 4px; padding: 1px 6px; font-size: 11px; margin-right: 4px; }
+  .chip.nse { background: #1f5f3a; color: #cfffe3; }
+  .chip.bse { background: #5f3a1f; color: #ffe3cf; }
+  a { color: #7ab8ff; }
+  .empty { color: #9aa4b2; padding: 20px; text-align: center; }
+</style>
+</head>
+<body>
+<h1>Exchange filings (NSE / BSE)</h1>
+<div class="bar">
+  <select id="exchange"><option value="all">All</option><option value="nse" selected>NSE</option><option value="bse">BSE</option></select>
+  <select id="date"></select>
+  <input id="q" placeholder="Search filings…" style="flex:1;min-width:180px">
+  <label><input type="checkbox" id="tagged"> Tagged only</label>
+  <button onclick="load()">Search</button>
+</div>
+<div id="results"></div>
+<script>
+const res = document.getElementById('results');
+async function loadDates(){
+  const ex = document.getElementById('exchange').value;
+  const r = await fetch(`/api/exchange/dates?exchange=${ex}`);
+  const d = await r.json();
+  const sel = document.getElementById('date');
+  sel.innerHTML = (d.dates||[]).map(x=>`<option value="${x}">${x}</option>`).join('');
+  if(!sel.options.length) sel.innerHTML = '<option value="">All dates</option>';
+}
+async function load(){
+  const ex = document.getElementById('exchange').value;
+  const q = document.getElementById('q').value.trim();
+  const date = document.getElementById('date').value;
+  const tagged = document.getElementById('tagged').checked;
+  const params = new URLSearchParams({exchange: ex, limit: '50'});
+  if(q) params.set('q', q);
+  if(date) params.set('date', date);
+  if(tagged) params.set('tagged','1');
+  const r = await fetch(`/api/exchange?${params}`);
+  const d = await r.json();
+  const rows = d.results || [];
+  if(!rows.length){ res.innerHTML = '<div class="empty">No filings.</div>'; return; }
+  res.innerHTML = rows.map(r=>{
+    const syms = (r.symbols||'').split(',').filter(Boolean).map(s=>`<span class="sym">${s}</span>`).join('');
+    const src = (r.source||r.exchange||'').toLowerCase();
+    const chip = src==='bse'?'bse':'nse';
+    return `<div class="row">
+      <div class="title">${r.title||r.text||''}</div>
+      <div class="meta"><span class="chip ${chip}">${src}</span> ${r.company||''} · ${r.published_at_utc?new Date(r.published_at_utc).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):''} · inserted ${r.scraped_at||''}</div>
+      <div>${syms}</div>
+      ${r.url?`<div><a href="${r.url}" target="_blank">Open filing</a></div>`:''}
+    </div>`;
+  }).join('');
+}
+document.getElementById('exchange').addEventListener('change', loadDates);
+loadDates().then(load);
+</script>
+</body>
+</html>
+EOF
+echo done

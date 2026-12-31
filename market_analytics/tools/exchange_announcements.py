@@ -179,6 +179,7 @@ def fetch_bse() -> list[dict[str, Any]]:
                 "exchange": "BSE",
                 "symbol": None,
                 "company": company or None,
+                "scripcode": scrip or None,
                 "title": desc or title,
                 "text": desc or title,
                 "url": link,
@@ -197,6 +198,7 @@ def _ensure_schema(db: sqlite3.Connection) -> None:
             exchange TEXT,
             symbol TEXT,
             company TEXT,
+            scripcode TEXT,
             title TEXT,
             text TEXT,
             url TEXT,
@@ -217,6 +219,9 @@ def _ensure_schema(db: sqlite3.Connection) -> None:
     db.execute(
         "CREATE INDEX IF NOT EXISTS idx_exch_symbols ON exchange_announcements(symbols)"
     )
+    cols = {r[1] for r in db.execute("PRAGMA table_info(exchange_announcements)")}
+    if "scripcode" not in cols:
+        db.execute("ALTER TABLE exchange_announcements ADD COLUMN scripcode TEXT")
     ensure_news_columns(db, "exchange_announcements")
     db.commit()
 
@@ -255,7 +260,7 @@ def save(db: sqlite3.Connection, rows: list[dict[str, Any]]) -> int:
             continue
         db.execute(
             """INSERT OR IGNORE INTO exchange_announcements(
-                post_id, exchange, symbol, company, title, text, url, category,
+                post_id, exchange, symbol, company, scripcode, title, text, url, category,
                 published_at, published_at_utc, scraped_at, symbols, summary,
                 source, fetch_status, fetch_error
             ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
@@ -264,6 +269,7 @@ def save(db: sqlite3.Connection, rows: list[dict[str, Any]]) -> int:
                 row.get("exchange"),
                 row.get("symbol"),
                 row.get("company"),
+                row.get("scripcode"),
                 title,
                 text,
                 row.get("url"),

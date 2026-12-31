@@ -91,7 +91,7 @@ def _score_alerts(source: str) -> None:
         db = sqlite3.connect(str(DEFAULT_DATABASE), timeout=60)
         db.row_factory = sqlite3.Row
         try:
-            mod.build(db, write=True, recent_days=1)
+            mod.build(db, write=True, recent_days=1, high_impact_only=True)
             ntfy_report = mod.send_ntfy(db)
             log_report = mod.deliver(db)
             print(f"[{source}] alerts: ntfy={ntfy_report.get('delivered', 0)} "

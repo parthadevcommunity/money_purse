@@ -198,7 +198,8 @@ def _news_rows(db: sqlite3.Connection,
 
 
 def build(db: sqlite3.Connection, write: bool = False,
-          recent_days: int | None = None) -> dict[str, Any]:
+          recent_days: int | None = None,
+          high_impact_only: bool = False) -> dict[str, Any]:
     _ensure_schema(db)
     now = datetime.now(IST).isoformat(timespec="seconds")
     alerts: list[dict[str, Any]] = []
@@ -207,6 +208,8 @@ def build(db: sqlite3.Connection, write: bool = False,
 
     for row in news_rows:
         score, impact = score_text(row["text"])
+        if high_impact_only and impact == 0:
+            continue
         severity = _severity(score, impact)
         if severity is None:
             continue
@@ -489,6 +492,10 @@ def main() -> None:
         "--all", action="store_true",
         help="Score every news row, ignoring --recent-days.",
     )
+    parser.add_argument(
+        "--high-impact-only", action="store_true",
+        help="Only alert on items with a high-impact keyword.",
+    )
     args = parser.parse_args()
     write = args.write and not args.dry_run
     recent_days = None if args.all else (args.recent_days or None)
@@ -496,7 +503,8 @@ def main() -> None:
         recent_days = None
     db = sqlite3.connect(args.database, timeout=60)
     try:
-        result = build(db, write=write, recent_days=recent_days)
+        result = build(db, write=write, recent_days=recent_days,
+                       high_impact_only=args.high_impact_only)
         if args.deliver:
             result["delivery"] = (
                 deliver(db, args.alert_log)

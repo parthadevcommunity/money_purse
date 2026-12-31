@@ -265,6 +265,18 @@ class SymbolTagger:
             for word, syms in self.first_word_options.items()
             if len(syms) == 1
         }
+        # List of (normalized name, symbol) for fuzzy matching of company hints.
+        self._nse_name_list: list[tuple[str, str]] = []
+        try:
+            for symbol, company, aliases in db.execute(
+                "SELECT symbol, company, aliases FROM nse_search_index"
+            ).fetchall():
+                if company:
+                    self._nse_name_list.append(
+                        (_normalize_name(company), (symbol or "").strip().upper())
+                    )
+        except sqlite3.Error:
+            pass
         self.first_word_patterns = [
             (
                 re.compile(
@@ -308,6 +320,18 @@ class SymbolTagger:
         first_word = key_no_the.split()[0] if key_no_the else ""
         if len(first_word) >= 5 and first_word in self.first_word_to_symbol:
             found.add(self.first_word_to_symbol[first_word])
+        # Fuzzy fallback for company hints that differ slightly in spelling.
+        if not found and len(key_no_the) >= 6 and self._nse_name_list:
+            import difflib
+            candidates = [ns for ns in self._nse_name_list
+                          if ns[0] and ns[0][0] == key_no_the[0]]
+            if not candidates:
+                candidates = self._nse_name_list
+            names = [c[0] for c in candidates]
+            matches = difflib.get_close_matches(key_no_the, names, n=1, cutoff=0.88)
+            if matches:
+                idx = names.index(matches[0])
+                found.add(candidates[idx][1])
         return found
 
     def _text_symbols(self, text: str) -> set[str]:
@@ -406,9 +430,28 @@ def retag_untagged(db: sqlite3.Connection) -> dict[str, int]:
     """Fill ``symbols`` for rows that have no tag yet, using the current index."""
     tagger = SymbolTagger(db)
     result: dict[str, int] = {}
-    for table in ("trendlyne_news", "twitter_news", "telegram_news"):
+    for table in ("trendlyne_news", "twitter_news", "telegram_news", "exchange_announcements"):
         if not _table_exists(db, table):
             result[table] = 0
+            continue
+        if table == "exchange_announcements":
+            rows = db.execute(
+                "SELECT post_id, title, text, company, symbol "
+                "FROM exchange_announcements "
+                "WHERE symbols IS NULL OR trim(symbols)=''"
+            ).fetchall()
+            changed = 0
+            for post_id, title, body, company, symbol in rows:
+                tagged = tagger.tag(f"{title or ''} {body or ''}", company or symbol)
+                if not tagged and symbol:
+                    tagged = symbol
+                if tagged:
+                    db.execute(
+                        "UPDATE exchange_announcements SET symbols=? WHERE post_id=?",
+                        (tagged, post_id),
+                    )
+                    changed += 1
+            result[table] = changed
             continue
         rows = db.execute(
             f"SELECT post_id, {_text_expr(table)}, {_title_expr(table)}, "
