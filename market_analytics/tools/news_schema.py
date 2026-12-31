@@ -242,6 +242,9 @@ class SymbolTagger:
             ("kwality wall", "KWIL"),
             ("kwality walls", "KWIL"),
             ("simplex infra", "SIMPLEXINF"),
+            ("vertis", "VERTIS"),
+            ("vertis infrastructure trust", "VERTIS"),
+            ("highways infrastructure trust", "VERTIS"),
         )
         for term, symbol in manual_terms:
             if symbol in self.symbols:
@@ -390,6 +393,15 @@ def _table_exists(db: sqlite3.Connection, table: str) -> bool:
     return row is not None
 
 
+def _is_market_wrap(title: object) -> bool:
+    """True for generic market-wrap headlines that list many stocks."""
+    text = str(title or "").lower()
+    return (
+        text.startswith("market ")
+        and any(word in text for word in ("open", "close", "wrap", "pre "))
+    )
+
+
 def retag_untagged(db: sqlite3.Connection) -> dict[str, int]:
     """Fill ``symbols`` for rows that have no tag yet, using the current index."""
     tagger = SymbolTagger(db)
@@ -405,7 +417,10 @@ def retag_untagged(db: sqlite3.Connection) -> dict[str, int]:
         ).fetchall()
         changed = 0
         for post_id, body, title, hint in rows:
-            tagged = tagger.tag(f"{title or ''} {body or ''}", hint)
+            if table == "trendlyne_news" and _is_market_wrap(title):
+                tagged = tagger.tag(title or "", hint)
+            else:
+                tagged = tagger.tag(f"{title or ''} {body or ''}", hint)
             if tagged:
                 db.execute(
                     f"UPDATE {table} SET symbols=? WHERE post_id=?",

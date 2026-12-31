@@ -514,3 +514,16 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Checked: py_compile OK; 14 tests OK; `research.py DRREDDY --json` shows `symbols` in news items.
 - Open: Vertis Infrastructure Trust is not in the stock universe, so it is not tagged. Market-wrap rows still carry many symbols.
 - Next: Commit and push these changes.
+
+## 2026-12-31 - Vertis support, market-wrap tightening, and docx refresh
+
+- Time: 10:26 IST
+- Goal: Finish the remaining pending items.
+- Changed:
+  - `nse_search_index.py`: added VERTIS (Vertis Infrastructure Trust) to the manual index list.
+  - `news_schema.py`: added VERTIS manual tags and market-wrap helper; tightened market-wrap rows.
+  - `trendlyne_news.py`: market-wrap headlines now tag title only.
+  - Regenerated `docs/conversation-log.docx`.
+- Checked: rebuild indexed 2,670 rows; retag added 5 rows; py_compile and tests pending.
+- Open: Daily refresh value pipeline failed earlier on a database lock; no process holds the lock now. UI not visually checked.
+- Next: Commit and push.

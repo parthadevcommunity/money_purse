@@ -564,3 +564,9 @@ Read this file at the start of a new session. It keeps the project context so th
 - `research_context.py`: news items now include `symbols` tags; `db_ask.py` guide tells the model to select `symbols`; guide documents tag access.
 - Data: retagged 20 more rows (14 trendlyne, 6 telegram). Vertis Infrastructure Trust is not in the stock universe.
 - Tests: 14 tests OK. Not committed.
+
+## 2026-12-31 - Vertis support and market-wrap tightening
+
+- Added VERTIS to the search index and news tags.
+- Market-wrap headlines now tag only the title.
+- Regenerated conversation-log.docx.

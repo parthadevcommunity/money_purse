@@ -98,6 +98,23 @@ def build_index(db: sqlite3.Connection) -> dict[str, int]:
             (sym, company, sec, aliases, "NSE", now),
         )
         inserted += 1
+    # A few listed names are not in value_stock_universe (for example InvITs)
+    # but still need to be searchable and taggable.
+    manual_rows = (
+        ("VERTIS", "Vertis Infrastructure Trust", "Infrastructure Investment Trust",
+         "VERTIS, Vertis Infrastructure Trust, Highways Infrastructure Trust"),
+    )
+    for symbol, company, sector, aliases in manual_rows:
+        db.execute(
+            """INSERT INTO nse_search_index(symbol, company, sector, aliases, partition, updated_at)
+               VALUES(?,?,?,?,?,?)
+               ON CONFLICT(symbol) DO UPDATE SET
+                 company=excluded.company, sector=excluded.sector,
+                 aliases=excluded.aliases, partition=excluded.partition,
+                 updated_at=excluded.updated_at""",
+            (symbol, company, sector, aliases, "NSE", now),
+        )
+        inserted += 1
     db.commit()
     _rebuild_fts(db)
     return {"indexed": inserted}

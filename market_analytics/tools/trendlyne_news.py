@@ -23,6 +23,7 @@ from bs4 import BeautifulSoup
 from market_analytics import PROJECT_ROOT
 from market_analytics.tools.news_schema import (
     SymbolTagger,
+    _is_market_wrap,
     ensure_news_columns,
     make_summary,
     to_utc_iso,
@@ -409,7 +410,11 @@ def save(db: sqlite3.Connection, rows: list[dict[str, Any]]) -> int:
             old_published = str(existing[1] or "")
             old_symbols = str(existing[2] or "").strip()
             new_symbols = (
-                tagger.tag(f"{title or ''} {content or ''}", row.get("author"))
+                (
+                        tagger.tag(title or "", row.get("author"))
+                        if _is_market_wrap(title)
+                        else tagger.tag(f"{title or ''} {content or ''}", row.get("author"))
+                    )
                 or None
             )
             fill_time = precise and ":" not in old_published
@@ -477,7 +482,11 @@ def save(db: sqlite3.Connection, rows: list[dict[str, Any]]) -> int:
                 row.get("image_url"), row.get("author"), row.get("published_at"),
                 row.get("category"), content, scraped_at,
                 to_utc_iso(row.get("published_at")),
-                tagger.tag(f"{title or ''} {content or ''}", row.get("author")) or None,
+                (
+                        tagger.tag(title or "", row.get("author"))
+                        if _is_market_wrap(title)
+                        else tagger.tag(f"{title or ''} {content or ''}", row.get("author"))
+                    ) or None,
                 make_summary(content, title), "trendlyne",
                 "ok" if content else "partial", None,
             ),
