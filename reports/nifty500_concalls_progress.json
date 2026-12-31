@@ -1,6 +1,6 @@
 {
   "started_at": "2026-12-30T16:27:39Z",
-  "updated_at": "2026-12-30T18:50:09Z",
+  "updated_at": "2026-12-31T02:50:14Z",
   "target_quarters": [
     "2024-12-31",
     "2025-03-31",
@@ -5017,16 +5017,16 @@
     "ok": true,
     "applied": true,
     "rebuild": false,
-    "force": true,
+    "force": false,
     "model": "nomic-embed-text",
     "chunk_version": "v1",
     "chroma_dir": "/Users/parthagundarpi/Documents/money_purse/data/rag/chroma",
-    "run_id": 6,
-    "calls": 66,
-    "chunks_new": 371,
+    "run_id": 7,
+    "calls": 3015,
+    "chunks_new": 52201,
     "chunks_removed": 0,
-    "chunks_embedded": 1389,
-    "chunks_skipped": 0
+    "chunks_embedded": 52201,
+    "chunks_skipped": 1389
   },
-  "finished_at": "2026-12-30T16:34:21Z"
+  "finished_at": "2026-12-31T02:50:14Z"
 }

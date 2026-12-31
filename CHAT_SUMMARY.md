@@ -512,3 +512,41 @@ Read this file at the start of a new session. It keeps the project context so th
 - requirements.txt: added pytesseract and Pillow for Telegram OCR.
 - scripts/setup_all.sh: handles missing tesseract, warns when the DB is missing, downloads Telugu OCR data.
 - AGENTS.md: new rule to update README setup and setup_all.sh when a package, tool, model, or data file is added.
+
+## 2026-12-31 - Ask feedback loop and status page
+
+- db_ask.py: retry loop (4 tries) with SQL error feedback; 0-row news hint; local all-news UNION ALL fallback; learned examples from past corrected runs; news "all news" prompt rules.
+- New market_analytics/tools/ask_feedback.py: ask_loop_runs and ask_loop_steps tables, learned examples, status JSON.
+- New web/ask_loop.html at /ask-loop with /api/ask-loop: counts, questions, first answer, new answer after tuning, SQL steps.
+- Tested: UNIMECH all news answered first try (6 rows); som distillers auto-corrected (5 tries, 9 rows).
+- App restarted; page and API return 200.
+
+
+## 2026-12-31 - Ask AI sources and URLs
+
+- `db_ask.py`: result now has `sources` (source, url, title, symbol, published_at) when rows include `url` or `source_url`. Source falls back to the URL domain.
+- `concall_ai.py`: transcript sources now include `source_url` (NSE PDF) and `symbol`.
+- `web/nse_search.html`: Ask AI shows a Sources block with source, symbol, quarter, speaker, role, section, verified quote, and clickable URL.
+- Checked: py_compile OK; live `/api/ask?scope=db` returned 9 sources with URLs; RAG and transcript calls returned source_url. Not viewed in a browser. Not committed.
+
+## 2026-12-31 - Ask AI source labels
+
+- `db_ask.py`: sources now have short `title` (max 140 chars) and `snippet` from text/content (max 180 chars). SQL prompt asks for `url`/`source_url` on news tables and concall_transcripts.
+- `web/nse_search.html`: Sources show bold short title, snippet, and time in IST.
+- Checked: py_compile OK; live `/api/ask?scope=db` returned SQL with `url` and 9 sources with short titles. Not viewed in a browser. Not committed.
+
+## 2026-12-31 - Trendlyne news sort and exact times
+
+- `trendlyne_news.py`: hourly run now uses market-insight API for the last 3 days (exact publish time), with carousel fallback. `save()` matches rows by URL and fills exact time on date-only rows.
+- `nse_search_app.py`: news endpoints sort by time, then `rowid DESC`; news dates and date filter use IST dates from `published_at_utc`.
+- Backfill 14-31 Dec: date-only rows 276 to 46; no duplicates.
+- Checked: py_compile OK; `/api/news` top = Honasa 3:37 PM, sorted desc; date filter works. Not viewed in browser. Not committed.
+
+## 2026-12-31 - News improvements (all 8 items)
+
+- `trendlyne_news.py`: retry on timeout; save matches URL + IST day + title; dedupe cleanup + unique index on (url, IST day, title); editorial feed "News By Trendlyne" (2 pages per run, category Editorial).
+- `nse_search_app.py`: all-news tie-break by scraped_at then rowid.
+- `web/nse_search.html`: one IST time format from `published_at_utc`.
+- `scripts/install_hourly_news_job.sh`: adds `com.parthadevcommunity.moneypurse.trendlyne-news` every 15 min Mon-Fri 08:00-17:00 IST.
+- Data: 25 exact duplicates removed; 46 date-only rows now 1; 40 editorial rows added; 31 Dec 09:11 IST Alembic news stored; total 3,177 rows.
+- Tests: new `tests/test_news_sort.py`, 6 tests OK. App restarted; `/api/news` top is 31 Dec 9:11 AM. UI not viewed in browser. Not committed.

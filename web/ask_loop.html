@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ask Loop Status</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0b1020; --panel:#111a2e; --line:#26334d; --muted:#9aabc7; --text:#edf3ff; --accent:#7dd3fc; --ok:#86efac; --bad:#fca5a5; --warn:#fcd34d; }
+    * { box-sizing:border-box }
+    body { margin:0; background:radial-gradient(ellipse at top,#172746,var(--bg) 55%); color:var(--text); font:14px/1.45 system-ui,-apple-system,sans-serif }
+    main { max-width:1080px; margin:auto; padding:28px 22px 48px }
+    h1 { margin:0; font-size:clamp(22px,3.5vw,30px) }
+    .sub { color:var(--muted); margin:6px 0 18px; max-width:80ch }
+    .top { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; border-bottom:1px solid var(--line); padding-bottom:14px; margin-bottom:18px }
+    a { color:var(--accent) }
+    button { min-height:36px; border:1px solid var(--line); border-radius:10px; background:#101a2d; color:var(--text); padding:0 14px; cursor:pointer; font:inherit }
+    button:hover { border-color:var(--accent) }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; margin-bottom:16px }
+    .cell { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px }
+    .cell .k { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.05em }
+    .cell .v { font-size:22px; margin-top:2px }
+    .block { border:1px solid var(--line); border-radius:12px; background:#0e1729ef; padding:12px 14px; margin-bottom:10px }
+    .block h3 { margin:0 0 8px; font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted) }
+    .q { font-weight:700; font-size:15px; color:var(--accent) }
+    .meta { color:var(--muted); font-size:12px; margin-top:4px }
+    .badge { display:inline-block; font-size:11px; text-transform:uppercase; letter-spacing:.06em; border:1px solid var(--line); border-radius:999px; padding:2px 9px; margin-right:6px }
+    .badge.ok { color:var(--ok); border-color:#2f6f4a }
+    .badge.corrected { color:var(--warn); border-color:#7a6220 }
+    .badge.failed { color:var(--bad); border-color:#7f3a3a }
+    .badge.no_data, .badge.running { color:var(--muted) }
+    .answers { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px }
+    @media (max-width:760px){ .answers { grid-template-columns:1fr } }
+    .answer { background:#101a2d; border:1px solid var(--line); border-radius:8px; padding:8px 10px }
+    .answer .k { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.05em; margin-bottom:4px }
+    .answer .t { white-space:pre-wrap; word-break:break-word; font-size:13px }
+    details { margin-top:8px }
+    summary { cursor:pointer; color:var(--muted); font-size:12px }
+    pre { white-space:pre-wrap; word-break:break-word; font-size:12px; background:#0b1020; border:1px solid var(--line); border-radius:8px; padding:8px; margin:6px 0; overflow:auto }
+    .empty { color:var(--muted); padding:18px 0 }
+    ul.notes { margin:6px 0 0 18px; padding:0; color:var(--muted); font-size:13px }
+  </style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <h1>Ask Loop Status</h1>
+      <div class="sub">Shows each database question, the first answer, and the new answer after the loop tuned itself. Auto-refreshes every 20 seconds.</div>
+    </div>
+    <div>
+      <button id="refresh" type="button">Refresh now</button>
+      <div class="meta" style="text-align:right"><a href="/">Back to search app</a></div>
+    </div>
+  </div>
+
+  <div class="grid" id="summary"></div>
+
+  <div class="block">
+    <h3>How the loop tunes itself</h3>
+    <ul class="notes" id="tuning"></ul>
+  </div>
+
+  <div class="meta" id="updated" style="margin-bottom:10px"></div>
+  <div id="runs"><div class="empty">Loading…</div></div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+function escapeHtml(v){ return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function istTime(v){
+  if(!v) return '—';
+  try {
+    const d = new Date(v);
+    return d.toLocaleString('en-IN', {timeZone:'Asia/Kolkata', day:'numeric', month:'short', year:'numeric', hour:'numeric', minute:'2-digit', hour12:true}) + ' IST';
+  } catch(e){ return String(v); }
+}
+function cell(label, value){
+  return `<div class="cell"><div class="k">${escapeHtml(label)}</div><div class="v">${escapeHtml(value ?? '—')}</div></div>`;
+}
+function badge(status){
+  const s = String(status || 'unknown');
+  return `<span class="badge ${escapeHtml(s)}">${escapeHtml(s.replace('_',' '))}</span>`;
+}
+function stepsHtml(run){
+  const steps = run.steps || [];
+  if(!steps.length) return '';
+  return steps.map(st => `
+    <div><strong>Try ${escapeHtml(st.attempt)} (${escapeHtml(st.origin)})</strong>${st.error ? ' — ' + escapeHtml(st.error) : ''}${st.row_count ? ' — ' + escapeHtml(st.row_count) + ' row(s)' : ''}
+      ${st.sql ? `<pre>${escapeHtml(st.sql)}</pre>` : ''}
+    </div>`).join('');
+}
+function runHtml(run){
+  const first = run.first_answer || (run.first_error ? 'Error: ' + run.first_error : '—');
+  const final = run.final_answer || (run.error ? 'Failed: ' + run.error : '—');
+  return `<div class="block">
+    <div>
+      ${badge(run.status)}
+      <span class="q">${escapeHtml(run.question)}</span>
+    </div>
+    <div class="meta">${escapeHtml(istTime(run.created_at))} · ${escapeHtml(run.attempts)} attempt(s)${run.model ? ' · ' + escapeHtml(run.model) : ''}${run.corrected ? ' · corrected' : ''}</div>
+    <div class="answers">
+      <div class="answer"><div class="k">First answer (before tuning)</div><div class="t">${escapeHtml(first)}</div></div>
+      <div class="answer"><div class="k">New answer (after tuning)</div><div class="t">${escapeHtml(final)}</div></div>
+    </div>
+    <details>
+      <summary>SQL and attempts</summary>
+      ${run.first_sql ? `<div class="meta">First SQL</div><pre>${escapeHtml(run.first_sql)}</pre>` : ''}
+      ${run.final_sql ? `<div class="meta">Final SQL</div><pre>${escapeHtml(run.final_sql)}</pre>` : ''}
+      ${stepsHtml(run)}
+    </details>
+  </div>`;
+}
+async function load(){
+  try {
+    const r = await fetch('/api/ask-loop?limit=50');
+    const d = await r.json();
+    if(d.error) throw new Error(d.error);
+    const s = d.summary || {};
+    $('#summary').innerHTML =
+      cell('Total asks', s.total) +
+      cell('Answered first try', s.ok) +
+      cell('Corrected by loop', s.corrected) +
+      cell('No data', s.no_data) +
+      cell('Failed', s.failed);
+    $('#tuning').innerHTML = (d.tuning || []).map(x => `<li>${escapeHtml(x)}</li>`).join('') || '<li>No tuning notes.</li>';
+    $('#updated').textContent = 'Last loaded: ' + (d.generated_at_ist || 'just now');
+    const runs = d.runs || [];
+    $('#runs').innerHTML = runs.length ? runs.map(runHtml).join('') : '<div class="empty">No ask runs saved yet. Ask a question in the search app.</div>';
+  } catch(e){
+    $('#runs').innerHTML = `<div class="empty">Could not load the ask loop status: ${escapeHtml(e.message || e)}</div>`;
+  }
+}
+document.querySelector('#refresh').addEventListener('click', load);
+load();
+setInterval(load, 20000);
+</script>
+</body>
+</html>

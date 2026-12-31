@@ -75,7 +75,7 @@
   <div class="block" id="ask-block" style="margin-top:18px">
   <div class="block" id="ask-block" style="margin-bottom:18px">
     <h3>Ask AI</h3>
-    <div class="status-line">Ask any table in the database or search indexed concall transcripts. Keep the scope and symbols as you need them.</div>
+    <div class="status-line">Ask any table in the database or search indexed concall transcripts. Keep the scope and symbols as you need them. <a href="/ask-loop" target="_blank" style="color:var(--accent)">Ask loop status</a></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <select id="ask-scope" aria-label="Ask scope">
         <option value="db" selected>Database (any table)</option>
@@ -103,6 +103,7 @@
           <option value="db|What are the latest Trendlyne news items?">What are the latest Trendlyne news items?</option>
           <option value="db|Which stocks have the lowest debt?">Which stocks have the lowest debt?</option>
           <option value="db|What is the latest Screener snapshot date?">What is the latest Screener snapshot date?</option>
+          <option value="db|What is the news about UNIMECH AEROSPACE from all news?">What is the news about UNIMECH AEROSPACE from all news?</option>
         </optgroup>
         <optgroup label="Concall RAG (search all indexed calls)">
           <option value="rag|What did TCS say about demand?">What did TCS say about demand?</option>
@@ -450,7 +451,8 @@ function tagsHtml(r){
 function newsRow(r, titleKey){
   const title = escapeHtml(r[titleKey] || r.title || r.text || '—');
   const body = shorten(r.text || r.content || '', 320);
-  const bits = [r.published_at, 'inserted ' + istTime(r.scraped_at)].filter(Boolean)
+  const whenText = r.published_at_utc ? istTime(r.published_at_utc) : r.published_at;
+  const bits = [whenText, 'inserted ' + istTime(r.scraped_at)].filter(Boolean)
     .map(escapeHtml).join(' · ');
   const extra = [r.channel || r.author, r.category].filter(Boolean).map(escapeHtml).join(' · ');
   const symbols = r.symbols ? `<div class="symbols">Symbols: ${escapeHtml(r.symbols)}</div>` : '';
@@ -505,15 +507,33 @@ document.querySelector('#ask-btn').addEventListener('click', async () => {
     const r = await fetch(`/api/ask?${params.toString()}`);
     const d = await r.json();
     if(d.error){ res.textContent = 'Error: ' + d.error; return; }
-    let out = d.answer || '';
-    if(d.sql) out += '\n\nSQL: ' + d.sql;
-    if(d.sources && d.sources.length){
-      out += '\n\nSources:';
-      for(const s of d.sources){
-        if(s.quote_found && s.quote){ out += '\n- [' + (s.source || s.tag || '') + '] "' + s.quote + '"'; }
+    const esc = (v) => escapeHtml(v === null || v === undefined ? '' : String(v));
+    let out = esc(d.answer || '');
+    if(d.corrected){ out = esc('Auto-corrected after ' + (d.attempts || 2) + ' tries.\n\n') + out; }
+    if(d.sql) out += '\n\nSQL: ' + esc(d.sql);
+    const srcLines = [];
+    for(const s of (d.sources || [])){
+      const parts = [];
+      const name = s.tag || s.source || '';
+      if(name) parts.push('[' + esc(name) + ']');
+      if(s.symbol) parts.push(esc(s.symbol));
+      if(s.quarter_end) parts.push(esc(s.quarter_end));
+      if(s.speaker) parts.push(esc(s.speaker));
+      if(s.role) parts.push(esc(s.role));
+      if(s.section) parts.push(esc(s.section));
+      if(s.published_at) parts.push(esc(istTime(s.published_at) || s.published_at));
+      let line = parts.join(' · ');
+      if(s.title) line += (line ? ': ' : '') + '<strong>' + esc(s.title) + '</strong>';
+      if(s.snippet) line += (line ? ' — ' : '') + esc(s.snippet);
+      if(s.quote_found && s.quote) line += (line ? ' ' : '') + '"' + esc(s.quote) + '"';
+      const link = s.source_url || s.url;
+      if(link && /^https?:\/\//i.test(link)){
+        line += (line ? ' ' : '') + '<a href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(link) + '</a>';
       }
+      if(line) srcLines.push('- ' + line);
     }
-    res.textContent = out || 'No answer.';
+    if(srcLines.length){ out += '\n\nSources:\n' + srcLines.join('\n'); }
+    res.innerHTML = out || 'No answer.';
   } catch(e){ res.textContent = 'Ask failed.'; }
 });
 function compareStockBlock(stock, symbol){

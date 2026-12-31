@@ -65,8 +65,9 @@ Steps to run this project after `git clone` on a new machine:
    ```
 
 6. Optional jobs and data loads:
-   - Hourly news (Trendlyne, Twitter, Telegram):
-     `python3 hourly_news.py`, or install the job with
+   - Hourly news (Trendlyne, Twitter, Telegram), plus Trendlyne every 15
+     minutes on weekdays 08:00-17:00 local time:
+     `python3 hourly_news.py`, or install both jobs with
      `scripts/install_hourly_news_job.sh`.
    - Telegram channels: edit `telegram_channels.txt` (one public channel
      per line).
@@ -110,6 +111,26 @@ ask box. The ask box has three modes:
 
 The app reads `nse_stock_prices.sqlite3`. It does not change ranks unless you
 use the refresh button.
+
+## Ask feedback loop and status page
+
+The Database ask path has a self-correcting feedback loop. Every ask is saved
+in `ask_loop_runs` and its attempts in `ask_loop_steps` inside the SQLite
+database. The loop:
+
+- Retries SQL errors up to 4 times and sends the error text back to the model.
+- Retries 0-row news questions with a hint to search all 3 news tables.
+- Runs a local UNION ALL fallback over Trendlyne, Twitter, and Telegram news
+  by text and symbol.
+- Reuses past corrected runs as SQL style examples for later questions.
+
+Open [http://127.0.0.1:8790/ask-loop](http://127.0.0.1:8790/ask-loop) to see
+loop counts, each question, the first answer, and the new answer after
+tuning. The API is `/api/ask-loop`. Check it from the terminal with:
+
+```bash
+python3 -m market_analytics.tools.ask_feedback --limit 20
+```
 
 ## Load Nifty 500 concalls
 
@@ -161,6 +182,21 @@ News is stored in `trendlyne_news`, `twitter_news`, and `telegram_news`.
 You can filter by symbol in the web app or API: `/api/news?symbol=TCS`,
 `/api/twitter?symbol=TCS`, `/api/telegram?symbol=TCS`.
 
+Trendlyne notes:
+
+- The hourly run reads the last 3 days from the `market-insight` API, so each
+  item gets its exact publish time. It falls back to the markets-today
+  carousel page when the API fails.
+- Each run also reads up to 2 pages of the "News By Trendlyne" editorial feed
+  (`/api/stock/news-by-trendlyne/`). These rows have category `Editorial`.
+- `save()` matches rows by URL, same IST day, and same title. Exact repeats
+  are removed and a unique index on those 3 fields stops new repeats.
+- Network calls retry once after a short timeout.
+- Trendlyne news order: newest first. When times match, the newer row comes
+  first.
+- `python3 -m unittest tests.test_news_sort` checks news sort, the IST date
+  filter, and Trendlyne row dedupe.
+
 Telegram notes:
 
 - Only public channels work.
@@ -180,11 +216,18 @@ python3 -m market_analytics.tools.news_alerts --write
 python3 -m market_analytics.tools.news_alerts --write --deliver
 ```
 
-Install the hourly news job:
+Install the news jobs:
 
 ```bash
 ./scripts/install_hourly_news_job.sh
 ```
+
+This installs two macOS launchd jobs:
+
+- `com.parthadevcommunity.moneypurse.hourly-news`: all news sources, every hour.
+- `com.parthadevcommunity.moneypurse.trendlyne-news`: Trendlyne only, every
+  15 minutes from Monday to Friday, 08:00 to 17:00 local time (IST on this
+  machine). Logs: `logs/trendlyne_news.log` and `logs/trendlyne_news_error.log`.
 
 ## Value stock ranking (separate from Momentum)
 

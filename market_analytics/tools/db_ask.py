@@ -25,6 +25,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from market_analytics.tools import ask_feedback
+
 DEFAULT_DATABASE = "nse_stock_prices.sqlite3"
 DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "qwen3:8b")
 DEFAULT_OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/")
@@ -157,9 +159,19 @@ SQL_SYSTEM = (
     "published_at_utc DESC.\n"
     "- Do not say 'no data' for a news keyword until you have searched "
     "text/title/content, not only symbols.\n"
+    "- For 'all news', 'from all news', or any company or topic news "
+    "question, search all three news tables: trendlyne_news, twitter_news, "
+    "and telegram_news. Use UNION ALL. Match symbols AND text/title/content "
+    "with LIKE, joined by OR, for example: WHERE symbols LIKE '%NAME%' OR "
+    "text LIKE '%NAME%'. Put ORDER BY and LIMIT after the whole UNION ALL: "
+    "SELECT * FROM (SELECT ... UNION ALL SELECT ...) ORDER BY "
+    "published_at_utc DESC LIMIT 15. Never put ORDER BY inside a branch.\n"
     "- For a broad 'tell me about SYMBOL' question, use "
     "fundamentals_snapshot for the latest metrics and concall_summary for "
     "the latest sentiment. Do not return not available.\n"
+    "- When you query a news table (trendlyne_news, twitter_news, "
+    "telegram_news, news_alerts) or concall_transcripts, include the url or "
+    "source_url column in the SELECT so the answer can show the link.\n"
     "- Always prefix every column with its table alias. Never leave a bare "
     "column name that exists in more than one joined table.\n"
     "- Always alias concall_qa_labels as l and concall_qa as q.\n"
@@ -252,6 +264,17 @@ SQL_SYSTEM = (
     "SELECT 'trendlyne' AS source, content AS text, published_at_utc, url "
     "FROM trendlyne_news WHERE title LIKE '%STARLINK%' OR content LIKE '%STARLINK%') "
     "ORDER BY published_at_utc DESC LIMIT 10\n"
+    "Q: What is the news about UNIMECH AEROSPACE from all news?\n"
+    "SQL: SELECT source, title, text, published_at_utc, url FROM ("
+    "SELECT 'trendlyne' AS source, title, content AS text, published_at_utc, url "
+    "FROM trendlyne_news WHERE symbols LIKE '%UNIMECH%' OR title LIKE "
+    "'%UNIMECH AEROSPACE%' OR content LIKE '%UNIMECH AEROSPACE%' UNION ALL "
+    "SELECT 'twitter' AS source, NULL AS title, text, published_at_utc, url "
+    "FROM twitter_news WHERE symbols LIKE '%UNIMECH%' OR text LIKE "
+    "'%UNIMECH AEROSPACE%' UNION ALL "
+    "SELECT 'telegram' AS source, NULL AS title, text, published_at_utc, url "
+    "FROM telegram_news WHERE symbols LIKE '%UNIMECH%' OR text LIKE "
+    "'%UNIMECH AEROSPACE%') ORDER BY published_at_utc DESC LIMIT 15\n"
     "Q: Tell me about SYMBOL.\n"
     "SQL: SELECT symbol, snapshot_date, market_cap_cr, pe, pb, roe, roce, "
     "revenue_cr, pat_cr FROM fundamentals_snapshot WHERE symbol='SYMBOL' "
@@ -671,6 +694,61 @@ def _format_rows(columns: list[str], rows: list[list[Any]]) -> str:
     return "\n".join(lines)
 
 
+SOURCE_URL_COLUMNS = ("url", "source_url")
+
+
+def _sources_from_rows(columns: list[str],
+                       rows: list[list[Any]]) -> list[dict[str, Any]]:
+    """Return source info and links from result rows that carry a URL column."""
+    lowered = [name.lower() for name in columns]
+    if not any(name in lowered for name in SOURCE_URL_COLUMNS):
+        return []
+
+    def pick(row: list[Any], names: tuple[str, ...]) -> str | None:
+        for name in names:
+            if name in lowered:
+                index = lowered.index(name)
+                value = row[index] if index < len(row) else None
+                if value not in (None, ""):
+                    return str(value).strip()
+        return None
+
+    sources: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for row in rows:
+        url = pick(row, SOURCE_URL_COLUMNS)
+        if not url or url in seen:
+            continue
+        seen.add(url)
+        source = pick(row, ("source", "handle", "channel", "author"))
+        if not source:
+            host = url.split("//", 1)[-1].split("/", 1)[0].lower()
+            if host.startswith("www."):
+                host = host[4:]
+            source = "".join(part for part in host.split(".")[:1]) or None
+        title = pick(row, ("title", "summary")) or ""
+        text = pick(row, ("text", "content")) or ""
+        if title and len(title) > 140:
+            title = title[:139].rstrip() + "…"
+        if not title:
+            title = text[:140].rstrip() + ("…" if len(text) > 140 else "")
+            snippet = ""
+        else:
+            snippet = ""
+            if text and text != title:
+                flat = " ".join(text.split())
+                snippet = flat[:180].rstrip() + ("…" if len(flat) > 180 else "")
+        sources.append({
+            "url": url,
+            "source": source,
+            "title": title or None,
+            "snippet": snippet or None,
+            "symbol": pick(row, ("symbol", "symbols")),
+            "published_at": pick(row, ("published_at_utc", "published_at")),
+        })
+    return sources
+
+
 def _cell_for_summary(value: Any) -> str:
     if value is None:
         return ""
@@ -710,147 +788,103 @@ def _text_answer(rows: list[list[Any]], columns: list[str],
     )
 
 
-def ask_question(question: str, database: Any = DEFAULT_DATABASE,
-                model: str = DEFAULT_MODEL,
-                ollama_host: str = DEFAULT_OLLAMA_HOST) -> dict[str, Any]:
-    """Ask one question about the database. Return a result dict."""
-    db = sqlite3.connect(str(database), timeout=60)
-    db.row_factory = sqlite3.Row
-    ensure_schema(db)
-    question = question.strip()
-    result: dict[str, Any] = {
-        "question": question, "sql": None, "row_count": 0,
-        "answer": "", "error": None, "rows": [], "columns": [],
-        "truncated": False,
+NEWS_WORDS = ("news", "post", "tweet", "telegram", "twitter", "trendlyne")
+MAX_ATTEMPTS = 4
+
+
+def _is_news_question(question: str) -> bool:
+    low = (question or "").lower()
+    return any(word in low for word in NEWS_WORDS)
+
+
+def _news_terms(question: str) -> list[str]:
+    """Pick up to 3 search terms for a news question."""
+    skip = set(NEWS_WORDS) | set(STOP_WORDS) | {
+        "all", "any", "new", "latest", "today", "recent", "stock", "stocks",
+        "company", "companies", "share", "market", "please", "give", "find",
+        "there", "their", "about", "from", "tell", "information", "info",
+        "update", "updates", "details", "related", "mention", "mentions",
     }
-    if not question:
-        result["error"] = "Question is empty."
-        db.close()
-        return result
-    if _is_meta_question(question):
-        names = _table_names(db)
-        answer = "Tables available: " + ", ".join(names) + "."
-        result.update({"answer": answer, "row_count": 0})
-        db.execute(
-            "INSERT INTO db_query_log (question, sql, row_count, answer, model, "
-            "asked_at, error) VALUES (?,?,?,?,?,?,?)",
-            (question, None, 0, answer, model, _now_utc(), None),
-        )
-        db.commit()
-        db.close()
-        return result
-    context, matched_tables = _build_context(db, question)
-    known_tables = set(_table_names(db)) | set(matched_tables)
-    sql: str | None = None
-    error: str | None = None
-    previous_sql: str | None = None
-    columns: list[str] = []
-    rows: list[list[Any]] = []
-    truncated = False
-
-    for attempt in range(2):
-        if attempt == 0:
-            user_prompt = "QUESTION:\n" + question + "\n\nDATA DICTIONARY:\n" + context
-        else:
-            user_prompt = (
-                "QUESTION:\n" + question + "\n\nDATA DICTIONARY:\n" + context
-                + "\n\nPREVIOUS SQL:\n" + (previous_sql or "")
-                + "\nERROR:\n" + (error or "")
-                + "\nWrite a corrected SELECT query."
-            )
-        try:
-            llm = _chat_json(SQL_SYSTEM, user_prompt, SQL_SCHEMA, model,
-                             ollama_host)
-        except Exception as exc:
-            error = str(exc)
-            previous_sql = None
-            break
-        candidate = llm.get("sql")
-        reason = llm.get("reason") if isinstance(llm, dict) else None
-        if candidate is None:
-            sql = None
-            error = None
-            result["answer"] = str(reason or "Not available from the database.")
-            break
-        previous_sql = candidate if isinstance(candidate, str) else None
-        sql, error = _validate_sql(candidate, known_tables)
-        if error:
+    words = re.findall(r"[A-Za-z0-9]+", question or "")
+    long_terms: list[str] = []
+    short_terms: list[str] = []
+    for word in words:
+        low = word.lower()
+        if low in skip:
             continue
-        try:
-            columns, rows, truncated = _execute(str(database), sql)
-            error = None
-            break
-        except Exception as exc:
-            error = str(exc)
+        if low.endswith("s") and not low.endswith("ss") and len(low) > 4:
+            low = low[:-1]
+        if low in skip or len(low) < 3:
             continue
+        target = long_terms if len(low) >= 4 else short_terms
+        if low not in target:
+            target.append(low)
+    terms = long_terms or short_terms
+    return terms[:3]
 
-    if error:
-        # Treat unanswerable or hallucinated-column questions as 'not available'
-        # instead of a hard failure, so callers get a clean answer.
-        low_error = (error or "").lower()
-        if ("no such column" in low_error or "no such table" in low_error
-                or "syntax error" in low_error):
-            reason = "Not available from the database."
-            result.update({"sql": None, "answer": reason, "error": None})
-            db.execute(
-                "INSERT INTO db_query_log (question, sql, row_count, answer, model, "
-                "asked_at, error) VALUES (?,?,?,?,?,?,?)",
-                (question, None, 0, reason, model, _now_utc(), None),
-            )
-            db.commit()
-            db.close()
-            return result
-        result.update({"sql": sql, "error": error})
-        db.execute(
-            "INSERT INTO db_query_log (question, sql, row_count, answer, model, "
-            "asked_at, error) VALUES (?,?,?,?,?,?,?)",
-            (question, sql, 0, None, model, _now_utc(), error),
-        )
-        db.commit()
-        db.close()
-        return result
+def _news_fallback_sql(question: str):
+    """Build a UNION ALL news query when the model SQL fails or returns 0 rows."""
+    terms = _news_terms(question)
+    if not terms:
+        return None
 
-    if (sql is not None and rows and _wants_stock_name(question)
-            and not any(name in TEXT_COLUMNS for name in columns)
-            and "symbol" not in [name.lower() for name in columns]):
-        retried = _retry_for_name(question, context, model, ollama_host,
-                                  str(database), known_tables, sql)
-        if retried:
-            sql, columns, rows, truncated = retried
+    def clause(columns: tuple[str, ...]) -> str:
+        parts_per_term = [
+            "(" + " OR ".join(f"{col} LIKE ?" for col in columns) + ")"
+            for _ in terms
+        ]
+        return "(" + " OR ".join(parts_per_term) + ")"
 
-    if sql is None:
-        reason = result.get("answer") or "No SQL was produced for this question."
-        result.update({"answer": reason})
-        db.execute(
-            "INSERT INTO db_query_log (question, sql, row_count, answer, model, "
-            "asked_at, error) VALUES (?,?,?,?,?,?,?)",
-            (question, None, 0, reason, model, _now_utc(), None),
-        )
-        db.commit()
-        db.close()
-        return result
-
-    text_index = next(
-        (i for i, name in enumerate(columns) if name in TEXT_COLUMNS), None
+    trendlyne_sql = (
+        "SELECT 'trendlyne' AS source, title, content AS text, "
+        "published_at_utc, url FROM trendlyne_news WHERE "
+        + clause(("symbols", "title", "content"))
     )
-    if text_index is not None and rows:
-        text_answer = _text_answer(rows, columns, text_index)
-        if text_answer:
-            db.execute(
-                "INSERT INTO db_query_log (question, sql, row_count, answer, "
-                "model, asked_at, error) VALUES (?,?,?,?,?,?,?)",
-                (question, sql, len(rows), text_answer[:2000], model,
-                 _now_utc(), None),
-            )
-            db.commit()
-            db.close()
-            result.update({
-                "sql": sql, "row_count": len(rows), "answer": text_answer,
-                "rows": rows, "columns": columns, "truncated": truncated,
-                "text_result": True,
-            })
-            return result
+    twitter_sql = (
+        "SELECT 'twitter' AS source, NULL AS title, text, published_at_utc, "
+        "url FROM twitter_news WHERE " + clause(("symbols", "text"))
+    )
+    telegram_sql = (
+        "SELECT 'telegram' AS source, NULL AS title, text, published_at_utc, "
+        "url FROM telegram_news WHERE " + clause(("symbols", "text"))
+    )
+    sql = (
+        "SELECT * FROM (" + trendlyne_sql + " UNION ALL " + twitter_sql
+        + " UNION ALL " + telegram_sql + ") ORDER BY published_at_utc DESC "
+        "LIMIT 15"
+    )
+    params = [f"%{term}%" for term in terms for _ in range(3)]
+    params += [f"%{term}%" for term in terms for _ in range(2)]
+    params += [f"%{term}%" for term in terms for _ in range(2)]
+    if sql.count("?") != len(params):
+        return None
+    return sql, params
 
+def _run_news_fallback(database: str, question: str):
+    built = _news_fallback_sql(question)
+    if not built:
+        return None
+    sql, params = built
+    conn = sqlite3.connect(
+        "file:" + str(Path(database).resolve()) + "?mode=ro", uri=True,
+        timeout=30,
+    )
+    try:
+        conn.execute("PRAGMA query_only=ON")
+        cursor = conn.execute(sql, params)
+        columns = [desc[0] for desc in cursor.description]
+        fetched = cursor.fetchmany(MAX_ROWS + 1)
+        rows = [list(row) for row in fetched[:MAX_ROWS]]
+        return sql, columns, rows, len(fetched) > MAX_ROWS
+    except Exception:  # noqa: BLE001 - fallback is best effort
+        return None
+    finally:
+        conn.close()
+
+
+def _summarize(question: str, sql: str, columns: list[str],
+               rows: list[list[Any]], truncated: bool, model: str,
+               ollama_host: str) -> str:
     body_lines = [" | ".join(_cell_for_summary(v) for v in row) for row in rows]
     body = "\n".join(body_lines) if body_lines else "(no rows)"
     if truncated:
@@ -883,18 +917,308 @@ def ask_question(question: str, database: Any = DEFAULT_DATABASE,
                 if preview else
                 "The database returned " + str(len(rows)) + " matching row(s)."
             )
+        return answer
     except Exception as exc:
-        answer = "Could not summarise the rows: " + str(exc)
+        return "Could not summarise the rows: " + str(exc)
+
+
+def _log_query(db: sqlite3.Connection, question: str, sql: str | None,
+               row_count: int, answer: str | None, model: str,
+               error: str | None) -> None:
+    db.execute(
+        "INSERT INTO db_query_log (question, sql, row_count, answer, model, "
+        "asked_at, error) VALUES (?,?,?,?,?,?,?)",
+        (question, sql, row_count, answer, model, _now_utc(), error),
+    )
+    db.commit()
+
+
+def ask_question(question: str, database: Any = DEFAULT_DATABASE,
+                model: str = DEFAULT_MODEL,
+                ollama_host: str = DEFAULT_OLLAMA_HOST) -> dict[str, Any]:
+    """Ask one question about the database. Return a result dict.
+
+    The ask loop saves every attempt. When SQL fails or returns no rows for a
+    news question, it retries with the error as feedback and reuses past
+    corrected runs as examples.
+    """
+    db = sqlite3.connect(str(database), timeout=60)
+    db.row_factory = sqlite3.Row
+    ensure_schema(db)
+    ask_feedback.ensure_schema(db)
+    question = question.strip()
+    result: dict[str, Any] = {
+        "question": question, "sql": None, "row_count": 0,
+        "answer": "", "error": None, "rows": [], "columns": [],
+        "sources": [], "truncated": False,
+    }
+    run_id = ask_feedback.start_run(db, question, scope="db", model=model)
+    result["loop_run_id"] = run_id
+    if not question:
+        result["error"] = "Question is empty."
+        ask_feedback.finish_run(db, run_id, status="failed",
+                                error="Question is empty.")
+        db.close()
+        return result
+    if _is_meta_question(question):
+        names = _table_names(db)
+        answer = "Tables available: " + ", ".join(names) + "."
+        result.update({"answer": answer, "row_count": 0})
+        ask_feedback.finish_run(db, run_id, status="ok", attempts=0,
+                                final_answer=answer)
+        _log_query(db, question, None, 0, answer, model, None)
+        db.close()
+        return result
+
+    context, matched_tables = _build_context(db, question)
+    known_tables = set(_table_names(db)) | set(matched_tables)
+    learned = ask_feedback.learned_examples(db, question)
+    if learned:
+        lines = ["LEARNED CORRECTIONS (style only; replace names and dates):"]
+        for item in learned:
+            lines.append("Q: " + item["question"])
+            lines.append("SQL: " + item["sql"])
+        context = context + "\n\n" + "\n".join(lines)
+
+    news_question = _is_news_question(question)
+    sql: str | None = None
+    error: str | None = None
+    first_sql: str | None = None
+    first_error: str | None = None
+    first_rows_info: tuple[list[str], list[list[Any]], bool] | None = None
+    columns: list[str] = []
+    rows: list[list[Any]] = []
+    truncated = False
+    attempts = 0
+    previous_sql: str | None = None
+
+    for attempt in range(MAX_ATTEMPTS):
+        attempts = attempt + 1
+        if attempt == 0:
+            user_prompt = "QUESTION:\n" + question + "\n\nDATA DICTIONARY:\n" + context
+        else:
+            feedback = error or "The query returned 0 rows."
+            user_prompt = (
+                "QUESTION:\n" + question + "\n\nDATA DICTIONARY:\n" + context
+                + "\n\nPREVIOUS SQL:\n" + (previous_sql or "")
+                + "\nERROR:\n" + feedback
+                + "\nWrite a corrected SELECT query."
+            )
+        try:
+            llm = _chat_json(SQL_SYSTEM, user_prompt, SQL_SCHEMA, model,
+                             ollama_host)
+        except Exception as exc:
+            error = str(exc)
+            ask_feedback.add_step(db, run_id, attempts, "model",
+                                  sql=previous_sql, error=error)
+            if first_error is None:
+                first_error = error
+                first_sql = previous_sql
+            break
+        candidate = llm.get("sql")
+        reason = llm.get("reason") if isinstance(llm, dict) else None
+        if candidate is None:
+            error = None
+            sql = None
+            reason_text = str(reason or "Not available from the database.")
+            ask_feedback.add_step(db, run_id, attempts, "model",
+                                  sql=None, error=reason_text)
+            if first_error is None:
+                first_error = reason_text
+                first_sql = None
+            if news_question:
+                # A news question should not stop at not available.
+                previous_sql = None
+                error = ("The question is a news question. Search all three "
+                         "news tables: trendlyne_news, twitter_news, and "
+                         "telegram_news with UNION ALL and LIKE on symbols "
+                         "and text. Put ORDER BY after the UNION ALL.")
+                continue
+            result["answer"] = reason_text
+            break
+        previous_sql = candidate if isinstance(candidate, str) else None
+        valid_sql, valid_error = _validate_sql(candidate, known_tables)
+        if valid_error:
+            error = valid_error
+            ask_feedback.add_step(db, run_id, attempts, "model",
+                                  sql=previous_sql, error=error)
+            if first_error is None:
+                first_error = error
+                first_sql = previous_sql
+            continue
+        try:
+            columns, rows, truncated = _execute(str(database), valid_sql)
+        except Exception as exc:
+            error = str(exc)
+            ask_feedback.add_step(db, run_id, attempts, "model",
+                                  sql=valid_sql, error=error)
+            if first_error is None:
+                first_error = error
+                first_sql = valid_sql
+            continue
+        sql = valid_sql
+        if first_sql is None:
+            first_sql = sql
+        if first_rows_info is None:
+            first_rows_info = (columns, rows, truncated)
+        if rows:
+            error = None
+            ask_feedback.add_step(db, run_id, attempts, "model", sql=sql,
+                                  row_count=len(rows))
+            break
+        # 0 rows: retry news questions with a text-search hint.
+        if news_question and attempt < MAX_ATTEMPTS - 1:
+            error = (
+                "The query returned 0 rows for a news question. Search all "
+                "three tables: trendlyne_news (title/content/symbols), "
+                "twitter_news (text/symbols), and telegram_news "
+                "(text/symbols), joined with UNION ALL, using LIKE on the "
+                "company name or topic. Put ORDER BY after the UNION ALL. "
+                "Do not filter only symbols."
+            )
+            ask_feedback.add_step(db, run_id, attempts, "model", sql=sql,
+                                  row_count=0, error="0 rows")
+            continue
+        error = None
+        ask_feedback.add_step(db, run_id, attempt + 1, "model", sql=sql,
+                              row_count=0)
+        break
+
+    # Local fallback: run the UNION ALL news search directly if still empty.
+    if news_question and not rows:
+        fallback = _run_news_fallback(str(database), question)
+        if fallback:
+            attempts += 1
+            fb_sql, fb_columns, fb_rows, fb_truncated = fallback
+            ask_feedback.add_step(db, run_id, attempts, "fallback",
+                                  sql=fb_sql, row_count=len(fb_rows),
+                                  error=None if fb_rows else "0 rows")
+            if fb_rows:
+                sql = fb_sql
+                columns, rows, truncated = fb_columns, fb_rows, fb_truncated
+                error = None
+
+    if error and not rows:
+        low_error = (error or "").lower()
+        not_available = ("no such column" in low_error
+                         or "no such table" in low_error
+                         or "syntax error" in low_error)
+        if not_available:
+            reason = "Not available from the database."
+            result.update({"sql": None, "answer": reason, "error": None})
+            ask_feedback.finish_run(
+                db, run_id, status="failed", attempts=attempts,
+                first_sql=first_sql, first_error=first_error,
+                first_answer="Error: " + first_error if first_error else None,
+                final_answer=reason, corrected=0, error=first_error,
+            )
+            _log_query(db, question, None, 0, reason, model, None)
+            db.close()
+            return result
+        result.update({"sql": sql or first_sql, "error": error})
+        ask_feedback.finish_run(
+            db, run_id, status="failed", attempts=attempts,
+            first_sql=first_sql, first_error=first_error,
+            first_answer=("Error: " + first_error) if first_error else None,
+            final_sql=sql or first_sql, final_answer=None, corrected=0,
+            error=error,
+        )
+        _log_query(db, question, sql or first_sql, 0, None, model, error)
+        db.close()
+        return result
+
+    if sql is None:
+        reason = result.get("answer") or "No SQL was produced for this question."
+        result.update({"answer": reason})
+        ask_feedback.finish_run(
+            db, run_id, status="ok", attempts=attempts,
+            first_sql=first_sql, first_error=first_error,
+            first_answer=reason, final_answer=reason, corrected=0,
+        )
+        _log_query(db, question, None, 0, reason, model, None)
+        db.close()
+        return result
+
+    if (rows and _wants_stock_name(question)
+            and not any(name in TEXT_COLUMNS for name in columns)
+            and "symbol" not in [name.lower() for name in columns]):
+        retried = _retry_for_name(question, context, model, ollama_host,
+                                  str(database), known_tables, sql)
+        if retried:
+            sql, columns, rows, truncated = retried
+            if first_sql == sql:
+                pass
+            error = None
+
+    text_index = next(
+        (i for i, name in enumerate(columns) if name in TEXT_COLUMNS), None
+    )
+    if text_index is not None and rows:
+        text_answer = _text_answer(rows, columns, text_index)
+        if text_answer:
+            corrected = bool(attempts > 1 or (first_sql and first_sql != sql))
+            ask_feedback.finish_run(
+                db, run_id, status="corrected" if corrected else "ok",
+                attempts=attempts, first_sql=first_sql,
+                first_error=first_error,
+                first_answer=("Error: " + first_error) if first_error else None,
+                final_sql=sql, final_answer=text_answer[:2000],
+                corrected=corrected, error=None,
+            )
+            _log_query(db, question, sql, len(rows), text_answer[:2000], model,
+                       None)
+            db.close()
+            result.update({
+                "sql": sql, "row_count": len(rows), "answer": text_answer,
+                "rows": rows, "columns": columns, "truncated": truncated,
+                "sources": _sources_from_rows(columns, rows),
+                "text_result": True, "attempts": attempts,
+                "corrected": corrected,
+            })
+            return result
+
+    if rows:
+        answer = _summarize(question, sql, columns, rows, truncated, model,
+                            ollama_host)
+        corrected = bool(attempts > 1 or (first_sql and first_sql != sql))
+        first_answer: str | None = None
+        if first_error:
+            first_answer = "Error: " + first_error
+        elif first_rows_info is not None and first_rows_info[1]:
+            f_cols, f_rows, f_trunc = first_rows_info
+            if f_rows == rows and f_cols == columns:
+                first_answer = answer
+                corrected = False
+            else:
+                first_answer = _summarize(question, first_sql or sql, f_cols,
+                                          f_rows, f_trunc, model, ollama_host)
+        elif first_rows_info is not None:
+            first_answer = "There is no data."
+        ask_feedback.finish_run(
+            db, run_id, status="corrected" if corrected else "ok",
+            attempts=attempts, first_sql=first_sql, first_error=first_error,
+            first_answer=first_answer, final_sql=sql, final_answer=answer,
+            corrected=corrected, error=None,
+        )
+    else:
+        answer = "There is no data."
+        corrected = bool(attempts > 1 or (first_sql and first_sql != sql))
+        first_answer = ("Error: " + first_error) if first_error else answer
+        ask_feedback.finish_run(
+            db, run_id, status="corrected" if corrected and answer != first_answer else "no_data",
+            attempts=attempts, first_sql=first_sql, first_error=first_error,
+            first_answer=first_answer, final_sql=sql, final_answer=answer,
+            corrected=corrected and answer != first_answer, error=None,
+        )
 
     result.update({
         "sql": sql, "row_count": len(rows), "answer": answer,
         "rows": rows, "columns": columns, "truncated": truncated,
+        "sources": _sources_from_rows(columns, rows),
+        "attempts": attempts,
+        "corrected": bool(corrected),
     })
-    db.execute(
-        "INSERT INTO db_query_log (question, sql, row_count, answer, model, "
-        "asked_at, error) VALUES (?,?,?,?,?,?,?)",
-        (question, sql, len(rows), answer, model, _now_utc(), None),
-    )
+    _log_query(db, question, sql, len(rows), answer, model, None)
     db.commit()
     db.close()
     return result

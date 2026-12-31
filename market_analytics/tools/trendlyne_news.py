@@ -31,6 +31,7 @@ from market_analytics.tools.news_schema import (
 ROOT = PROJECT_ROOT
 DEFAULT_DATABASE = ROOT / "nse_stock_prices.sqlite3"
 MARKETS_TODAY_URL = "https://trendlyne.com/markets-today/"
+NEWS_BY_TRENDLYNE_URL = "https://trendlyne.com/api/stock/news-by-trendlyne/"
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -41,6 +42,73 @@ def _session() -> requests.Session:
     session = requests.Session()
     session.headers.update({"User-Agent": USER_AGENT})
     return session
+
+
+def _get_with_retry(session: requests.Session, url: str, *,
+                    params: dict[str, Any] | None = None,
+                    headers: dict[str, str] | None = None,
+                    timeout: float = 60, attempts: int = 2) -> requests.Response:
+    """GET with one retry, so a short network timeout does not fail a run."""
+    last_error: Exception | None = None
+    for attempt in range(attempts):
+        try:
+            response = session.get(url, params=params, headers=headers,
+                                   timeout=timeout)
+            response.raise_for_status()
+            return response
+        except requests.RequestException as exc:
+            last_error = exc
+            if attempt < attempts - 1:
+                time.sleep(1.5)
+    raise last_error  # type: ignore[misc]
+
+
+def _ist_day(value: object) -> str | None:
+    """Return the IST calendar date (YYYY-MM-DD) for a timeline string."""
+    utc = to_utc_iso(value)
+    if not utc:
+        return None
+    try:
+        return (datetime.fromisoformat(utc) + timedelta(hours=5, minutes=30)).date().isoformat()
+    except ValueError:
+        return None
+
+
+def _dedupe_same_day_duplicates(db: sqlite3.Connection) -> None:
+    """Remove rows that repeat the same URL, IST day and title.
+
+    Keeps the row with the exact time, and copies content when the kept row
+    has none. Same URL on the same day with a different title stays separate.
+    """
+    groups = db.execute(
+        "SELECT url, date(published_at_utc, '+330 minutes') AS day, title "
+        "FROM trendlyne_news WHERE url IS NOT NULL AND url <> '' "
+        "GROUP BY url, day, title HAVING COUNT(*) > 1"
+    ).fetchall()
+    for url, day, title in groups:
+        rows = db.execute(
+            "SELECT post_id, content, summary, symbols FROM trendlyne_news "
+            "WHERE url=? AND date(published_at_utc, '+330 minutes')=? "
+            "AND title IS ? ORDER BY (published_at LIKE '%:%') DESC, rowid ASC",
+            (url, day, title),
+        ).fetchall()
+        if len(rows) < 2:
+            continue
+        keep = rows[0]
+        content, summary, symbols = keep[1], keep[2], keep[3]
+        for dup in rows[1:]:
+            if not content and dup[1]:
+                content = dup[1]
+            if not summary and dup[2]:
+                summary = dup[2]
+            if not symbols and dup[3]:
+                symbols = dup[3]
+            db.execute("DELETE FROM trendlyne_news WHERE post_id=?", (dup[0],))
+        db.execute(
+            "UPDATE trendlyne_news SET content=?, summary=?, symbols=? "
+            "WHERE post_id=?",
+            (content, summary, symbols, keep[0]),
+        )
 
 
 def _ensure_schema(db: sqlite3.Connection) -> None:
@@ -66,6 +134,12 @@ def _ensure_schema(db: sqlite3.Connection) -> None:
         "ON trendlyne_news(category)"
     )
     ensure_news_columns(db, "trendlyne_news")
+    _dedupe_same_day_duplicates(db)
+    db.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_trendlyne_news_url_day_title "
+        "ON trendlyne_news(url, date(published_at_utc, '+330 minutes'), title) "
+        "WHERE url IS NOT NULL AND url <> ''"
+    )
     db.commit()
 
 
@@ -173,11 +247,52 @@ def _fetch_article_body(session: requests.Session, url: str) -> str | None:
     return None
 
 
+def fetch_editorial(session: requests.Session | None = None,
+                    max_pages: int = 2) -> list[dict[str, Any]]:
+    """Fetch the "News By Trendlyne" editorial feed (20 items per page)."""
+    session = session or _session()
+    rows: list[dict[str, Any]] = []
+    for page in range(1, max_pages + 1):
+        response = _get_with_retry(
+            session, NEWS_BY_TRENDLYNE_URL,
+            params={"pageNumber": page},
+            headers={
+                "X-Requested-With": "XMLHttpRequest",
+                "Referer": "https://trendlyne.com/news-by-trendlyne/",
+            },
+        )
+        data = response.json()
+        body = data.get("body", {}) if isinstance(data, dict) else {}
+        items = body.get("newsList") or []
+        if not items:
+            break
+        for item in items:
+            title = (item.get("title") or "").strip()
+            if not title:
+                continue
+            url = (item.get("url") or "").strip()
+            published = (item.get("pubDate") or "").strip()
+            rows.append({
+                "post_id": f"{url}|{published}" if url else title,
+                "title": title,
+                "url": url or None,
+                "image_url": item.get("imageUrl") or None,
+                "author": (item.get("stockName") or "").strip() or None,
+                "published_at": published or None,
+                "category": "Editorial",
+                "content": (item.get("description") or "").strip() or None,
+            })
+        head = data.get("head", {}) if isinstance(data, dict) else {}
+        if not head.get("isNextPage"):
+            break
+        time.sleep(0.3)
+    return rows
+
+
 def scrape(limit: int | None = None, fetch_content: bool = False,
            delay: float = 0.5) -> list[dict[str, Any]]:
     session = _session()
-    response = session.get(MARKETS_TODAY_URL, timeout=30)
-    response.raise_for_status()
+    response = _get_with_retry(session, MARKETS_TODAY_URL, timeout=60)
     rows = _parse_insights(response.text)
     if limit is not None:
         rows = rows[:max(0, limit)]
@@ -196,10 +311,8 @@ def _fetch_api_range(session: requests.Session, start: datetime,
         "endDate": end.strftime("%d-%m-%Y"),
     }
     url = "https://trendlyne.com/equity/api/market-insight/"
-    response = session.get(url, params=params,
-                          headers={"X-Requested-With": "XMLHttpRequest"},
-                          timeout=60)
-    response.raise_for_status()
+    response = _get_with_retry(session, url, params=params,
+                               headers={"X-Requested-With": "XMLHttpRequest"})
     data = response.json()
     body = data.get("body", {}) if isinstance(data, dict) else {}
     items = body.get("marketInsights", []) or []
@@ -268,14 +381,47 @@ def save(db: sqlite3.Connection, rows: list[dict[str, Any]]) -> int:
     for row in rows:
         title = row.get("title")
         content = row.get("content")
+        published_at = row.get("published_at")
+        precise = bool(published_at and ":" in str(published_at))
         # Update already-stored items so scrape time and content stay current.
         existing = db.execute(
-            "SELECT 1 FROM trendlyne_news WHERE post_id=?", (row["post_id"],)
+            "SELECT post_id, published_at FROM trendlyne_news WHERE post_id=?",
+            (row["post_id"],),
         ).fetchone()
+        # Match by URL, same IST day and same title, so API rows and carousel
+        # rows never duplicate, and recurring URL pages stay separate.
+        if existing is None and row.get("url"):
+            candidates = db.execute(
+                "SELECT post_id, published_at, title FROM trendlyne_news "
+                "WHERE url=?",
+                (row["url"],),
+            ).fetchall()
+            day = _ist_day(published_at)
+            title_key = (title or "").strip().lower()
+            for candidate in candidates:
+                if (day and _ist_day(candidate[1]) == day
+                        and (candidate[2] or "").strip().lower() == title_key):
+                    existing = candidate[:2]
+                    break
         if existing:
+            existing_id = existing[0]
+            old_published = str(existing[1] or "")
+            fill_time = precise and ":" not in old_published
             # Keep the row current on every run. Fill content only when we
             # fetched it; otherwise leave the stored value in place.
-            if content:
+            if content and fill_time:
+                db.execute(
+                    """UPDATE trendlyne_news
+                       SET scraped_at=?, content=?, summary=?, symbols=?,
+                           published_at=?, published_at_utc=?,
+                           fetch_status='ok', fetch_error=NULL
+                     WHERE post_id=?""",
+                    (scraped_at, content, make_summary(content, title),
+                     tagger.tag(f"{title or ''} {content or ''}", row.get("author")) or None,
+                     published_at, to_utc_iso(published_at),
+                     existing_id),
+                )
+            elif content:
                 db.execute(
                     """UPDATE trendlyne_news
                        SET scraped_at=?, content=?, summary=?, symbols=?,
@@ -283,16 +429,24 @@ def save(db: sqlite3.Connection, rows: list[dict[str, Any]]) -> int:
                      WHERE post_id=?""",
                     (scraped_at, content, make_summary(content, title),
                      tagger.tag(f"{title or ''} {content or ''}", row.get("author")) or None,
-                     row["post_id"]),
+                     existing_id),
+                )
+            elif fill_time:
+                db.execute(
+                    """UPDATE trendlyne_news
+                       SET scraped_at=?, published_at=?, published_at_utc=?
+                     WHERE post_id=?""",
+                    (scraped_at, published_at, to_utc_iso(published_at),
+                     existing_id),
                 )
             else:
                 db.execute(
                     "UPDATE trendlyne_news SET scraped_at=? WHERE post_id=?",
-                    (scraped_at, row["post_id"]),
+                    (scraped_at, existing_id),
                 )
             continue
-        db.execute(
-            """INSERT INTO trendlyne_news(
+        cursor = db.execute(
+            """INSERT OR IGNORE INTO trendlyne_news(
                 post_id, title, url, image_url, author, published_at,
                 category, content, scraped_at, published_at_utc, symbols,
                 summary, source, fetch_status, fetch_error
@@ -307,7 +461,8 @@ def save(db: sqlite3.Connection, rows: list[dict[str, Any]]) -> int:
                 "ok" if content else "partial", None,
             ),
         )
-        count += 1
+        if cursor.rowcount > 0:
+            count += 1
     db.commit()
     return count
 
@@ -326,7 +481,22 @@ def run(database: Path = DEFAULT_DATABASE, *, limit: int | None = None,
         rows = scrape_range(start=start, end=end, months=months or 6,
                             chunk_days=chunk_days, delay=delay)
     else:
-        rows = scrape(limit=limit, fetch_content=fetch_content, delay=delay)
+        # The hourly run uses the market-insight API for the last 3 days so
+        # each item gets its exact publish time. Fall back to the carousel.
+        rows = []
+        try:
+            end = datetime.now()
+            start = end - timedelta(days=2)
+            rows = scrape_range(start=start, end=end, chunk_days=chunk_days,
+                                delay=delay)
+        except Exception:  # noqa: BLE001 - fallback keeps the job alive
+            rows = []
+        if not rows:
+            rows = scrape(limit=limit, fetch_content=fetch_content, delay=delay)
+        try:
+            rows = rows + fetch_editorial(_session(), max_pages=2)
+        except Exception:  # noqa: BLE001 - editorial feed is best effort
+            pass
     if limit is not None:
         rows = rows[:max(0, limit)]
     db = sqlite3.connect(database, timeout=60)

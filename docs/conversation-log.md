@@ -428,3 +428,53 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Open: Telegram 6-month backfill and concall RAG run 7 still running in background
 - Next: Confirm push succeeded; check background jobs later
 
+## 2026-12-31 - Add self-correcting ask feedback loop and status page
+
+- Time: 08:31 IST
+- Changed: market_analytics/tools/db_ask.py, market_analytics/tools/ask_feedback.py (new), market_analytics/tools/nse_search_app.py, web/nse_search.html, web/ask_loop.html (new), README.md, CHAT_SUMMARY.md, tables ask_loop_runs/ask_loop_steps
+- Checked: py_compile passed; live ask UNIMECH all news ok 1 try 6 rows; som distillers corrected 5 tries 9 rows; /api/ask-loop and /ask-loop return 200; page not viewed in a browser
+- Open: Changes not committed or pushed; ask loop page not viewed in browser
+- Next: Confirm and push; view /ask-loop in browser
+
+
+## 2026-12-31 - Show source info and URLs in Ask AI results
+
+- Time: 12:10 IST
+- Goal: Show source info and URLs in Ask AI answers when present.
+- Changed: market_analytics/tools/db_ask.py (new `_sources_from_rows` adds `sources` with url, source, title, symbol, published_at to result when rows have url/source_url); market_analytics/tools/concall_ai.py (transcript sources now carry source_url from concall_transcripts and symbol); web/nse_search.html (Ask AI result renders Sources block with tag/source, symbol, quarter, speaker, role, section, quote, and clickable URL; uses innerHTML with escapeHtml, not textContent); CHAT_SUMMARY.md
+- Checked: py_compile passed for db_ask.py and concall_ai.py; `_sources_from_rows` unit check returned 2 deduped sources and [] without url; live ask_database ("latest Trendlyne news about TCS") returned 9 sources with trendlyne URLs; ask_rag ("TCS margins") returned source_url for 2 sources; ask_concall TCS Q2 FY27 returned source_url for 3 sources; app restarted via launchctl; `/api/ask?scope=db` returned 9 sources with urls and http 200 on `/`. Page not viewed in a browser.
+- Open: Changes not committed; UI rendering of Sources block not viewed in a browser.
+- Next: View Ask AI results in a browser for all 3 scopes; commit when ready.
+
+## 2026-12-31 - Better source labels for Ask AI (short title, snippet, IST time)
+
+- Time: 12:35 IST
+- Goal: Make DB news sources easier to read and ask the SQL model to include link columns.
+- Changed: market_analytics/tools/db_ask.py (`_sources_from_rows` now returns short `title` (max 140 chars, text used only when no title), `snippet` from text/content (max 180 chars, skipped when equal to title); SQL_SYSTEM rule to select `url` or `source_url` for news tables and concall_transcripts); web/nse_search.html (sources show short title in bold, snippet after a dash, published time in IST with `istTime`, clickable URL unchanged); CHAT_SUMMARY.md
+- Checked: py_compile passed; helper returns title/snippet and skips duplicate snippet; app restarted; live `/api/ask?scope=db` for TCS Trendlyne news returned SQL with `url` and 9 sources with short titles. Page not viewed in a browser.
+- Open: Changes not committed; UI not viewed in browser.
+- Next: View Ask AI results in a browser; check a question on concall_transcripts now returns `source_url`.
+
+## 2026-12-31 - Fix Trendlyne news order and exact publish times
+
+- Time: 13:06 IST
+- Goal: Sort news latest-first and give recent Trendlyne rows exact publish times.
+- Changed: market_analytics/tools/trendlyne_news.py (hourly run now fetches last 3 days from market-insight API for exact time; falls back to carousel; save() matches by URL to avoid duplicates and fills exact `published_at`/`published_at_utc` on date-only rows); market_analytics/tools/nse_search_app.py (`/api/news`, `/api/twitter`, `/api/telegram`, `/api/all-news` sort by time then `rowid DESC` tie-break; `/api/news/dates` uses IST dates from `published_at_utc`; `/api/news` date filter uses IST date); backfill 14-31 Dec ran: 299 API rows fetched, 276 date-only rows down to 46, no new duplicate rows (3,160 total); CHAT_SUMMARY.md
+- Checked: py_compile passed; backfill matched by URL and filled times on 230 rows; app restarted; `/api/news?limit=8` now returns Honasa 3:37 PM first and times sorted desc; `/api/news?date=30 Dec 2026` returns matching rows; `/api/news/dates` has single "30 Dec 2026" style entries; `/api/all-news` top items sorted desc. 31 Dec still has 0 rows because Trendlyne API returned none at 09:05 IST. Page not viewed in browser.
+- Open: 46 older date-only rows remain; 31 Dec items will come on the next hourly run when Trendlyne posts them; not committed.
+- Next: Check the next hourly Trendlyne run picks up 31 Dec items; commit when ready.
+
+## 2026-12-31 - News improvements: exact times, dedupe, editorial feed, 15-min job, retries, tests
+
+- Time: 13:35 IST
+- Goal: Do all 8 news improvements.
+- Changed:
+  - market_analytics/tools/trendlyne_news.py: `_get_with_retry` (1 retry, 60s); `_ist_day`; `save()` matches by URL + same IST day + same title; `INSERT OR IGNORE`; `_dedupe_same_day_duplicates` + unique index `idx_trendlyne_news_url_day_title` on (url, IST day, title); new `fetch_editorial()` reads 2 pages of `/api/stock/news-by-trendlyne/` (category Editorial); daily run adds editorial rows.
+  - market_analytics/tools/nse_search_app.py: `/api/all-news` tie-break by `scraped_at` then rowid; earlier sort/IST date fixes kept.
+  - web/nse_search.html: news rows show one IST time from `published_at_utc` (fallback `published_at`).
+  - scripts/install_hourly_news_job.sh: adds second launchd job `com.parthadevcommunity.moneypurse.trendlyne-news` running `trendlyne_news.py` every 15 min Mon-Fri 08:00-17:00 local (IST); logs to logs/trendlyne_news.log.
+  - README.md: Trendlyne notes and job docs; tests/test_news_sort.py (new); CHAT_SUMMARY.md.
+  - Data: dedupe removed 25 same url+day+title rows (kept precise-time row, copied content); range backfill 14-31 Dec filled date-only rows (46 to 1), 31 Dec item 09:11 IST now stored; 40 editorial rows stored; total trendlyne_news rows 3177. Unique rule is on (url, IST day, title), not url alone, because 3 URLs are reused for different stories on the same day (e.g. 28 Jul: Alembic and Suzlon).
+- Checked: py_compile passed; bash -n passed; `python3 -m unittest tests.test_news_sort` 6 tests OK; `fetch_editorial` returned 40 rows; `tn.run()` fetched 89 and saved 40 (editorial); both launchd jobs installed and loaded; app restarted; `/api/news?limit=5` top = 31 Dec 9:11 AM Alembic, then 30 Dec 3:37 PM, editorial, ...; `/api/news/dates` starts 31 Dec 2026; `/api/all-news` top sorted desc with tie-break. Page not viewed in a browser.
+- Open: 1 old date-only row remains; changes not committed; UI not viewed in browser.
+- Next: View news and Ask AI pages in a browser; check logs/trendlyne_news.log after the next 15-min run; commit when ready.

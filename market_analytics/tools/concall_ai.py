@@ -1262,7 +1262,7 @@ def _ask_candidates(db: sqlite3.Connection, symbol: str, quarter: str | None,
     candidates: list[dict[str, Any]] = []
 
     sql = (
-        "SELECT q.seq, q.question_text, q.answer_text, t.quarter_end "
+        "SELECT q.seq, q.question_text, q.answer_text, t.quarter_end, t.source_url "
         "FROM concall_qa q JOIN concall_transcripts t ON t.id=q.concall_id "
         "WHERE t.symbol=? AND t.fetch_status='ok' "
     )
@@ -1285,11 +1285,12 @@ def _ask_candidates(db: sqlite3.Connection, symbol: str, quarter: str | None,
                    f"Management: {atext[:1800]}")
         candidates.append({
             "kind": "qa", "seq": row["seq"], "quarter_end": row["quarter_end"],
+            "source_url": row["source_url"],
             "label": f"QA {row['seq']}", "score": score, "excerpt": excerpt,
         })
 
     sql = (
-        "SELECT s.seq, s.speaker, s.text, t.quarter_end "
+        "SELECT s.seq, s.speaker, s.text, t.quarter_end, t.source_url "
         "FROM concall_segments s JOIN concall_transcripts t ON t.id=s.concall_id "
         "WHERE t.symbol=? AND t.fetch_status='ok' "
         "AND s.role='management' AND s.section IN ('earnings','main') "
@@ -1310,6 +1311,7 @@ def _ask_candidates(db: sqlite3.Connection, symbol: str, quarter: str | None,
                    f"{text[:1800]}")
         candidates.append({
             "kind": "turn", "seq": row["seq"], "quarter_end": row["quarter_end"],
+            "source_url": row["source_url"],
             "label": f"TURN {row['seq']}", "score": score, "excerpt": excerpt,
         })
 
@@ -1377,9 +1379,11 @@ def ask_question(symbol: str, question: str, quarter: str | None = None,
         verified = bool(match) and quote_found(quote, match["excerpt"])
         sources.append({
             "source": source or None,
+            "symbol": symbol,
             "kind": match["kind"] if match else None,
             "seq": match["seq"] if match else None,
             "quarter_end": match["quarter_end"] if match else None,
+            "source_url": match["source_url"] if match else None,
             "quote": quote if verified else None,
             "model_quote": quote or None,
             "quote_found": verified,

@@ -23,10 +23,12 @@ from market_analytics.tools.concall_ai import (
 from market_analytics.tools.db_ask import ask_question as ask_database
 from market_analytics.tools.concall_rag import answer_question as ask_rag
 from market_analytics.tools.twitter_news import to_ist as _twitter_to_ist
+from market_analytics.tools import ask_feedback
 
 ROOT = PROJECT_ROOT
 DATABASE = ROOT / "nse_stock_prices.sqlite3"
 HTML = ROOT / "web" / "nse_search.html"
+ASK_LOOP_HTML = ROOT / "web" / "ask_loop.html"
 DOCS = ROOT / "docs"
 BACKTEST_STATE = ROOT / "logs" / "backtest-run.pid"
 REFRESH_STATE = ROOT / "logs" / "daily-refresh-run.pid"
@@ -159,31 +161,19 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             db.row_factory = sqlite3.Row
             try:
                 rows = db.execute(
-                    "SELECT published_at FROM trendlyne_news ORDER BY rowid DESC"
+                    "SELECT DISTINCT date(published_at_utc, '+330 minutes') AS day "
+                    "FROM trendlyne_news WHERE published_at_utc IS NOT NULL "
+                    "ORDER BY day DESC"
                 ).fetchall()
             finally:
                 db.close()
-            import re as _re
-            seen = set()
-            dates = []
-            for r in rows:
-                pa = r["published_at"] or ""
-                m = _re.search(r"\d{1,2} \w{3},? \d{4}", pa)
-                date_part = m.group(0) if m else pa.strip()
-                if date_part and date_part not in seen:
-                    seen.add(date_part)
-                    dates.append(date_part)
-            import re as _re
             from datetime import datetime as _dt
-            def _dkey(x):
-                m = _re.search(r"(\d{1,2}) (\w{3}),? (\d{4})", x)
-                if m:
-                    try:
-                        return _dt.strptime(f"{m.group(1)} {m.group(2)} {m.group(3)}", "%d %b %Y")
-                    except ValueError:
-                        pass
-                return _dt.min
-            dates.sort(key=_dkey, reverse=True)
+            dates = []
+            for (day,) in rows:
+                try:
+                    dates.append(_dt.strptime(day, "%Y-%m-%d").strftime("%d %b %Y"))
+                except (TypeError, ValueError):
+                    pass
             body = json.dumps({"dates": dates}).encode()
             self._respond_json(body)
             return
@@ -206,15 +196,24 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                     where.append("(title LIKE ? OR content LIKE ? OR category LIKE ? OR author LIKE ? OR published_at LIKE ?)")
                     params += [f"%{q}%"] * 5
                 if date:
-                    where.append("published_at LIKE ?")
-                    params.append(date + "%")
+                    try:
+                        from datetime import datetime as _dtp
+                        day_iso = _dtp.strptime(date, "%d %b %Y").date().isoformat()
+                    except ValueError:
+                        day_iso = ""
+                    if day_iso:
+                        where.append(
+                            "date(published_at_utc, '+330 minutes') = ?"
+                        )
+                        params.append(day_iso)
                 if symbol:
                     where.append("symbols LIKE ?")
                     params.append(f"%{symbol}%")
                 sql = (
                     "SELECT post_id, title, url, image_url, author, published_at, "
                     "category, content, published_at_utc, symbols, summary, "
-                    "source, fetch_status, scraped_at FROM trendlyne_news"
+                    "source, fetch_status, scraped_at, rowid AS _sort_rowid "
+                    "FROM trendlyne_news"
                 )
                 if where:
                     sql += " WHERE " + " AND ".join(where)
@@ -258,7 +257,12 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                         except ValueError:
                             pass
                     return _dt.min
-                results.sort(key=_key, reverse=True)
+                results.sort(
+                    key=lambda r: (_key(r), r.get("_sort_rowid") or 0),
+                    reverse=True,
+                )
+                for r in results:
+                    r.pop("_sort_rowid", None)
                 try:
                     severities = {
                         str(row[0]): row[1]
@@ -340,7 +344,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 sql = (
                     "SELECT post_id, handle, author, text, url, published_at, "
                     "scraped_at, published_at_utc, symbols, summary, source, "
-                    "fetch_status FROM twitter_news"
+                    "fetch_status, rowid AS _sort_rowid FROM twitter_news"
                 )
                 if where:
                     sql += " WHERE " + " AND ".join(where)
@@ -387,7 +391,12 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                         except ValueError:
                             pass
                     return _dt.min
-                results.sort(key=_key, reverse=True)
+                results.sort(
+                    key=lambda r: (_key(r), r.get("_sort_rowid") or 0),
+                    reverse=True,
+                )
+                for r in results:
+                    r.pop("_sort_rowid", None)
                 try:
                     severities = {
                         str(row[0]): row[1]
@@ -485,7 +494,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 sql = (
                     "SELECT post_id, channel, author, text, url, published_at, "
                     "scraped_at, published_at_utc, symbols, summary, source, "
-                    "fetch_status FROM telegram_news"
+                    "fetch_status, rowid AS _sort_rowid FROM telegram_news"
                 )
                 if where:
                     sql += " WHERE " + " AND ".join(where)
@@ -516,7 +525,12 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                         except ValueError:
                             pass
                     return _dt.min
-                results.sort(key=_key, reverse=True)
+                results.sort(
+                    key=lambda r: (_key(r), r.get("_sort_rowid") or 0),
+                    reverse=True,
+                )
+                for r in results:
+                    r.pop("_sort_rowid", None)
                 try:
                     severities = {
                         str(row[0]): row[1]
@@ -595,17 +609,20 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                     WITH all_news AS (
                         SELECT post_id, 'trendlyne' AS source, title, content AS text,
                                author, url, published_at, published_at_utc, symbols,
-                               summary, scraped_at, fetch_status, category AS channel
+                               summary, scraped_at, fetch_status, category AS channel,
+                               rowid AS _sort_rowid
                         FROM trendlyne_news
                         UNION ALL
                         SELECT post_id, 'twitter' AS source, NULL AS title, text,
                                author, url, published_at, published_at_utc, symbols,
-                               summary, scraped_at, fetch_status, handle AS channel
+                               summary, scraped_at, fetch_status, handle AS channel,
+                               rowid AS _sort_rowid
                         FROM twitter_news
                         UNION ALL
                         SELECT post_id, 'telegram' AS source, NULL AS title, text,
                                author, url, published_at, published_at_utc, symbols,
-                               summary, scraped_at, fetch_status, channel
+                               summary, scraped_at, fetch_status, channel,
+                               rowid AS _sort_rowid
                         FROM telegram_news
                     )
                     SELECT * FROM all_news
@@ -661,7 +678,15 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                         except ValueError:
                             pass
                     return _dt.min
-                results.sort(key=_key, reverse=True)
+                results.sort(
+                    key=lambda r: (
+                        _key(r), r.get("scraped_at") or "",
+                        r.get("_sort_rowid") or 0,
+                    ),
+                    reverse=True,
+                )
+                for r in results:
+                    r.pop("_sort_rowid", None)
                 results = results[: max(1, min(limit, 500))]
             finally:
                 db.close()
@@ -957,6 +982,32 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             self._respond_json(body)
             return
 
+        if route == "/api/ask-loop":
+            try:
+                limit = int(query.get("limit", ["50"])[0])
+            except ValueError:
+                limit = 50
+            limit = max(1, min(limit, 200))
+            db = sqlite3.connect(self.database_path, timeout=30)
+            db.row_factory = sqlite3.Row
+            try:
+                data = ask_feedback.status(db, limit)
+            except sqlite3.Error as error:
+                db.close()
+                self._respond_json(
+                    json.dumps({"error": str(error)}).encode(), status=500
+                )
+                return
+            finally:
+                try:
+                    db.close()
+                except sqlite3.Error:
+                    pass
+            data["generated_at_ist"] = _now_ist()
+            body = json.dumps(data, ensure_ascii=False).encode()
+            self._respond_json(body)
+            return
+
         if route == "/api/ask":
             question = query.get("q", [""])[0].strip()
             if not question:
@@ -1007,6 +1058,19 @@ class NseSearchHandler(BaseHTTPRequestHandler):
         if route in ("/", "/index.html"):
             try:
                 body = HTML.read_bytes()
+            except OSError as error:
+                self.send_error(500, str(error))
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        if route in ("/ask-loop", "/ask-loop.html"):
+            try:
+                body = ASK_LOOP_HTML.read_bytes()
             except OSError as error:
                 self.send_error(500, str(error))
                 return
