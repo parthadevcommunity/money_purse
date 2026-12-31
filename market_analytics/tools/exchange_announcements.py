@@ -263,7 +263,7 @@ def save(db: sqlite3.Connection, rows: list[dict[str, Any]]) -> int:
                 post_id, exchange, symbol, company, scripcode, title, text, url, category,
                 published_at, published_at_utc, scraped_at, symbols, summary,
                 source, fetch_status, fetch_error
-            ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (
                 row["post_id"],
                 row.get("exchange"),
