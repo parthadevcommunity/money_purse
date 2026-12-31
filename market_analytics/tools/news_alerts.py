@@ -388,8 +388,14 @@ def send_telegram(db: sqlite3.Connection, token: str | None = None,
     errors: list[str] = []
     for row in rows:
         alert_id, symbol, severity, score, title, url, published_utc, source, summary = row
+        claimed = db.execute(
+            "UPDATE news_alerts SET sent=1 WHERE id=? AND sent=0", (alert_id,)
+        ).rowcount
+        db.commit()
+        if not claimed:
+            continue
         _, text = _format_alert(symbol, severity, score, title, summary, source,
-                                url, published_utc)
+                                url, published_utc, markdown=False)
         payload = urllib.parse.urlencode({
             "chat_id": chat_id, "text": text, "disable_web_page_preview": "true",
         }).encode("ascii")
@@ -402,16 +408,14 @@ def send_telegram(db: sqlite3.Connection, token: str | None = None,
                 response.read()
             sent_ids.append(alert_id)
         except Exception as error:  # noqa: BLE001 - network errors are data
+            db.execute("UPDATE news_alerts SET sent=0 WHERE id=?", (alert_id,))
+            db.commit()
             errors.append(f"{alert_id}: {type(error).__name__}: {error}")
-    if sent_ids:
-        db.executemany("UPDATE news_alerts SET sent=1 WHERE id=?",
-                       [(i,) for i in sent_ids])
-        db.commit()
     return {"delivered": len(sent_ids), "errors": errors}
 
 
 def _format_alert(symbol, severity, score, title, summary, source, url,
-                  published_utc) -> tuple[str, str]:
+                  published_utc, markdown: bool = False) -> tuple[str, str]:
     """Return (title, body) for a phone alert."""
     emoji = "🟢" if severity == "great" else "🔴"
     headline = (title or "").strip()
@@ -430,7 +434,10 @@ def _format_alert(symbol, severity, score, title, summary, source, url,
             short = short[:177] + "…"
         lines.append(short)
     if url:
-        lines.append(url)
+        if markdown:
+            lines.append(f"[Open filing]({url})")
+        else:
+            lines.append(url)
     return f"{severity.upper()} {symbol}", "\n".join(lines)
 
 
@@ -455,8 +462,15 @@ def send_ntfy(db: sqlite3.Connection, topic: str | None = None) -> dict[str, Any
     errors: list[str] = []
     for row in rows:
         alert_id, symbol, severity, score, title, url, published_utc, source, summary = row
+        # Claim the row first so two pollers cannot send the same alert.
+        claimed = db.execute(
+            "UPDATE news_alerts SET sent=1 WHERE id=? AND sent=0", (alert_id,)
+        ).rowcount
+        db.commit()
+        if not claimed:
+            continue
         _, text = _format_alert(symbol, severity, score, title, summary, source,
-                                url, published_utc)
+                                url, published_utc, markdown=True)
         try:
             request = urllib.request.Request(
                 f"https://ntfy.sh/{urllib.parse.quote(topic, safe='')}",
@@ -469,11 +483,10 @@ def send_ntfy(db: sqlite3.Connection, topic: str | None = None) -> dict[str, Any
                 response.read()
             sent_ids.append(alert_id)
         except Exception as error:  # noqa: BLE001 - network errors are data
+            # Un-claim so the next run retries.
+            db.execute("UPDATE news_alerts SET sent=0 WHERE id=?", (alert_id,))
+            db.commit()
             errors.append(f"{alert_id}: {type(error).__name__}: {error}")
-    if sent_ids:
-        db.executemany("UPDATE news_alerts SET sent=1 WHERE id=?",
-                       [(i,) for i in sent_ids])
-        db.commit()
     return {"delivered": len(sent_ids), "errors": errors, "topic": topic}
 
 
