@@ -54,7 +54,7 @@ def _chat_json(system: str, user: str, schema: dict[str, Any], model: str,
         "stream": False,
         "format": schema,
         "think": False,
-        "options": {"temperature": 0, "num_ctx": 8192},
+        "options": {"temperature": 0, "num_ctx": 32768},
     }
     request = urllib.request.Request(
         url,
@@ -403,8 +403,8 @@ STOP_WORDS = {
     "we", "our", "us", "do", "not", "no", "but", "if", "so", "than", "then",
     "db", "database", "data",
 }
-MAX_GUIDE_CHARS = 2000
-MAX_SCHEMA_CHARS = 3000
+MAX_GUIDE_CHARS = 4000
+MAX_SCHEMA_CHARS = 15000
 META_PHRASES = (
     "what tables", "list tables", "show tables", "all tables",
     "tables do you", "tables you have", "tables available",
@@ -561,8 +561,6 @@ def _build_context(db: sqlite3.Connection, question: str,
     table_names: list[str] = []
     used = 0
     for score, line in table_lines:
-        if score <= 0:
-            continue
         piece = line[:700]
         if used + len(piece) > MAX_SCHEMA_CHARS and chosen_tables:
             break
