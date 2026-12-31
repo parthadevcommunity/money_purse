@@ -418,9 +418,10 @@ def _format_alert(symbol, severity, score, title, summary, source, url,
                   published_utc) -> tuple[str, str]:
     """Return (title, body) for a phone alert."""
     emoji = "🟢" if severity == "great" else "🔴"
-    headline = (title or "").strip()
-    if len(headline) > 120:
-        headline = headline[:117] + "…"
+    full_title = (title or "").strip()
+    headline = full_title
+    if len(headline) > 100:
+        headline = headline[:97] + "…"
     pub = _ist(published_utc) or ""
     lines = [f"{emoji} {severity.upper()} · {symbol}  (score {score})"]
     if headline:
@@ -428,10 +429,10 @@ def _format_alert(symbol, severity, score, title, summary, source, url,
     meta = " · ".join(part for part in (source, pub) if part)
     if meta:
         lines.append(meta)
-    if summary and summary.strip() and summary.strip() != headline:
+    if summary and summary.strip() and summary.strip() != full_title:
         short = summary.strip()
-        if len(short) > 180:
-            short = short[:177] + "…"
+        if len(short) > 140:
+            short = short[:137] + "…"
         lines.append(short)
     if url:
         lines.append(url)
@@ -471,7 +472,6 @@ def send_ntfy(db: sqlite3.Connection, topic: str | None = None) -> dict[str, Any
         headers = {
             "Title": f"{severity.upper()} {symbol}",
             "Priority": "high" if severity == "worst" else "default",
-            "Markdown": "yes",
         }
         if url:
             headers["Click"] = url
