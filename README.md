@@ -449,6 +449,21 @@ To remove the scheduled job:
 launchctl bootout "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.parthadevcommunity.moneypurse.daily-refresh.plist"
 ```
 
+### News pollers (real-time-ish news daemons)
+
+Five per-source daemons poll news on short intervals and score alerts after each fetch. They run as macOS LaunchAgents with `KeepAlive`.
+
+```bash
+# Intervals: nse/bse 120s (market hours), trendlyne 300s (market hours),
+# telegram 300s, twitter 900s.
+for s in nse bse trendlyne telegram twitter; do
+  launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.parthadevcommunity.moneypurse.poll-$s.plist"
+  launchctl kickstart -k "gui/$(id -u)/com.parthadevcommunity.moneypurse.poll-$s"
+done
+```
+
+Logs: `logs/poll_<source>.log`. To stop one source: `launchctl bootout "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.parthadevcommunity.moneypurse.poll-<source>.plist"`.
+
 ## Other files
 
 - `python3 -m market_analytics.growth.growth_nse_gap_scan --local-only` — audit Growth gaps against locally staged filings without NSE requests. This writes a CSV and log under `reports/`; the normal live mode may download filings and refresh Growth.

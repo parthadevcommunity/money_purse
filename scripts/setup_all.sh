@@ -41,6 +41,16 @@ echo "Setting up Ollama and local models..."
 ./scripts/setup_local_llm.sh
 
 echo ""
+
+echo ""
+echo "News pollers (optional, macOS only):"
+echo "  If the LaunchAgent plists exist in ~/Library/LaunchAgents, load them with:"
+echo "  for s in nse bse trendlyne telegram twitter; do"
+echo "    launchctl bootstrap \"gui/$(id -u)\" \"$HOME/Library/LaunchAgents/com.parthadevcommunity.moneypurse.poll-$s.plist\""
+echo "    launchctl kickstart -k \"gui/$(id -u)/com.parthadevcommunity.moneypurse.poll-$s\""
+echo "  done"
+echo "  Logs: logs/poll_<source>.log"
+
 echo "Setup complete."
 echo "Next:"
 echo "  python3 scripts/verify_local_llm.py"

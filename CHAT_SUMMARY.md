@@ -570,3 +570,11 @@ Read this file at the start of a new session. It keeps the project context so th
 - Added VERTIS to the search index and news tags.
 - Market-wrap headlines now tag only the title.
 - Regenerated conversation-log.docx.
+
+## 2026-12-31 — Per-source news poller daemons
+
+- Built `market_analytics/tools/news_poller.py` + `news_poller.py` wrapper: one daemon per source (nse, bse, trendlyne, telegram, twitter), each with its own interval and backoff. Polls, saves, tags, scores alerts after each fetch. Market-hours-only for nse/bse/trendlyne.
+- Enabled WAL mode on SQLite. Created 5 LaunchAgent plists (poll-*) with KeepAlive/RunAtLoad; old hourly-news and trendlyne-news jobs bootout. All 5 pollers running, no errors.
+- Intervals: nse/bse 120s, trendlyne 300s (market hours), telegram 300s, twitter 900s.
+- Phone alerting deferred until daemons and tags are perfected.
+- Updated README.md and scripts/setup_all.sh.

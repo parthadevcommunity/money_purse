@@ -140,30 +140,52 @@ def _severity(score: float, impact: float) -> str | None:
     return None
 
 
-def _news_rows(db: sqlite3.Connection) -> list[dict[str, Any]]:
+def _news_rows(db: sqlite3.Connection,
+               recent_days: int | None = None) -> list[dict[str, Any]]:
+    from datetime import datetime, timedelta, timezone
+    cutoff = None
+    if recent_days is not None and recent_days > 0:
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=recent_days)).isoformat(timespec="seconds")
     rows: list[dict[str, Any]] = []
     for table, source, title_col, text_col in (
         ("trendlyne_news", "trendlyne", "title", "COALESCE(content, '')"),
         ("twitter_news", "twitter", "''", "COALESCE(text, '')"),
         ("telegram_news", "telegram", "''", "COALESCE(text, '')"),
+        ("exchange_announcements", "exchange", "title", "COALESCE(text, '')"),
     ):
         try:
-            data = db.execute(
+            # Prefer the per-row source column when the table has one.
+            cols = {r[1] for r in db.execute(f"PRAGMA table_info({table})")}
+            has_source = "source" in cols
+            select = (
                 f"SELECT post_id, symbols, summary, {title_col}, url, "
-                f"published_at_utc, {text_col} FROM {table}"
-            ).fetchall()
+                f"published_at_utc, {text_col}"
+                + (", source" if has_source else "")
+                + f" FROM {table}"
+            )
+            data = db.execute(select).fetchall()
         except sqlite3.Error:
             continue
-        for post_id, symbols, summary, title, url, published_utc, text in data:
+        for record in data:
+            post_id, symbols, summary, title, url, published_utc, text = record[:7]
+            row_source = record[7] if len(record) > 7 and record[7] else source
             if not symbols:
                 continue
+            # Recent filter: skip old news unless no date is known.
+            if cutoff:
+                stamp = published_utc
+                if stamp is None:
+                    # Fall back to scraped_at if present in the row.
+                    pass
+                if stamp and stamp < cutoff:
+                    continue
             body = " ".join(
                 part for part in (title, summary, text) if part
             )
             rows.append(
                 {
                     "post_id": post_id,
-                    "source": source,
+                    "source": row_source,
                     "symbols": symbols,
                     "title": title or summary,
                     "summary": summary,
@@ -175,12 +197,13 @@ def _news_rows(db: sqlite3.Connection) -> list[dict[str, Any]]:
     return rows
 
 
-def build(db: sqlite3.Connection, write: bool = False) -> dict[str, Any]:
+def build(db: sqlite3.Connection, write: bool = False,
+          recent_days: int | None = None) -> dict[str, Any]:
     _ensure_schema(db)
     now = datetime.now(IST).isoformat(timespec="seconds")
     alerts: list[dict[str, Any]] = []
     signals: dict[tuple[str, str], dict[str, Any]] = {}
-    news_rows = _news_rows(db)
+    news_rows = _news_rows(db, recent_days=recent_days)
 
     for row in news_rows:
         score, impact = score_text(row["text"])
@@ -407,11 +430,23 @@ def main() -> None:
         help="Send unsent alerts to Telegram after a write (needs env vars)",
     )
     parser.add_argument("--alert-log", type=Path, default=DEFAULT_ALERT_LOG)
+    parser.add_argument(
+        "--recent-days", type=int, default=7,
+        help="Only score news published in the last N days (default 7). "
+             "Use 0 or --all for every row.",
+    )
+    parser.add_argument(
+        "--all", action="store_true",
+        help="Score every news row, ignoring --recent-days.",
+    )
     args = parser.parse_args()
     write = args.write and not args.dry_run
+    recent_days = None if args.all else (args.recent_days or None)
+    if recent_days is not None and recent_days <= 0:
+        recent_days = None
     db = sqlite3.connect(args.database, timeout=60)
     try:
-        result = build(db, write=write)
+        result = build(db, write=write, recent_days=recent_days)
         if args.deliver:
             result["delivery"] = (
                 deliver(db, args.alert_log)

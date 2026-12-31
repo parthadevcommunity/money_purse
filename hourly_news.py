@@ -13,6 +13,8 @@ SCRIPTS = (
     ("trendlyne_news.py",),
     ("twitter_news.py",),
     ("telegram_news.py", "--channels-file", "telegram_channels.txt", "--months", "6"),
+    ("exchange_news.py",),
+    ("run_news_alerts.py", "--recent-days", "1"),
 )
 
 

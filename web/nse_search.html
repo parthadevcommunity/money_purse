@@ -141,6 +141,8 @@
     <select id="mode" aria-label="Search mode">
       <option value="news" selected>News</option>
       <option value="all">All news</option>
+      <option value="nse-news">NSE filings</option>
+      <option value="bse-news">BSE filings</option>
       <option value="twitter">Twitter</option>
       <option value="telegram">Telegram</option>
       <option value="nse">NSE tickers</option>
@@ -161,7 +163,7 @@ let timer = null;
 function currentMode(){ return document.querySelector('#mode').value; }
 async function loadDates(mode){
   try {
-    const url = mode === 'twitter' ? '/api/twitter/dates' : mode === 'telegram' ? '/api/telegram/dates' : mode === 'all' ? '/api/all-news/dates' : '/api/news/dates';
+    const url = mode === 'twitter' ? '/api/twitter/dates' : mode === 'telegram' ? '/api/telegram/dates' : mode === 'all' ? '/api/all-news/dates' : (mode === 'nse-news' || mode === 'bse-news') ? `/api/exchange/dates?exchange=${mode === 'nse-news' ? 'nse' : 'bse'}` : '/api/news/dates';
     const r = await fetch(url);
     const d = await r.json();
     const sel = document.querySelector('#date');
@@ -337,6 +339,22 @@ async function doSearch(q){
   const mode = currentMode();
   if(mode === 'system'){ await showSystem(); return; }
   if(mode === 'brief'){ await showBrief(q.toUpperCase()); return; }
+  if(mode === 'nse-news' || mode === 'bse-news'){
+    const date = currentDate();
+    const params = new URLSearchParams();
+    params.set('exchange', mode === 'nse-news' ? 'nse' : 'bse');
+    if(q) params.set('q', q);
+    if(date) params.set('date', date);
+    if(taggedOnly()) params.set('tagged','1');
+    params.set('limit','50');
+    try {
+      const r = await fetch(`/api/exchange?${params.toString()}`);
+      const d = await r.json();
+      const rows = d.results || [];
+      res.innerHTML = rows.length ? rows.map(r => newsRow(r, 'title')).join('') : '<div class="empty">No filings.</div>';
+    } catch(e){ res.innerHTML = '<div class="empty">Search failed.</div>'; }
+    return;
+  }
   if(mode === 'all'){
     const date = currentDate();
     const params = new URLSearchParams();
@@ -417,6 +435,8 @@ async function doSearch(q){
 function modePlaceholder(){
   const mode = currentMode();
   if(mode === 'all') return 'Search all news…';
+  if(mode === 'nse-news') return 'Search NSE filings…';
+  if(mode === 'bse-news') return 'Search BSE filings…';
   if(mode === 'news') return 'Search news…';
   if(mode === 'twitter') return 'Search tweets…';
   if(mode === 'telegram') return 'Search Telegram…';
@@ -427,9 +447,9 @@ function modePlaceholder(){
 document.querySelector('#mode').addEventListener('change', async () => {
   const q = document.querySelector('#q').value.trim();
   document.querySelector('#date').style.display = (currentMode() === 'brief' || currentMode() === 'system') ? 'none' : '';
-  document.querySelector('#tagged-label').style.display = ['all','news','twitter','telegram','brief'].includes(currentMode()) ? 'flex' : 'none';
+  document.querySelector('#tagged-label').style.display = ['all','news','twitter','telegram','brief','nse-news','bse-news'].includes(currentMode()) ? 'flex' : 'none';
   document.querySelector('#q').placeholder = modePlaceholder();
-  if(['all','news','twitter','telegram'].includes(currentMode())) await loadDates(currentMode());
+  if(['all','news','twitter','telegram','nse-news','bse-news'].includes(currentMode())) await loadDates(currentMode());
   doSearch(q);
 });
 function escapeHtml(v){ return String(v??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
