@@ -36,6 +36,9 @@
     .result .meta { color:var(--muted); font-size:12px; margin-top:4px }
     .empty { color:var(--muted); padding:20px 0 }
     .status { color:var(--muted); font-size:12px; margin-top:8px }
+    .ask-answer { font-size:16px; line-height:1.5; color:var(--text); margin-bottom:8px; white-space:pre-wrap }
+    .ask-sql { font-size:11px; color:var(--muted); margin-top:8px; white-space:pre-wrap }
+    .ask-sources { font-size:11px; color:var(--muted); margin-top:8px; white-space:pre-wrap }
     .brief-head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap }
     .brief-head .symbol { font-size:20px }
     .block { border:1px solid var(--line); border-radius:12px; background:#0e1729ef; padding:12px 14px; margin-bottom:10px }
@@ -528,9 +531,9 @@ document.querySelector('#ask-btn').addEventListener('click', async () => {
     const d = await r.json();
     if(d.error){ res.textContent = 'Error: ' + d.error; return; }
     const esc = (v) => escapeHtml(v === null || v === undefined ? '' : String(v));
-    let out = esc(d.answer || '');
-    if(d.corrected){ out = esc('Auto-corrected after ' + (d.attempts || 2) + ' tries.\n\n') + out; }
-    if(d.sql) out += '\n\nSQL: ' + esc(d.sql);
+    let answer = esc(d.answer || '');
+    if(d.corrected){ answer = esc('Auto-corrected after ' + (d.attempts || 2) + ' tries.\n\n') + answer; }
+    let sql = d.sql ? 'SQL: ' + esc(d.sql) : '';
     const srcLines = [];
     for(const s of (d.sources || [])){
       const parts = [];
@@ -552,8 +555,11 @@ document.querySelector('#ask-btn').addEventListener('click', async () => {
       }
       if(line) srcLines.push('- ' + line);
     }
-    if(srcLines.length){ out += '\n\nSources:\n' + srcLines.join('\n'); }
-    res.innerHTML = out || 'No answer.';
+    const parts = [];
+    if(answer) parts.push('<div class="ask-answer">' + answer + '</div>');
+    if(sql) parts.push('<div class="ask-sql">' + sql + '</div>');
+    if(srcLines.length) parts.push('<div class="ask-sources">Sources:<br>' + srcLines.join('<br>') + '</div>');
+    res.innerHTML = parts.join('') || 'No answer.';
   } catch(e){ res.textContent = 'Ask failed.'; }
 });
 function compareStockBlock(stock, symbol){
