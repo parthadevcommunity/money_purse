@@ -420,11 +420,16 @@ def _format_alert(symbol, severity, score, title, summary, source, url,
     """Return (title, body) for a phone alert."""
     emoji = "🟢" if severity == "great" else "🔴"
     full_title = (title or "").strip()
-    headline = full_title
-    if len(headline) > 100:
-        headline = headline[:97] + "…"
+    # Truncate at a word boundary so the message is not cut mid-word.
+    if len(full_title) > 120:
+        cut = full_title[:120].rfind(" ")
+        if cut < 60:
+            cut = 120
+        headline = full_title[:cut].rstrip() + "…"
+    else:
+        headline = full_title
     pub = _ist(published_utc) or ""
-    lines = [f"{emoji} {severity.upper()} · {symbol}  (score {score})"]
+    lines = []
     if headline:
         lines.append(headline)
     meta = " · ".join(part for part in (source, pub) if part)
@@ -432,12 +437,15 @@ def _format_alert(symbol, severity, score, title, summary, source, url,
         lines.append(meta)
     if summary and summary.strip() and summary.strip() != full_title:
         short = summary.strip()
-        if len(short) > 140:
-            short = short[:137] + "…"
+        if len(short) > 150:
+            cut = short[:150].rfind(" ")
+            if cut < 60:
+                cut = 150
+            short = short[:cut].rstrip() + "…"
         lines.append(short)
     if url:
         lines.append(url)
-    return f"{severity.upper()} {symbol}", "\n".join(lines)
+    return f"{emoji} {severity.upper()} · {symbol} (score {score})", "\n".join(lines)
 
 
 def send_ntfy(db: sqlite3.Connection, topic: str | None = None) -> dict[str, Any]:
