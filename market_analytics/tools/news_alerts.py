@@ -131,11 +131,12 @@ def score_text(text: str) -> tuple[float, float]:
 
 
 def _severity(score: float, impact: float) -> str | None:
-    # Lower thresholds so plainly positive/negative news is tagged, not only
-    # the strongest items. Impact still nudges borderline cases.
-    if score >= 1 or (score >= 0.5 and impact >= 0.33):
+    # Require a stronger signal so routine filings do not flood alerts.
+    # A single positive keyword is not enough; either the score is high or
+    # several high-impact keywords are present.
+    if score >= 2 or (score >= 1 and impact >= 0.67):
         return "great"
-    if score <= -1 or (score <= -0.5 and impact >= 0.33):
+    if score <= -2 or (score <= -1 and impact >= 0.67):
         return "worst"
     return None
 
