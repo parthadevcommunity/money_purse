@@ -425,9 +425,10 @@ async function showSystem(){
     if(!btn) return;
     const table = btn.getAttribute('data-table');
     const postId = btn.getAttribute('data-postid');
-    const sevSel = document.querySelector('.news-sev-sel[data-postid="' + postId + '"]');
-    const numInput = document.querySelector('.news-score-num[data-postid="' + postId + '"]');
-    const status = document.querySelector('.news-score-status[data-postid="' + postId + '"]');
+    const form = btn.closest('.news-score-form');
+    const sevSel = form ? form.querySelector('.news-sev-sel') : null;
+    const numInput = form ? form.querySelector('.news-score-num') : null;
+    const status = form ? form.querySelector('.news-score-status') : null;
     const severity = sevSel ? sevSel.value : '';
     const score = numInput ? numInput.value : '';
     btn.disabled = true; btn.textContent = 'Saving…';
@@ -437,7 +438,7 @@ async function showSystem(){
       if(d.ok){
         if(status) status.textContent = 'Saved';
         btn.textContent = 'Saved';
-        setTimeout(() => { btn.textContent = 'Save'; btn.disabled = false; const form = document.querySelector('.news-score-form[data-postid="' + postId + '"]'); if(form) form.style.display = 'none'; }, 1000);
+        setTimeout(() => { btn.textContent = 'Save'; btn.disabled = false; const form = btn.closest('.news-score-form'); if(form) form.style.display = 'none'; }, 1000);
       } else {
         if(status) status.textContent = d.error || 'Failed';
         btn.disabled = false; btn.textContent = 'Save';
@@ -782,7 +783,7 @@ function newsRow(r, titleKey){
   const sevVal = r.severity || '';
   const sevBadge = sevVal === 'great' ? '<span style="font-size:10px;color:#16a34a">🟢</span>' : sevVal === 'worst' ? '<span style="font-size:10px;color:#dc2626">🔴</span>' : '';
   const scoreBadge = sevVal ? `<span style="font-size:10px;color:${sevVal==='great'?'#16a34a':'#dc2626'};margin-right:4px">${sevVal==='great'?'🟢':'🔴'} ${escapeHtml(String(scoreVal))}</span>` : '';
-  const scoreHtml = `<span style="float:right;margin-left:6px">${scoreBadge}<button type="button" class="news-dots-btn" data-postid="${escapeHtml(r.post_id)}" onclick="var f=document.querySelector('.news-score-form[data-postid=\'${escapeHtml(r.post_id)}\']');if(f)f.style.display=f.style.display==='none'?'block':'none';return false;" style="background:none;border:none;cursor:pointer;font-size:12px;color:#9ca3af;padding:0 2px;vertical-align:middle" title="Edit score">...</button></span>
+  const scoreHtml = `<span style="float:right;margin-left:6px">${scoreBadge}<button type="button" class="news-dots-btn" data-postid="${escapeHtml(r.post_id)}" onclick="var f=this.parentNode.nextElementSibling;if(f)f.style.display=f.style.display==='none'?'block':'none';return false;" style="background:none;border:none;cursor:pointer;font-size:12px;color:#9ca3af;padding:0 2px;vertical-align:middle" title="Edit score">...</button></span>
   <div class="news-score-form" data-postid="${escapeHtml(r.post_id)}" style="display:none;margin-top:2px;padding:6px 8px;border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;clear:both">
       <select class="news-sev-sel" data-table="${escapeHtml(currentTable())}" data-postid="${escapeHtml(r.post_id)}" style="min-height:24px;padding:0 4px;border:1px solid #d1d5db;border-radius:4px;font-size:11px;background:#fff;color:#374151">
         <option value="" ${sevVal===''?'selected':''}>—</option>
