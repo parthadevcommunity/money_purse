@@ -485,6 +485,22 @@ done
 
 Logs: `logs/poll_<source>.log`. To stop one source: `launchctl bootout "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.parthadevcommunity.moneypurse.poll-<source>.plist"`.
 
+## Momentum paper trading bot
+
+The bot holds up to 10 stocks with equal weight. The default capital is 500,000 rupees.
+It rebalances in the last week of a month. It checks a 20% trailing stop on each run.
+
+```bash
+python3 -m market_analytics.bot.momentum_bot preview  # prints orders, writes nothing
+python3 -m market_analytics.bot.momentum_bot paper    # records fills in data/bot/paper.json
+python3 -m market_analytics.bot.momentum_bot send     # places MegaBull paper orders
+```
+
+- Run the scanner first. The bot stops if the ranks are more than 5 days old.
+- `send` needs `MEGABULL_API_KEY` in `.env`. The key expires after one month.
+- Run `send` on a weekday while the market is open.
+- If an order has no clear result, the bot stops. Check MegaBull, then fix the ledger.
+
 ## Other files
 
 - `python3 -m market_analytics.growth.growth_nse_gap_scan --local-only` — audit Growth gaps against locally staged filings without NSE requests. This writes a CSV and log under `reports/`; the normal live mode may download filings and refresh Growth.

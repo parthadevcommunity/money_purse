@@ -53,6 +53,7 @@ Ask the user before you run one of these commands.
 | `python3 daily_refresh_publish.py` | Refreshes data, then runs `publish_ranks.sh`. |
 | `news_alerts` with `--deliver`, `--ntfy`, or `--telegram` | Sends alerts to a log or a phone. |
 | `scripts/install_*.sh` | Installs macOS LaunchAgents. |
+| `momentum_bot send` | Places MegaBull paper orders. |
 
 `python3 daily_refresh_publish.py --check-only` is a safe preview.
 
@@ -69,6 +70,7 @@ The code is in `market_analytics/`:
 | `scheduling/` | Daily refresh |
 | `macro/` | Nifty factor and macro data |
 | `tools/` | Web app, news, concalls, Ollama tools |
+| `bot/` | Momentum paper trading bot for MegaBull |
 
 The root `*.py` files are launchers. Edit the module in `market_analytics/`.
 `build_stock_history.py` and `hourly_news.py` contain their own logic.
