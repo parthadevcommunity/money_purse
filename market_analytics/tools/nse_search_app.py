@@ -2034,6 +2034,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             rss_kb = 0
             cpu_pct = 0.0
             uptime = ""
+            matched_line = ""
             try:
                 out = subprocess.run(
                     ["ps", "aux"], capture_output=True, text=True, timeout=5
@@ -2049,6 +2050,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                         cols = line.split()
                         if len(cols) >= 2:
                             pid = int(cols[1])
+                            matched_line = line
                             # RSS is column 6 (0-indexed: 5) in ps aux.
                             try:
                                 rss_kb = int(cols[5])
@@ -2082,6 +2084,14 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                         last_line = lines[-1].strip()[:200]
                 except OSError:
                     pass
+            # Extract worker count from process command line.
+            workers = None
+            if matched_line:
+                import re as _re2
+                wm = _re2.search(r"--workers\s+(\d+)", matched_line)
+                if wm:
+                    workers = int(wm.group(1))
+
             # Try to extract progress percentage from last log line.
             progress = ""
             import re as _re
@@ -2117,6 +2127,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 "uptime": uptime,
                 "last_log": last_line,
                 "progress": progress,
+                "workers": workers,
             }
         return result
 
