@@ -677,6 +677,17 @@ def main() -> int:
     except (subprocess.CalledProcessError, OSError) as error:
         print(f"52-week high regeneration failed ({error}); continuing.", flush=True)
 
+    # Fetch concall transcripts triggered by new concall schedule announcements.
+    try:
+        subprocess.run(
+            [sys.executable, "-u", str(ROOT / "scripts" / "fetch_concalls_from_news.py")],
+            cwd=ROOT,
+            check=True,
+        )
+        print("Concall fetch from news completed.", flush=True)
+    except (subprocess.CalledProcessError, OSError) as error:
+        print(f"Concall fetch from news failed ({error}); continuing.", flush=True)
+
     # Refresh the data quality table, the data manifest, and the alert log.
     for label, command in (
         (
