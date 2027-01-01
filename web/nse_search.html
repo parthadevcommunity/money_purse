@@ -195,6 +195,7 @@
     </select>
     <select id="date" aria-label="News date"></select>
     <label id="tagged-label" style="display:flex;align-items:center;gap:6px;font-size:13px"><input id="tagged" type="checkbox"> Tagged only</label>
+    <select id="score-filter" aria-label="Score filter" style="min-height:44px;border:1px solid var(--line);border-radius:10px;background:#101a2d;color:var(--text);padding:0 12px;font:inherit"><option value="">All scores</option><option value="pos">Positive (&gt;0)</option><option value="neg">Negative (&lt;0)</option><option value="zero">Zero (=0)</option></select>
     <input id="q" type="search" placeholder="Search news…" aria-label="Search" autofocus>
     <button id="rebuild" type="button">Rebuild index</button>
     <a href="/manual-tag.html" style="min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border:1px solid var(--line);border-radius:10px;color:var(--accent);text-decoration:none;font:inherit">Manual tagging</a>
@@ -225,6 +226,18 @@ async function loadDates(mode){
 }
 function currentDate(){ return document.querySelector('#date').value; }
 function taggedOnly(){ return document.querySelector('#tagged').checked; }
+function scoreFilterValue(){ return document.querySelector('#score-filter') ? document.querySelector('#score-filter').value : ''; }
+function applyScoreFilter(rows){
+  const f = scoreFilterValue();
+  if(!f) return rows;
+  return rows.filter(r => {
+    const s = Number(r.score);
+    if(f === 'pos') return s > 0;
+    if(f === 'neg') return s < 0;
+    if(f === 'zero') return s === 0 || isNaN(s);
+    return true;
+  });
+}
 function num(v, digits=2){ return (v === null || v === undefined) ? '—' : Number(v).toFixed(digits); }
 function pctCell(label, v){
   if(v === null || v === undefined) return `<div class="cell"><div class="k">${label}</div><div class="v flat">—</div></div>`;
@@ -672,7 +685,8 @@ async function doSearch(q){
       const r = await fetch(`/api/exchange?${params.toString()}`);
       const d = await r.json();
       const rows = d.results || [];
-      res.innerHTML = rows.length ? rows.map(r => newsRow(r, 'title')).join('') : '<div class="empty">No filings.</div>';
+      const frows = applyScoreFilter(rows);
+      res.innerHTML = frows.length ? frows.map(r => newsRow(r, 'title')).join('') : '<div class="empty">No filings.</div>';
     } catch(e){ res.innerHTML = '<div class="empty">Search failed.</div>'; }
     return;
   }
@@ -688,7 +702,8 @@ async function doSearch(q){
       const r = await fetch(`/api/all-news?${params.toString()}`);
       const d = await r.json();
       const rows = d.results || [];
-      res.innerHTML = rows.length ? rows.map(r => newsRow(r, 'title')).join('') : '<div class="empty">No matches.</div>';
+      const frows = applyScoreFilter(rows);
+      res.innerHTML = frows.length ? frows.map(r => newsRow(r, 'title')).join('') : '<div class="empty">No matches.</div>';
     } catch(e){ res.innerHTML = '<div class="empty">Search failed.</div>'; }
     return;
   }
@@ -703,7 +718,8 @@ async function doSearch(q){
       const r = await fetch(`/api/news?${params.toString()}`);
       const d = await r.json();
       const rows = d.results || [];
-      res.innerHTML = rows.length ? rows.map(r => newsRow(r, 'title')).join('') : '<div class="empty">No matches.</div>';
+      const frows = applyScoreFilter(rows);
+      res.innerHTML = frows.length ? frows.map(r => newsRow(r, 'title')).join('') : '<div class="empty">No matches.</div>';
     } catch(e){ res.innerHTML = '<div class="empty">Search failed.</div>'; }
     return;
   }
@@ -718,7 +734,8 @@ async function doSearch(q){
       const r = await fetch(`/api/twitter?${params.toString()}`);
       const d = await r.json();
       const rows = d.results || [];
-      res.innerHTML = rows.length ? rows.map(r => newsRow(r, 'text')).join('') : '<div class="empty">No tweets.</div>';
+      const frows = applyScoreFilter(rows);
+      res.innerHTML = frows.length ? frows.map(r => newsRow(r, 'text')).join('') : '<div class="empty">No tweets.</div>';
     } catch(e){ res.innerHTML = '<div class="empty">Search failed.</div>'; }
     return;
   }
@@ -733,7 +750,8 @@ async function doSearch(q){
       const r = await fetch(`/api/telegram?${params.toString()}`);
       const d = await r.json();
       const rows = d.results || [];
-      res.innerHTML = rows.length ? rows.map(r => newsRow(r, 'text')).join('') : '<div class="empty">No messages.</div>';
+      const frows = applyScoreFilter(rows);
+      res.innerHTML = frows.length ? frows.map(r => newsRow(r, 'text')).join('') : '<div class="empty">No messages.</div>';
     } catch(e){ res.innerHTML = '<div class="empty">Search failed.</div>'; }
     return;
   }
@@ -866,6 +884,10 @@ document.querySelector('#date').addEventListener('change', () => {
   doSearch(q);
 });
 document.querySelector('#tagged').addEventListener('change', () => {
+  const q = document.querySelector('#q').value.trim();
+  doSearch(q);
+});
+document.querySelector('#score-filter').addEventListener('change', () => {
   const q = document.querySelector('#q').value.trim();
   doSearch(q);
 });

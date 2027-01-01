@@ -138,16 +138,29 @@ async function refresh(){
   pe.className=p>=0?'pos':'neg';
 
   const h=await api('/api/paper/holdings?account_id='+aid);
-  let html='<table><tr><th>Symbol</th><th>Qty</th><th>Avg Price</th><th>LTP</th><th>P&L</th></tr>';
+  let html='<table><tr><th>Symbol</th><th>Qty</th><th>Avg Price</th><th>LTP</th><th>P&L</th><th>Action</th></tr>';
   for(const [sym,info] of Object.entries(h)){
     const pr=await api('/api/paper/price?symbol='+encodeURIComponent(sym));
     const ltp=pr.ltp||info.avgPrice;
     const pl=(ltp-info.avgPrice)*info.qty;
-    html+=`<tr><td>${sym}</td><td>${info.qty}</td><td>${info.avgPrice.toFixed(2)}</td><td>${ltp.toFixed(2)}</td><td class="${pl>=0?'pos':'neg'}">${pl.toFixed(2)}</td></tr>`;
+    html+=`<tr><td>${sym}</td><td>${info.qty}</td><td>${info.avgPrice.toFixed(2)}</td><td>${ltp.toFixed(2)}</td><td class="${pl>=0?'pos':'neg'}">${pl.toFixed(2)}</td><td><button data-sym="${sym}" data-qty="${info.qty}" class="sellBtn" style="background:#7f1d1d;padding:2px 8px;font-size:12px">Sell</button></td></tr>`;
   }
   html+='</table>';
   if(Object.keys(h).length===0) html='<div class="empty">No holdings</div>';
   document.getElementById('holdings').innerHTML=html;
+  for(const btn of document.querySelectorAll('.sellBtn')){
+    btn.addEventListener('click', async () => {
+      const sym=btn.dataset.sym;
+      const qty=btn.dataset.qty;
+      const aid=accountId();
+      const td=document.getElementById('tradeDate').value;
+      let url='/api/paper/sell?symbol='+encodeURIComponent(sym)+'&qty='+encodeURIComponent(qty)+'&account_id='+aid;
+      if(td) url+='&trade_date='+encodeURIComponent(td);
+      const r=await fetch(url);const d=await r.json();
+      document.getElementById('orderMsg').textContent=d.error||JSON.stringify(d);
+      refresh();
+    });
+  }
 
   const o=await api('/api/paper/orders?account_id='+aid+'&limit=50');
   let ohtml='<table><tr><th>Time</th><th>Side</th><th>Symbol</th><th>Qty</th><th>Price</th><th>Date</th><th>Status</th></tr>';
