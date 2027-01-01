@@ -1342,7 +1342,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             lines = max(1, min(lines, 500))
             log_map = {
                 "parallel_llm": "logs/concall_llm_parallel.log",
-                "rag_summary": "logs/concall_rag_summary_parallel.log",
+                "rag_summary": "logs/concall_rag_summary_all.log",
                 "rag_summary_parallel": "logs/concall_rag_summary_parallel.log",
                 "rag_background": "logs/rag_background.log",
                 "rag_simple": "logs/rag_simple.log",
@@ -2018,7 +2018,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             ("alias_generator", "run_news_alias_llm.py", "logs/news_alias_llm.log"),
             ("llm_batch", "run_concall_llm_all.py", "logs/concall_llm_all.log"),
             ("parallel_llm", "run_concall_llm_parallel.py", "logs/concall_llm_parallel.log"),
-            ("rag_summary", "run_concall_rag_summary_parallel.py", "logs/concall_rag_summary_parallel.log"),
+            ("rag_summary", "run_concall_rag_summary_all.py", "logs/concall_rag_summary_all.log"),
             ("rag_summary_parallel", "run_concall_rag_summary_parallel.py", "logs/concall_rag_summary_parallel.log"),
             ("parse_batch", "run_concall_parse_all.py", "logs/concall_parse_all.log"),
             ("fetch_batch", "run_concall_fetch_all.py", "logs/concall_fetch_all.log"),
@@ -2128,8 +2128,8 @@ class NseSearchHandler(BaseHTTPRequestHandler):
         },
         "rag_summary": {
             "type": "manual",
-            "cmd": ["python3", "-u", "scripts/run_concall_rag_summary_parallel.py", "--workers", "2"],
-            "log": "logs/concall_rag_summary_parallel.log",
+            "cmd": ["python3", "-u", "scripts/run_concall_rag_summary_all.py"],
+            "log": "logs/concall_rag_summary_all.log",
         },
         "rag_summary_parallel": {
             "type": "manual",
