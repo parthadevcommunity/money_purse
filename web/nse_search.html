@@ -351,17 +351,8 @@ async function showSystem(){
         </div>
         <div class="mon-llm-detail">Click Check LLM to verify Ollama is running and qwen3 model is loaded.</div>
       </div>
-    <div class="block"><h3>Manual news tagging (feedback to LLM)</h3>
-      <div class="status-line">
-        <select id="tag-table" style="min-height:28px;padding:0 8px">
-          <option value="telegram_news">telegram_news</option>
-          <option value="twitter_news">twitter_news</option>
-          <option value="trendlyne_news">trendlyne_news</option>
-        </select>
-        <button id="load-untagged" type="button" style="min-height:28px;padding:0 10px;margin-left:8px">Load untagged</button>
-        <span id="tag-count" style="margin-left:8px"></span>
-      </div>
-      <div id="untagged-list" style="margin-top:8px"></div></div>
+    <div class="block"><h3>Manual news tagging</h3>
+      <div class="status-line">Manual tagging moved to a separate page: <a href="/manual-tag.html" style="color:var(--accent)">Open manual tagging page</a></div></div>
     <div class="block"><h3>Momentum history</h3>
       <div class="grid">${models}
         ${cell('Latest snapshot', hist.latest_snapshot)}

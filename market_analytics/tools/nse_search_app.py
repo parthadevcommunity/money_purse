@@ -1632,6 +1632,20 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
 
+        MANUAL_TAG_HTML = ROOT / "web" / "manual_tag.html"
+        if route in ("/manual-tag", "/manual-tag.html", "/manual_tag.html"):
+            try:
+                body = MANUAL_TAG_HTML.read_bytes()
+            except OSError as error:
+                self.send_error(500, str(error))
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
         self.send_error(404, "Not found")
 
     def _daemon_status(self) -> dict:

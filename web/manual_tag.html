@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Manual news tagging</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0b1020; --panel:#111a2e; --line:#26334d; --muted:#9aabc7; --text:#edf3ff; --accent:#7dd3fc; --ok:#86efac; --bad:#fca5a5; }
+    * { box-sizing:border-box }
+    body { margin:0; background:radial-gradient(ellipse at top,#172746,var(--bg) 55%); color:var(--text); font:14px/1.45 system-ui,-apple-system,sans-serif }
+    main { max-width:900px; margin:auto; padding:30px 22px 48px }
+    h1 { margin:0 0 6px; font-size:clamp(24px,4vw,34px) }
+    .sub { color:var(--muted); margin:0 0 18px; max-width:72ch }
+    .card { border:1px solid var(--line); border-radius:12px; background:#0e1729ef; padding:12px 14px; margin-bottom:10px }
+    .card .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px }
+    select, input[type=text] { min-height:36px; border:1px solid var(--line); border-radius:8px; background:#101a2d; color:var(--text); padding:0 10px; font:inherit }
+    button { min-height:36px; border:1px solid var(--line); border-radius:8px; background:#101a2d; color:var(--text); padding:0 14px; cursor:pointer; font:inherit }
+    button:hover { border-color:var(--accent) }
+    .item { border:1px solid var(--line); border-radius:8px; padding:10px; margin-bottom:8px; background:#101a2d }
+    .item .when { color:var(--muted); font-size:12px }
+    .item .text { margin:4px 0 }
+    .item .tag-row { display:flex; gap:8px; margin-top:6px }
+    .item .tag-row input { flex:1 }
+    .status { color:var(--muted); font-size:12px; margin-top:8px }
+    .ok { color:var(--ok) }
+    .back { color:var(--accent); text-decoration:none; font-size:13px }
+  </style>
+</head>
+<body>
+<main>
+  <a class="back" href="/">&larr; Back to search</a>
+  <h1>Manual news tagging</h1>
+  <p class="sub">Tag untagged news posts with stock symbols. Tags are saved to the news table and recorded as feedback for the LLM.</p>
+  <div class="card">
+    <div class="row">
+      <select id="tag-table">
+        <option value="telegram_news">telegram_news</option>
+        <option value="twitter_news">twitter_news</option>
+        <option value="trendlyne_news">trendlyne_news</option>
+      </select>
+      <button id="load-untagged" type="button">Load untagged</button>
+      <span id="tag-count" class="status"></span>
+    </div>
+  </div>
+  <div id="untagged-list"></div>
+</main>
+<script>
+  function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  document.querySelector('#load-untagged').addEventListener('click', async () => {
+    const table = document.querySelector('#tag-table').value;
+    const list = document.querySelector('#untagged-list');
+    list.innerHTML = '<div class="status">Loading…</div>';
+    try {
+      const r = await fetch('/api/news/untagged?table=' + encodeURIComponent(table) + '&limit=20');
+      const d = await r.json();
+      const rows = d.rows || [];
+      document.querySelector('#tag-count').textContent = rows.length + ' untagged';
+      if(!rows.length){ list.innerHTML = '<div class="status">No untagged rows.</div>'; return; }
+      list.innerHTML = rows.map(row => `
+        <div class="item">
+          <div class="when">${escapeHtml(row.published_at || '')}</div>
+          <div class="text">${escapeHtml(row.text)}</div>
+          <div class="tag-row">
+            <input type="text" class="tag-input" data-postid="${escapeHtml(row.post_id)}" placeholder="Symbols, e.g. TCS,INFY">
+            <button type="button" class="tag-submit" data-postid="${escapeHtml(row.post_id)}">Tag</button>
+          </div>
+        </div>`).join('');
+      list.querySelectorAll('.tag-submit').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const postId = btn.getAttribute('data-postid');
+          const input = list.querySelector('.tag-input[data-postid="' + postId + '"]');
+          const symbols = input.value.trim();
+          if(!symbols){ alert('Enter at least one symbol'); return; }
+          btn.disabled = true; btn.textContent = 'Saving…';
+          try {
+            const r = await fetch('/api/news/tag?table=' + encodeURIComponent(table) + '&post_id=' + encodeURIComponent(postId) + '&symbols=' + encodeURIComponent(symbols));
+            const d = await r.json();
+            if(d.ok){ btn.textContent = 'Saved'; input.disabled = true; }
+            else { alert(d.error || 'Failed'); btn.disabled = false; btn.textContent = 'Tag'; }
+          } catch(e){ alert('Error: ' + e); btn.disabled = false; btn.textContent = 'Tag'; }
+        });
+      });
+    } catch(e){ list.innerHTML = '<div class="status">Error: ' + escapeHtml(e) + '</div>'; }
+  });
+</script>
+</body>
+</html>
