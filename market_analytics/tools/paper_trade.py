@@ -5,6 +5,8 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timezone
 
+from market_analytics.tools.live_price import get_price as _live_price
+
 STARTING_CASH = 500000.0
 
 
@@ -84,7 +86,11 @@ def ensure_schema(db_path):
 
 
 def _price_on_date(db_path, symbol, trade_date=None):
-    """Get close price for symbol on or before trade_date."""
+    """Get price for symbol. Uses live price if no trade_date, else historical close."""
+    if not trade_date:
+        lp = _live_price(symbol)
+        if lp is not None:
+            return lp
     c = _conn(db_path)
     try:
         if trade_date:

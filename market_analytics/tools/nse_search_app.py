@@ -26,6 +26,7 @@ from market_analytics.tools.concall_rag import answer_question as ask_rag
 from market_analytics.tools.twitter_news import to_ist as _twitter_to_ist
 from market_analytics.tools import ask_feedback
 from market_analytics.tools import paper_trade
+from market_analytics.tools import live_price
 
 ROOT = PROJECT_ROOT
 DATABASE = ROOT / "nse_stock_prices.sqlite3"
@@ -372,6 +373,18 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             body = json.dumps(paper_trade.reset(self.database_path, aid)).encode()
             self._respond_json(body)
             return
+        if route == "/api/live-price":
+            sym = query.get("symbol", [""])[0].strip().upper()
+            if not sym:
+                self._respond_json(json.dumps({"error": "symbol required"}).encode(), 400)
+                return
+            p = live_price.get_price(sym)
+            if p is None:
+                self._respond_json(json.dumps({"error": "price unavailable"}).encode(), 404)
+                return
+            self._respond_json(json.dumps({"symbol": sym, "price": p}).encode())
+            return
+
         if route == "/api/paper/symbols":
             db = sqlite3.connect(self.database_path, timeout=30)
             try:
