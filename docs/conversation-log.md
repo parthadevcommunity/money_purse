@@ -670,3 +670,19 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Open: Docker not installed on this machine; could not build or test
 - Next: Install Docker Desktop and run docker-compose up -d to test
 
+## 2027-01-01 - Add retry logic to LLM batch scripts
+
+- Time: 14:49 IST
+- Changed: run_concall_llm_all.py (--retries, --timeout args; retries on timeout/failure), run_concall_rag_summary_all.py (3 retries per call)
+- Checked: py_compile OK for both scripts
+- Open: Existing running batches still use old code; restart if needed
+- Next: Restart batches with --retries if current runs finish with failures
+
+## 2027-01-01 - Fix news poller log paths and add CPU/uptime to daemon status UI
+
+- Time: 14:53 IST
+- Changed: nse_search_app.py (fixed poller log paths to logs/poll_*.log; added cpu_pct and uptime to daemon status), web/nse_search.html (show CPU% and uptime per process)
+- Checked: API verified: nse poller shows 2.1 MB, 0.0% CPU, 38:30 uptime; llm_batch shows 1.1 MB, 18:31:13 uptime
+- Open: None
+- Next: None
+

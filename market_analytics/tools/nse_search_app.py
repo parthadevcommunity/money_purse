@@ -1118,6 +1118,55 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             self._respond_json(json.dumps(self._system_state(), ensure_ascii=False).encode())
             return
 
+        if route == "/api/llm/health":
+            import urllib.request
+            try:
+                req = urllib.request.urlopen("http://127.0.0.1:11434/api/version", timeout=5)
+                data = json.loads(req.read())
+                version = data.get("version", "unknown")
+                # Check if model is available.
+                models_req = urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=5)
+                models_data = json.loads(models_req.read())
+                model_names = [m.get("name", "") for m in models_data.get("models", [])]
+                has_model = any("qwen3" in m for m in model_names)
+                self._respond_json(json.dumps({
+                    "ok": True,
+                    "version": version,
+                    "models": model_names,
+                    "has_qwen3": has_model,
+                }).encode())
+            except Exception as e:
+                self._respond_json(json.dumps({
+                    "ok": False,
+                    "error": str(e),
+                }).encode())
+            return
+
+        if route == "/api/daemon/workers":
+            # Set worker count for parallel_llm.
+            try:
+                n = int(query.get("n", ["3"])[0])
+            except ValueError:
+                n = 3
+            n = max(1, min(n, 8))
+            self._DAEMON_DEFS["parallel_llm"]["cmd"] = [
+                "python3", "-u", "scripts/run_concall_llm_parallel.py", "--workers", str(n)
+            ]
+            self._respond_json(json.dumps({"ok": True, "workers": n}).encode())
+            return
+
+        if route == "/api/daemon/stop":
+            name = query.get("name", [""])[0].strip()
+            ok, msg = self._stop_daemon(name)
+            self._respond_json(json.dumps({"ok": ok, "message": msg}).encode())
+            return
+
+        if route == "/api/daemon/start":
+            name = query.get("name", [""])[0].strip()
+            ok, msg = self._start_daemon(name)
+            self._respond_json(json.dumps({"ok": ok, "message": msg}).encode())
+            return
+
         if route == "/api/news/untagged":
             params = parse_qs(urlparse(self.path).query)
             table = (params.get("table") or ["telegram_news"])[0]
@@ -1594,6 +1643,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             ("tag_daemon", "run_news_llm_tag_daemon.py", "logs/news_llm_tag_daemon.log"),
             ("alias_generator", "run_news_alias_llm.py", "logs/news_alias_llm.log"),
             ("llm_batch", "run_concall_llm_all.py", "logs/concall_llm_all.log"),
+            ("parallel_llm", "run_concall_llm_parallel.py", "logs/concall_llm_parallel.log"),
             ("rag_summary", "run_concall_rag_summary_all.py", "logs/concall_rag_summary_all.log"),
             ("parse_batch", "run_concall_parse_all.py", "logs/concall_parse_all.log"),
             ("fetch_batch", "run_concall_fetch_all.py", "logs/concall_fetch_all.log"),
@@ -1657,6 +1707,16 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                         last_line = lines[-1].strip()[:200]
                 except OSError:
                     pass
+            # Try to extract progress percentage from last log line.
+            progress = ""
+            import re as _re
+            m = _re.search(r"\[(\d+)/(\d+)\]", last_line)
+            if m:
+                done_n = int(m.group(1))
+                total_n = int(m.group(2))
+                if total_n > 0:
+                    pct = round(done_n / total_n * 100, 1)
+                    progress = f"{done_n}/{total_n} ({pct}%)"
             result[name] = {
                 "running": pid is not None,
                 "pid": pid,
@@ -1664,8 +1724,138 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 "cpu_pct": round(cpu_pct, 1),
                 "uptime": uptime,
                 "last_log": last_line,
+                "progress": progress,
             }
         return result
+
+    _DAEMON_DEFS = {
+        "tag_daemon": {
+            "type": "manual",
+            "cmd": ["python3", "-u", "scripts/run_news_llm_tag_daemon.py"],
+            "log": "logs/news_llm_tag_daemon.log",
+        },
+        "rag_summary": {
+            "type": "manual",
+            "cmd": ["python3", "-u", "scripts/run_concall_rag_summary_all.py"],
+            "log": "logs/concall_rag_summary_all.log",
+        },
+        "llm_batch": {
+            "type": "manual",
+            "cmd": ["python3", "-u", "scripts/run_concall_llm_all.py"],
+            "log": "logs/concall_llm_all.log",
+        },
+        "parallel_llm": {
+            "type": "manual",
+            "cmd": ["python3", "-u", "scripts/run_concall_llm_parallel.py", "--workers", "3"],
+            "log": "logs/concall_llm_parallel.log",
+        },
+        "news_poller_nse": {
+            "type": "launchd",
+            "label": "com.parthadevcommunity.moneypurse.poll-nse",
+            "plist": "com.parthadevcommunity.moneypurse.poll-nse.plist",
+        },
+        "news_poller_bse": {
+            "type": "launchd",
+            "label": "com.parthadevcommunity.moneypurse.poll-bse",
+            "plist": "com.parthadevcommunity.moneypurse.poll-bse.plist",
+        },
+        "news_poller_trendlyne": {
+            "type": "launchd",
+            "label": "com.parthadevcommunity.moneypurse.poll-trendlyne",
+            "plist": "com.parthadevcommunity.moneypurse.poll-trendlyne.plist",
+        },
+        "news_poller_telegram": {
+            "type": "launchd",
+            "label": "com.parthadevcommunity.moneypurse.poll-telegram",
+            "plist": "com.parthadevcommunity.moneypurse.poll-telegram.plist",
+        },
+        "news_poller_twitter": {
+            "type": "launchd",
+            "label": "com.parthadevcommunity.moneypurse.poll-twitter",
+            "plist": "com.parthadevcommunity.moneypurse.poll-twitter.plist",
+        },
+    }
+
+    def _stop_daemon(self, name: str) -> tuple[bool, str]:
+        import os
+        import subprocess
+
+        if name not in self._DAEMON_DEFS:
+            return False, f"Unknown daemon: {name}"
+        d = self._DAEMON_DEFS[name]
+        if d["type"] == "launchd":
+            plist = os.path.expanduser(f"~/Library/LaunchAgents/{d['plist']}")
+            try:
+                subprocess.run(
+                    ["launchctl", "bootout", f"gui/{os.getuid()}", plist],
+                    capture_output=True, text=True, timeout=10,
+                )
+                return True, f"Stopped {name}"
+            except (OSError, subprocess.SubprocessError) as e:
+                return False, str(e)
+        else:
+            # Manual: kill the screen session and the process.
+            try:
+                screen_name = name.replace("_", "-")
+                subprocess.run(
+                    ["screen", "-S", screen_name, "-X", "quit"],
+                    capture_output=True, text=True, timeout=5,
+                )
+                # Also kill any remaining process by script name.
+                out = subprocess.run(
+                    ["ps", "aux"], capture_output=True, text=True, timeout=5
+                ).stdout
+                match_script = None
+                for part in d["cmd"]:
+                    if part.endswith(".py"):
+                        match_script = part
+                        break
+                for line in out.splitlines():
+                    if match_script and match_script in line and "grep" not in line and "screen" not in line:
+                        cols = line.split()
+                        if len(cols) >= 2:
+                            try:
+                                pid = int(cols[1])
+                                os.kill(pid, 9)
+                            except (ValueError, ProcessLookupError, PermissionError):
+                                pass
+                return True, f"Stopped {name}"
+            except (OSError, subprocess.SubprocessError) as e:
+                return False, str(e)
+
+    def _start_daemon(self, name: str) -> tuple[bool, str]:
+        import os
+        import subprocess
+        import sys
+
+        if name not in self._DAEMON_DEFS:
+            return False, f"Unknown daemon: {name}"
+        d = self._DAEMON_DEFS[name]
+        if d["type"] == "launchd":
+            plist = os.path.expanduser(f"~/Library/LaunchAgents/{d['plist']}")
+            try:
+                subprocess.run(
+                    ["launchctl", "bootstrap", f"gui/{os.getuid()}", plist],
+                    capture_output=True, text=True, timeout=10,
+                )
+                return True, f"Started {name}"
+            except (OSError, subprocess.SubprocessError) as e:
+                return False, str(e)
+        else:
+            log_path = ROOT / d["log"]
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                # Use screen so the process survives after the HTTP handler returns.
+                screen_name = name.replace("_", "-")
+                env = "export PATH=/Library/Frameworks/Python.framework/Versions/3.12/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin; export PYTHONPATH=" + str(ROOT)
+                cmd_str = env + " && cd " + str(ROOT) + " && " + " ".join(d["cmd"]) + " >> " + str(log_path) + " 2>&1"
+                subprocess.run(
+                    ["screen", "-dmS", screen_name, "bash", "-c", cmd_str],
+                    capture_output=True, text=True, timeout=10,
+                )
+                return True, f"Started {name} via screen"
+            except (OSError, subprocess.SubprocessError) as e:
+                return False, str(e)
 
     def _memory_usage(self) -> dict:
         """Return system and money_purse process memory usage."""

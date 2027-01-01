@@ -54,6 +54,26 @@
     .tag.miss { color:#fcd34d; border-color:#7a6220 }
     .news li { margin-bottom:8px }
     .news li .when { color:var(--muted); font-size:12px }
+    .mon-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:10px }
+    .mon-card { background:linear-gradient(135deg,#0e1729,#101a2d); border:1px solid var(--line); border-radius:10px; padding:12px 14px; position:relative; overflow:hidden }
+    .mon-card.running { border-left:3px solid var(--ok) }
+    .mon-card.stopped { border-left:3px solid var(--bad) }
+    .mon-card .mon-name { font-weight:700; font-size:13px; color:var(--accent); margin-bottom:4px; display:flex; align-items:center; gap:8px }
+    .mon-card .mon-status { font-size:12px; margin:4px 0 }
+    .mon-card .mon-meta { font-size:11px; color:var(--muted); margin-top:4px }
+    .mon-card .mon-progress { margin-top:6px }
+    .mon-card .progress-bar { height:6px; background:#1a2740; border-radius:3px; overflow:hidden; margin-top:4px }
+    .mon-card .progress-fill { height:100%; background:linear-gradient(90deg,#3b82f6,#60a5fa); border-radius:3px; transition:width .3s }
+    .mon-card .mon-actions { margin-top:8px; display:flex; gap:6px; flex-wrap:wrap }
+    .mon-card .mon-actions button { min-height:26px; padding:0 10px; font-size:11px; border-radius:6px }
+    .mon-dot { width:8px; height:8px; border-radius:50%; display:inline-block }
+    .mon-dot.on { background:var(--ok); box-shadow:0 0 6px var(--ok) }
+    .mon-dot.off { background:var(--bad) }
+    .section-title { font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin:16px 0 8px; padding-bottom:4px; border-bottom:1px solid var(--line) }
+    .mon-llm { background:linear-gradient(135deg,#0e1729,#152238); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:10px }
+    .mon-llm .mon-llm-row { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px }
+    .mon-llm .mon-llm-status { font-size:13px; font-weight:600 }
+    .mon-llm .mon-llm-detail { font-size:11px; color:var(--muted); margin-top:4px }
     .news-title { font-size:13px; font-weight:600; line-height:1.3; color:var(--accent); margin-bottom:4px; word-break:break-word }
     .ac-wrap { position:relative; display:inline-block }
     .ac-list { position:absolute; z-index:9999; left:0; right:0; top:100%; background:#0e1729; border:1px solid var(--line); border-radius:8px; max-height:200px; overflow:auto; display:none; margin-top:2px }
@@ -315,10 +335,18 @@ async function showSystem(){
         ${cell('Free', (mem.free_mb || 0) + ' MB')}
         ${cell('Wired', (mem.wired_mb || 0) + ' MB')}
       </div></div>
-    <div class="block"><h3>Daemons and batch jobs</h3>
-      <div class="grid">
-        ${Object.entries(daemons).map(([name, info]) => cell(name, (info.running ? 'Running (pid ' + info.pid + ', ' + (info.rss_mb || 0) + ' MB, CPU ' + (info.cpu_pct || 0) + '%, up ' + (info.uptime || '-') + ')' : 'Stopped') + (info.last_log ? '<br><span style="font-size:11px;color:#666">' + escapeHtml(info.last_log) + '</span>' : ''))).join('')}
-      </div></div>
+    <div class="section-title">Daemons and batch jobs</div>
+      <div class="mon-grid">
+        ${Object.entries(daemons).map(([name, info]) => `<div class="mon-card ${info.running ? 'running' : 'stopped'}"><div class="mon-name"><span class="mon-dot ${info.running ? 'on' : 'off'}"></span>${escapeHtml(name)}</div><div class="mon-status">${info.running ? 'Running (pid ' + info.pid + ', ' + (info.rss_mb || 0) + ' MB, CPU ' + (info.cpu_pct || 0) + '%, up ' + (info.uptime || '-') + ')' : 'Stopped'}</div>${info.progress ? '<div class="mon-progress"><span style="font-size:11px;color:#60a5fa">Progress: ' + escapeHtml(info.progress) + '</span><div class="progress-bar"><div class="progress-fill" style="width:' + (info.progress.match(/\((\d+\.?\d*)%/)?.[1] || 0) + '%"></div></div></div>' : ''}${info.last_log ? '<div class="mon-meta">' + escapeHtml(info.last_log) + '</div>' : ''}<div class="mon-actions"><button class="daemon-btn" data-daemon="${escapeHtml(name)}" data-action="${info.running ? 'stop' : 'start'}">${info.running ? 'Stop' : 'Start'}</button>${name === 'parallel_llm' ? '<input type="number" id="worker-count" value="3" min="1" max="8" style="width:40px;min-height:26px;padding:0 4px"><button id="set-workers" type="button">Set workers</button>' : ''}</div></div>`).join('')}
+      </div>
+    <div class="section-title">LLM health (Ollama)</div>
+      <div class="mon-llm">
+        <div class="mon-llm-row">
+          <div class="mon-llm-status" id="llm-health">Checking…</div>
+          <button id="check-llm" type="button">Check LLM</button>
+        </div>
+        <div class="mon-llm-detail">Click Check LLM to verify Ollama is running and qwen3 model is loaded.</div>
+      </div>
     <div class="block"><h3>Manual news tagging (feedback to LLM)</h3>
       <div class="status-line">
         <select id="tag-table" style="min-height:28px;padding:0 8px">
@@ -350,6 +378,50 @@ async function showSystem(){
     </div>`;
   const refreshButton = document.querySelector('#refresh-system');
   if(refreshButton) refreshButton.addEventListener('click', () => showSystem());
+  // Auto-refresh every 30 seconds.
+  if(window._systemRefreshTimer) clearInterval(window._systemRefreshTimer);
+  window._systemRefreshTimer = setInterval(() => {
+    const res = document.querySelector('#results');
+    if(res && res.querySelector('.mon-grid')) showSystem();
+  }, 30000);
+  document.querySelectorAll('.daemon-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const name = btn.getAttribute('data-daemon');
+      const action = btn.getAttribute('data-action');
+      btn.disabled = true;
+      btn.textContent = action === 'stop' ? 'Stopping…' : 'Starting…';
+      try {
+        const r = await fetch('/api/daemon/' + action + '?name=' + encodeURIComponent(name));
+        const d = await r.json();
+        if(!d.ok) alert(d.message || 'Failed');
+      } catch(e){ alert('Error: ' + e); }
+      setTimeout(() => showSystem(), 1500);
+    });
+  });
+  const setWorkersBtn = document.querySelector('#set-workers');
+  if(setWorkersBtn) setWorkersBtn.addEventListener('click', async () => {
+    const n = document.querySelector('#worker-count').value;
+    try {
+      const r = await fetch('/api/daemon/workers?n=' + encodeURIComponent(n));
+      const d = await r.json();
+      if(d.ok) alert('Workers set to ' + d.workers + '. Restart parallel_llm to apply.');
+      else alert(d.message || 'Failed');
+    } catch(e){ alert('Error: ' + e); }
+  });
+  const checkLlmBtn = document.querySelector('#check-llm');
+  if(checkLlmBtn) checkLlmBtn.addEventListener('click', async () => {
+    const el = document.querySelector('#llm-health');
+    el.textContent = 'Checking…';
+    try {
+      const r = await fetch('/api/llm/health');
+      const d = await r.json();
+      if(d.ok){
+        el.textContent = 'Ollama ' + d.version + ' | Models: ' + (d.models || []).join(', ') + ' | qwen3: ' + (d.has_qwen3 ? 'yes' : 'no');
+      } else {
+        el.textContent = 'LLM not reachable: ' + (d.error || 'unknown');
+      }
+    } catch(e){ el.textContent = 'Error: ' + e; }
+  });
   const loadBtn = document.querySelector('#load-untagged');
   if(loadBtn) loadBtn.addEventListener('click', async () => {
     const table = document.querySelector('#tag-table').value;
