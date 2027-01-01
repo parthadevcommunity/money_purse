@@ -336,6 +336,11 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             body = json.dumps(paper_trade.pnl(self.database_path)).encode()
             self._respond_json(body)
             return
+        if route == "/api/paper/reset":
+            paper_trade.ensure_schema(self.database_path)
+            body = json.dumps(paper_trade.reset(self.database_path)).encode()
+            self._respond_json(body)
+            return
         if route == "/api/paper/buy":
             sym = query.get("symbol", [""])[0].strip().upper()
             try:

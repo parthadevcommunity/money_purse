@@ -202,3 +202,15 @@ def pnl(db_path):
         "totalValue": acc["virtualMoneyLeft"] + total_value,
         "unrealizedPnl": total_value - total_cost,
     }
+
+
+def reset(db_path):
+    c = _conn(db_path)
+    try:
+        c.execute("DELETE FROM paper_orders")
+        c.execute("DELETE FROM paper_holdings")
+        c.execute("UPDATE paper_account SET virtual_money = ? WHERE id = 1", (STARTING_CASH,))
+        c.commit()
+    finally:
+        c.close()
+    return {"ok": True, "virtualMoneyLeft": STARTING_CASH}
