@@ -36,7 +36,7 @@ th{color:#9ca3af}
 <div class="card">
   <h3 style="margin:0 0 8px;font-size:14px">Place Order</h3>
   <div class="row">
-    <input id="symbol" placeholder="Symbol (e.g. RELIANCE)" style="width:160px">
+    <select id="symbol" style="width:180px"><option value="">Select symbol...</option></select>
     <select id="side"><option value="BUY">BUY</option><option value="SELL">SELL</option></select>
     <input id="qty" type="number" placeholder="Qty" style="width:80px">
     <input id="limit" type="number" step="0.01" placeholder="Limit (optional)" style="width:120px">
@@ -58,6 +58,15 @@ th{color:#9ca3af}
 
 <script>
 async function api(path){const r=await fetch(path);return r.json();}
+
+async function loadSymbols(){
+  const d=await api('/api/paper/symbols');
+  const sel=document.getElementById('symbol');
+  for(const s of (d.symbols||[])){
+    const o=document.createElement('option');
+    o.value=s;o.textContent=s;sel.appendChild(o);
+  }
+}
 
 async function refresh(){
   const acc=await api('/api/paper/account');
@@ -114,6 +123,7 @@ document.getElementById('priceBtn').addEventListener('click',async()=>{
   document.getElementById('orderMsg').textContent=r.error||('LTP: '+(r.ltp||''));
 });
 
+loadSymbols();
 refresh();
 setInterval(refresh,15000);
 </script>

@@ -341,6 +341,15 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             body = json.dumps(paper_trade.reset(self.database_path)).encode()
             self._respond_json(body)
             return
+        if route == "/api/paper/symbols":
+            db = sqlite3.connect(self.database_path, timeout=30)
+            try:
+                rows = db.execute("SELECT DISTINCT symbol FROM daily_prices ORDER BY symbol").fetchall()
+            finally:
+                db.close()
+            body = json.dumps({"symbols": [r[0] for r in rows]}).encode()
+            self._respond_json(body)
+            return
         if route == "/api/paper/buy":
             sym = query.get("symbol", [""])[0].strip().upper()
             try:
