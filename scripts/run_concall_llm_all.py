@@ -45,6 +45,8 @@ def main() -> int:
     parser.add_argument("--database", type=Path, default=DB)
     parser.add_argument("--limit", type=int, help="Process only the first N pending calls")
     parser.add_argument("--sleep", type=float, default=0.0, help="Seconds to sleep between calls")
+    parser.add_argument("--retries", type=int, default=2, help="Retries per call on timeout or failure")
+    parser.add_argument("--timeout", type=int, default=900, help="Seconds per call before timeout")
     args = parser.parse_args()
 
     db = sqlite3.connect(str(args.database))
@@ -66,20 +68,26 @@ def main() -> int:
             "--database", str(args.database),
             "extract", "--symbol", symbol, "--quarter", quarter, "--apply",
         ]
-        try:
-            result = subprocess.run(
-                cmd, cwd=ROOT, check=True, capture_output=True, text=True, timeout=900
-            )
-            tail = (result.stdout or "").strip().splitlines()
-            summary = tail[-1] if tail else "done"
-            log(f"  OK: {summary}")
-            ok += 1
-        except subprocess.TimeoutExpired:
-            log(f"  TIMEOUT: {symbol} {quarter}")
-            failed += 1
-        except subprocess.CalledProcessError as error:
-            err = (error.stderr or "").strip().splitlines()
-            log(f"  FAIL: {symbol} {quarter}: {err[-1] if err else error.returncode}")
+        succeeded = False
+        for attempt in range(1, args.retries + 2):
+            try:
+                result = subprocess.run(
+                    cmd, cwd=ROOT, check=True, capture_output=True, text=True,
+                    timeout=args.timeout,
+                )
+                tail = (result.stdout or "").strip().splitlines()
+                summary = tail[-1] if tail else "done"
+                log(f"  OK: {summary}")
+                ok += 1
+                succeeded = True
+                break
+            except subprocess.TimeoutExpired:
+                log(f"  TIMEOUT (attempt {attempt}/{args.retries + 1}): {symbol} {quarter}")
+            except subprocess.CalledProcessError as error:
+                err = (error.stderr or "").strip().splitlines()
+                log(f"  FAIL (attempt {attempt}/{args.retries + 1}): {symbol} {quarter}: {err[-1] if err else error.returncode}")
+        if not succeeded:
+            log(f"  GAVE UP: {symbol} {quarter}")
             failed += 1
         if args.sleep:
             time.sleep(args.sleep)

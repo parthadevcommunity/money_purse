@@ -317,7 +317,7 @@ async function showSystem(){
       </div></div>
     <div class="block"><h3>Daemons and batch jobs</h3>
       <div class="grid">
-        ${Object.entries(daemons).map(([name, info]) => cell(name, (info.running ? 'Running (pid ' + info.pid + ', ' + (info.rss_mb || 0) + ' MB)' : 'Stopped') + (info.last_log ? '<br><span style="font-size:11px;color:#666">' + escapeHtml(info.last_log) + '</span>' : ''))).join('')}
+        ${Object.entries(daemons).map(([name, info]) => cell(name, (info.running ? 'Running (pid ' + info.pid + ', ' + (info.rss_mb || 0) + ' MB, CPU ' + (info.cpu_pct || 0) + '%, up ' + (info.uptime || '-') + ')' : 'Stopped') + (info.last_log ? '<br><span style="font-size:11px;color:#666">' + escapeHtml(info.last_log) + '</span>' : ''))).join('')}
       </div></div>
     <div class="block"><h3>Manual news tagging (feedback to LLM)</h3>
       <div class="status-line">

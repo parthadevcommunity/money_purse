@@ -59,24 +59,29 @@ def main() -> int:
     failed = 0
     for index, (symbol, quarter_end) in enumerate(pairs, start=1):
         log(f"[{index}/{len(pairs)}] {symbol} {quarter_end}")
-        try:
-            result = summarize_company(
-                database=db_path,
-                symbol=symbol,
-                quarter_end=quarter_end,
-                model=DEFAULT_CHAT_MODEL,
-                apply=True,
-            )
-        except Exception as exc:  # noqa: BLE001
+        succeeded = False
+        for attempt in range(1, 4):
+            try:
+                result = summarize_company(
+                    database=db_path,
+                    symbol=symbol,
+                    quarter_end=quarter_end,
+                    model=DEFAULT_CHAT_MODEL,
+                    apply=True,
+                )
+            except Exception as exc:  # noqa: BLE001
+                log(f"  ERROR (attempt {attempt}/3): {exc}")
+                continue
+            if result.get("error"):
+                log(f"  FAIL (attempt {attempt}/3): {result['error']}")
+            else:
+                ok += 1
+                log(f"  OK: chunks={result['chunk_count']} points={len(result['points'])}")
+                succeeded = True
+                break
+        if not succeeded:
             failed += 1
-            log(f"  ERROR: {exc}")
-            continue
-        if result.get("error"):
-            failed += 1
-            log(f"  FAIL: {result['error']}")
-        else:
-            ok += 1
-            log(f"  OK: chunks={result['chunk_count']} points={len(result['points'])}")
+            log(f"  GAVE UP: {symbol} {quarter_end}")
         time.sleep(0.5)
     log(f"Done. OK={ok} FAIL={failed}")
     return 0

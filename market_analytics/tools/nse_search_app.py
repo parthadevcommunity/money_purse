@@ -1597,16 +1597,18 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             ("rag_summary", "run_concall_rag_summary_all.py", "logs/concall_rag_summary_all.log"),
             ("parse_batch", "run_concall_parse_all.py", "logs/concall_parse_all.log"),
             ("fetch_batch", "run_concall_fetch_all.py", "logs/concall_fetch_all.log"),
-            ("news_poller_nse", "news_poller.py --source nse", "logs/news_poller_nse.log"),
-            ("news_poller_bse", "news_poller.py --source bse", "logs/news_poller_bse.log"),
-            ("news_poller_trendlyne", "news_poller.py --source trendlyne", "logs/news_poller_trendlyne.log"),
-            ("news_poller_telegram", "news_poller.py --source telegram", "logs/news_poller_telegram.log"),
-            ("news_poller_twitter", "news_poller.py --source twitter", "logs/news_poller_twitter.log"),
+            ("news_poller_nse", "news_poller.py --source nse", "logs/poll_nse.log"),
+            ("news_poller_bse", "news_poller.py --source bse", "logs/poll_bse.log"),
+            ("news_poller_trendlyne", "news_poller.py --source trendlyne", "logs/poll_trendlyne.log"),
+            ("news_poller_telegram", "news_poller.py --source telegram", "logs/poll_telegram.log"),
+            ("news_poller_twitter", "news_poller.py --source twitter", "logs/poll_twitter.log"),
         ]
         result = {}
         for name, script, log_path in daemons:
             pid = None
             rss_kb = 0
+            cpu_pct = 0.0
+            uptime = ""
             try:
                 out = subprocess.run(
                     ["ps", "aux"], capture_output=True, text=True, timeout=5
@@ -1627,9 +1629,23 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                                 rss_kb = int(cols[5])
                             except (ValueError, IndexError):
                                 rss_kb = 0
+                            try:
+                                cpu_pct = float(cols[2])
+                            except (ValueError, IndexError):
+                                cpu_pct = 0.0
                             break
             except (OSError, subprocess.SubprocessError, ValueError):
                 pass
+            # Get uptime via ps -o etime.
+            if pid is not None:
+                try:
+                    out = subprocess.run(
+                        ["ps", "-o", "etime=", "-p", str(pid)],
+                        capture_output=True, text=True, timeout=5,
+                    ).stdout.strip()
+                    uptime = out
+                except (OSError, subprocess.SubprocessError):
+                    uptime = ""
             # Read last log line for progress.
             last_line = ""
             log_file = ROOT / log_path
@@ -1645,6 +1661,8 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 "running": pid is not None,
                 "pid": pid,
                 "rss_mb": round(rss_kb / 1024, 1),
+                "cpu_pct": round(cpu_pct, 1),
+                "uptime": uptime,
                 "last_log": last_line,
             }
         return result

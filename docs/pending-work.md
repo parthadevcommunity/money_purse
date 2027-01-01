@@ -41,8 +41,8 @@ Commands:
 ## Phase C - Concall LLM pilot
 
 Status: in progress. Batch `scripts/run_concall_llm_all.py` is running
-(32 of 3009 calls done as of 2027-01-01; current ABB 2025-03-31;
-one timeout on AAVAS 2025-09-30).
+(~38 of 3009 calls done as of 2027-01-01; current ABB 2026-09-30;
+one timeout on AAVAS 2025-09-30). Retry logic added (--retries 2, --timeout 900).
 
 What it does:
 - `concall_ai extract` reads one transcript and writes Q&A labels, commitments, topic stance, and a summary.
@@ -134,8 +134,6 @@ were missing from the index. Two background jobs now run:
   Manual tags are recorded with `scripts/record_news_tag.py` and fed back
   to the LLM as few-shot examples via the `news_tag_feedback` table.
 
-Code: `market_analytics/tools/news_schema.py`, `market_analytics/tools/nse_search_index.py`
-
 UI added (2027-01-01): manual tagging interface on the Backend status page.
 Lists untagged/flagged news rows and lets the user tag them with symbols.
 Tags are saved to the news table and recorded in news_tag_feedback for
@@ -149,6 +147,9 @@ Commands:
 - Retag: `python3 -m market_analytics.tools.news_schema --retag`
 - Tests: `python3 -m unittest tests.test_news_tags tests.test_news_sort`
 
+Manual news tagging UI: GET /api/news/untagged and GET /api/news/tag.
+Tags are recorded via scripts/record_news_tag.py and fed back to the LLM as
+few-shot examples. 15 telegram rows tagged manually. Trendlyne/twitter 0.
 ## Phase F - Model tuning
 
 Status: in progress (prompt fixes applied 2027-01-01).
@@ -268,3 +269,79 @@ Commands:
 - Promote (dry run): `python3 -m market_analytics.value.promote_value_rows`
 - Publish financials (dry run): `python3 -m market_analytics.value.publish_value_financials`
 - Full pipeline: `python3 -u -m market_analytics.value.population_pipeline --step all`
+
+## Phone alerts in local app (DONE 2027-01-01)
+
+Status: done.
+
+- Added `/api/alerts` endpoint to nse_search_app.py. Returns news_alerts rows
+  with optional severity and symbol filters. Converts published_at_utc to IST.
+- Added "Phone alerts" mode to web/nse_search.html dropdown. Shows alerts
+  with emoji (🟢/🔴), symbol, score, source, time, summary, and link.
+- 1,545 alerts in the database. Endpoint tested and returns data.
+- App restarted via launchd. Endpoint verified: /api/alerts?limit=2 returns rows.
+
+## Data distribution (Google Drive + Docker) (DONE 2027-01-01)
+
+Status: in progress (scripts and Docker files added 2027-01-01).
+
+Implemented:
+- scripts/download_data.py: cross-platform download from Google Drive via gdown,
+  SHA256 verify with retry, extract into project root. Handles placeholder
+  FILE_ID gracefully.
+- money_purse_data.zip built: 2.7 GB, 1140 entries. SHA256: 9947edaee65345c9ca4c54b2ad44d9c8fcdebf14ed41e163f95261f2ac392d42.
+  SQLite file inside: 6.5 GB.
+- scripts/get_data.sh (Linux/macOS) and scripts/get_data.bat (Windows).
+- Dockerfile: Python 3.12, tesseract for OCR, requirements, entrypoint.
+- docker-compose.yml: app + ollama services, volumes for data and models.
+- scripts/docker_entrypoint.sh: downloads data if DB missing, then starts app.
+- requirements.txt: added gdown and tqdm.
+- setup_all.sh: points to get_data.sh when DB is missing.
+- README.md: data archive download step and Docker section.
+- config/data_archive.txt: placeholder FILE_ID and SHA256.
+- .dockerignore: excludes 6.5 GB DB, 1.1 GB chroma index, raw concalls, logs.
+- scripts/update_data_archive.sh: rebuilds zip and computes SHA256.
+
+Done:
+- Built and tested the zip (2.7 GB). Uploaded to Google Drive.
+- FILE_ID and SHA256 set in config/data_archive.txt.
+- Download tested end to end with ./scripts/get_data.sh --force.
+- RAG retrieval verified: 3 results for "TCS revenue".
+
+Still open:
+- Test Docker build and run (Docker not installed on this machine).
+
+## UI improvements (DONE 2027-01-01)
+
+- Backend status page: daemon status with RSS MB, CPU%, uptime, last log line.
+- News poller log paths fixed to logs/poll_*.log.
+- Memory block: total/used/free/wired RAM.
+- Manual news tagging UI with symbol tagging and feedback loop.
+- Phone alerts mode with scoring guide and manual score editing.
+- Page state persistence via localStorage (mode, query, date).
+- Alert score normalization by symbol count.
+- Digest posts excluded from alerts.
+
+## Phase F - Model tuning (DONE 2027-01-01)
+
+Status: prompt fixes applied. Eval not run (Ollama busy).
+
+Fixes applied to `market_analytics/tools/db_ask.py` (`SQL_SYSTEM`, `SUMMARY_SYSTEM`):
+- Added a rule: valuation metrics from `value_metric_snapshots` must filter to the
+  latest `snapshot_date` (fixes the "lowest PB ignores snapshot_date" issue).
+- Added a "Column names" block listing exact columns for `value_metric_snapshots`,
+  `value_financials`, `quarterly_results`, `daily_prices`, `concall_segments`,
+  `concall_qa_labels`.
+- `SUMMARY_SYSTEM`: added a "do not invent numbers" rule; kept the 2-4 sentence
+  summary length.
+- `_summarize`: now retries once on a failed or empty LLM response.
+
+## Alert scoring (DONE 2027-01-01)
+
+- Score divided by symbol count for multi-symbol posts.
+- Digest posts (Five Interesting Stocks Today, etc.) treated as market-wrap.
+  Tagged only from title (0 symbols). Skipped in alert build.
+- Manual score editing: /api/alerts/score endpoint, alert_score_feedback table.
+- Scoring guide in UI with edit/save/cancel buttons.
+- Notifications only for today's alerts onwards. All existing alerts marked sent.
+- Alert dedup now checks title+symbol (not day) to prevent re-creation.
