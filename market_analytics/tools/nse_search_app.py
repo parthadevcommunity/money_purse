@@ -2091,6 +2091,8 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 wm = _re2.search(r"--workers\s+(\d+)", matched_line)
                 if wm:
                     workers = int(wm.group(1))
+                elif name == "rag_summary" and pid is not None:
+                    workers = 1
 
             # Try to extract progress percentage from last log line.
             progress = ""
