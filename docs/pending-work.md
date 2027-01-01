@@ -1,6 +1,6 @@
 # Pending Work
 
-Date: 2027-01-01 (IST).
+Date: 2027-01-01 (IST). Updated with parallel LLM runner, daemon UI, and monitoring improvements.
 
 This file lists the work that is still open in the money_purse project.
 It includes the code to run and the reason each item is open.
@@ -40,9 +40,11 @@ Commands:
 
 ## Phase C - Concall LLM pilot
 
-Status: in progress. Batch `scripts/run_concall_llm_all.py` is running
-(~38 of 3009 calls done as of 2027-01-01; current ABB 2026-09-30;
-one timeout on AAVAS 2025-09-30). Retry logic added (--retries 2, --timeout 900).
+Status: in progress. Parallel runner `scripts/run_concall_llm_parallel.py` is running
+with 3 workers and OLLAMA_NUM_PARALLEL=3. 57 of 3,980 transcripts done as of
+2027-01-01. ~3,923 remaining. Est. 8.5 days at current speed.
+Retry logic added (--retries 2, --timeout 900). Resumable.
+Performance: 3 workers = ~4x speedup vs single worker (3.1 min/call vs 13 min/call).
 
 What it does:
 - `concall_ai extract` reads one transcript and writes Q&A labels, commitments, topic stance, and a summary.
@@ -56,6 +58,19 @@ Pilot steps:
 4. If quality is good, batch the rest.
 
 Note: an INFY run was started on 2026-12-31 but was interrupted before it finished.
+
+## Parallel LLM runner (NEW 2027-01-01)
+
+Status: running.
+
+- scripts/run_concall_llm_parallel.py: processes concall transcripts in parallel
+  across N workers. Each worker spawns concall_ai extract as a subprocess.
+  Resumable: skips calls already in concall_summary.
+- Ollama NUM_PARALLEL=3 enables true parallel processing.
+- Performance: 3 workers = ~4x speedup (3.1 min/call vs 13 min/call).
+- Daemon def in nse_search_app.py uses --workers 3.
+- UI: worker count input (1-8), start/stop button, progress bar.
+- Docs: docs/llm-parallel-performance.md.
 
 ## Phase D - Concall parsing gaps
 
@@ -149,7 +164,8 @@ Commands:
 
 Manual news tagging UI: GET /api/news/untagged and GET /api/news/tag.
 Tags are recorded via scripts/record_news_tag.py and fed back to the LLM as
-few-shot examples. 15 telegram rows tagged manually. Trendlyne/twitter 0.
+few-shot examples. Untagged counts as of 2027-01-01: trendlyne 56, twitter 211,
+telegram 1533. All untagged rows are flagged (manual_tag_pending=1).
 ## Phase F - Model tuning
 
 Status: in progress (prompt fixes applied 2027-01-01).
@@ -186,16 +202,24 @@ Status: in progress.
 Fix done: added `concall_rag_summary` table, `summarize_company()` map-reduce
 function, and `summarize` CLI command in `concall_rag.py`.
 Background runner: `scripts/run_concall_rag_summary_all.py`.
-Running: 26 of 3015 done as of 2027-01-01; current AAVAS 2025-03-31.
+Running: 56 of 3,980 done as of 2027-01-01. ~3,924 remaining. Running via rag_summary daemon.
 
 Code: `market_analytics/tools/concall_rag.py`
 Tables: `concall_chunks`, `concall_chunk_fts`, `concall_rag_summary`
 
 Command: `python3 -m market_analytics.tools.concall_rag summarize --symbol TCS --apply`
 
-## UI - Backend status view
+## UI - Backend status view (UPDATED 2027-01-01)
 
-Status: done (2027-01-01).
+Status: done.
+
+- Daemon start/stop buttons: each daemon card has Start/Stop button.
+- LLM health check: button shows Ollama version, models, qwen3 presence.
+- Worker count input: set workers (1-8) for parallel_llm. Restart to apply.
+- Progress percentage: parallel_llm shows X/Y (Z%) with progress bar.
+- Auto-refresh: page refreshes every 30 seconds.
+- Professional monitoring layout: status dots, progress bars, cards.
+- API: /api/daemon/start, /api/daemon/stop, /api/daemon/workers, /api/llm/health.
 
 - Added daemon state and RAM usage to `/api/system` endpoint.
 - Added Memory block (total, used, free, wired MB) and Daemons block
