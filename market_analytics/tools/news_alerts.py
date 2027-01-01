@@ -140,6 +140,18 @@ def score_text(text: str) -> tuple[float, float]:
     return round(score, 3), round(impact, 3)
 
 
+def _table_for_source(source: str) -> str:
+    mapping = {
+        "trendlyne": "trendlyne_news",
+        "twitter": "twitter_news",
+        "telegram": "telegram_news",
+        "exchange": "exchange_announcements",
+        "nse": "exchange_announcements",
+        "bse": "exchange_announcements",
+    }
+    return mapping.get(source, "trendlyne_news")
+
+
 def _severity(score: float, impact: float) -> str | None:
     # Alert only on very important messages: need 3 or more matching
     # keywords (score magnitude of at least 3). Routine filings are skipped.
@@ -179,8 +191,6 @@ def _news_rows(db: sqlite3.Connection,
         for record in data:
             post_id, symbols, summary, title, url, published_utc, text = record[:7]
             row_source = record[7] if len(record) > 7 and record[7] else source
-            if not symbols:
-                continue
             # Recent filter: skip old news unless no date is known.
             if cutoff:
                 stamp = published_utc
@@ -218,23 +228,33 @@ def build(db: sqlite3.Connection, write: bool = False,
     seen_keys: set[tuple[str, str, str]] = set()
 
     for row in news_rows:
-        # Skip generic market-wrap posts: they are not company news and
-        # their bodies contain many positive words that cause false alerts.
-        if row["source"] == "trendlyne" and _is_market_wrap(row["title"]):
-            continue
         score, impact = score_text(row["text"])
         # A post that lists several stocks (digest, market wrap) gets one
         # score for the whole text. Divide by the symbol count so each stock
         # is scored on its own share, not the whole post.
         symbol_count = max(1, len([s for s in (row["symbols"] or "").split(",") if s.strip()]))
         per_symbol_score = round(score / symbol_count, 3) if symbol_count > 1 else score
+        severity = _severity(per_symbol_score, impact)
+        # Write the score to the news table so every item has a score.
+        try:
+            db.execute(
+                "UPDATE " + _table_for_source(row["source"]) +
+                " SET score=?, severity=? WHERE post_id=?",
+                (per_symbol_score, severity, row["post_id"]),
+            )
+        except sqlite3.Error:
+            pass
+        # Skip generic market-wrap posts: they are not company news and
+        # their bodies contain many positive words that cause false alerts.
+        if row["source"] == "trendlyne" and _is_market_wrap(row["title"]):
+            continue
         if high_impact_only and impact == 0:
             continue
-        severity = _severity(per_symbol_score, impact)
         if severity is None:
             continue
         day = (row["published_at_utc"] or "")[:10]
-        for symbol in row["symbols"].split(","):
+        symbols_list = [s.strip() for s in (row["symbols"] or "").split(",") if s.strip()]
+        for symbol in symbols_list:
             symbol = symbol.strip()
             if not symbol:
                 continue
