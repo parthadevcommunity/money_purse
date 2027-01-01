@@ -2092,6 +2092,23 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 if total_n > 0:
                     pct = round(done_n / total_n * 100, 1)
                     progress = f"{done_n}/{total_n} ({pct}%)"
+            # For concall LLM, also show DB-based overall progress.
+            if name in ("parallel_llm", "llm_batch", "rag_summary", "rag_summary_parallel"):
+                try:
+                    db = sqlite3.connect(str(ROOT / "nse_stock_prices.sqlite3"))
+                    if name.startswith("rag"):
+                        done = db.execute("SELECT COUNT(*) FROM concall_rag_summary").fetchone()[0]
+                        total = db.execute("SELECT COUNT(DISTINCT symbol || '|' || quarter_end) FROM concall_transcripts").fetchone()[0]
+                    else:
+                        done = db.execute("SELECT COUNT(*) FROM concall_summary").fetchone()[0]
+                        total = db.execute("SELECT COUNT(DISTINCT symbol || '|' || quarter_end) FROM concall_transcripts").fetchone()[0]
+                    db.close()
+                    if total > 0:
+                        pct = round(done / total * 100, 1)
+                        db_prog = f"DB: {done}/{total} ({pct}%)"
+                        progress = (db_prog + "  |  " + progress) if progress else db_prog
+                except Exception:
+                    pass
             result[name] = {
                 "running": pid is not None,
                 "pid": pid,
