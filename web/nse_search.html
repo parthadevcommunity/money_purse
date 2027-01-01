@@ -783,7 +783,7 @@ function newsRow(r, titleKey){
   const sevVal = r.severity || '';
   const sevBadge = sevVal === 'great' ? '<span style="font-size:10px;color:#16a34a">🟢</span>' : sevVal === 'worst' ? '<span style="font-size:10px;color:#dc2626">🔴</span>' : '';
   const scoreBadge = sevVal ? `<span style="font-size:10px;color:${sevVal==='great'?'#16a34a':'#dc2626'};margin-right:4px">${sevVal==='great'?'🟢':'🔴'} ${escapeHtml(String(scoreVal))}</span>` : '';
-  const scoreHtml = `<span style="float:right;margin-left:6px">${scoreBadge}<button type="button" class="news-dots-btn" data-postid="${escapeHtml(r.post_id)}" onclick="var f=this.parentNode.nextElementSibling;if(f)f.style.display=f.style.display==='none'?'block':'none';return false;" style="background:none;border:none;cursor:pointer;font-size:12px;color:#9ca3af;padding:0 2px;vertical-align:middle" title="Edit score">...</button></span>
+  const scoreHtml = `<span style="float:right;margin-left:6px"><button type="button" class="news-dots-btn" data-postid="${escapeHtml(r.post_id)}" onclick="var f=this.parentNode.nextElementSibling;if(f)f.style.display=f.style.display==='none'?'block':'none';return false;" style="background:none;border:none;cursor:pointer;font-size:12px;color:#9ca3af;padding:0 2px;vertical-align:middle" title="Edit score">...</button></span>
   <div class="news-score-form" data-postid="${escapeHtml(r.post_id)}" style="display:none;margin-top:2px;padding:6px 8px;border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;clear:both">
       <select class="news-sev-sel" data-table="${escapeHtml(currentTable())}" data-postid="${escapeHtml(r.post_id)}" style="min-height:24px;padding:0 4px;border:1px solid #d1d5db;border-radius:4px;font-size:11px;background:#fff;color:#374151">
         <option value="" ${sevVal===''?'selected':''}>—</option>
@@ -797,7 +797,7 @@ function newsRow(r, titleKey){
   </div>`;
   return `<div class="result">
     ${tagsHtml(r)}
-    <div class="news-title">${title}</div>
+    <div class="news-title">${title} ${scoreBadge}</div>
     <div class="company">${bits}${extra ? ' · ' + escapeHtml(extra) : ''}</div>
     ${body ? `<div class="meta clamp">${body}</div>` : ''}
     ${symbols}
