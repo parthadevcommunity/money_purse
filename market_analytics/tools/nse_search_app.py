@@ -1172,6 +1172,38 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             self._respond_json(json.dumps({"ok": ok, "message": msg}).encode())
             return
 
+        if route == "/api/log":
+            name = query.get("name", [""])[0].strip()
+            lines = int((query.get("lines") or ["50"])[0])
+            lines = max(1, min(lines, 500))
+            log_map = {
+                "parallel_llm": "logs/concall_llm_parallel.log",
+                "rag_summary": "logs/concall_rag_summary_all.log",
+                "rag_summary_parallel": "logs/concall_rag_summary_parallel.log",
+                "rag_background": "logs/rag_background.log",
+                "rag_simple": "logs/rag_simple.log",
+                "rag_bg_1": "logs/rag_bg_1.log",
+                "rag_bg_2": "logs/rag_bg_2.log",
+                "rag_bg_3": "logs/rag_bg_3.log",
+                "llm_batch": "logs/concall_llm_all.log",
+                "tag_daemon": "logs/news_llm_tag_daemon.log",
+            }
+            if name not in log_map:
+                self._respond_json(json.dumps({"error": "unknown log"}).encode(), status=400)
+                return
+            log_path = ROOT / log_map[name]
+            if not log_path.exists():
+                self._respond_json(json.dumps({"lines": [], "name": name}).encode())
+                return
+            try:
+                with log_path.open("r", encoding="utf-8", errors="replace") as f:
+                    all_lines = f.readlines()
+                tail = [l.rstrip("\n") for l in all_lines[-lines:]]
+                self._respond_json(json.dumps({"name": name, "lines": tail, "total": len(all_lines)}).encode())
+            except OSError as e:
+                self._respond_json(json.dumps({"error": str(e)}).encode(), status=500)
+            return
+
         if route == "/api/news/untagged":
             params = parse_qs(urlparse(self.path).query)
             table = (params.get("table") or ["telegram_news"])[0]
@@ -1771,6 +1803,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             ("llm_batch", "run_concall_llm_all.py", "logs/concall_llm_all.log"),
             ("parallel_llm", "run_concall_llm_parallel.py", "logs/concall_llm_parallel.log"),
             ("rag_summary", "run_concall_rag_summary_all.py", "logs/concall_rag_summary_all.log"),
+            ("rag_summary_parallel", "run_concall_rag_summary_parallel.py", "logs/concall_rag_summary_parallel.log"),
             ("parse_batch", "run_concall_parse_all.py", "logs/concall_parse_all.log"),
             ("fetch_batch", "run_concall_fetch_all.py", "logs/concall_fetch_all.log"),
             ("news_poller_nse", "news_poller.py --source nse", "logs/poll_nse.log"),
@@ -1864,6 +1897,11 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             "type": "manual",
             "cmd": ["python3", "-u", "scripts/run_concall_rag_summary_all.py"],
             "log": "logs/concall_rag_summary_all.log",
+        },
+        "rag_summary_parallel": {
+            "type": "manual",
+            "cmd": ["python3", "-u", "scripts/run_concall_rag_summary_parallel.py", "--workers", "2"],
+            "log": "logs/concall_rag_summary_parallel.log",
         },
         "llm_batch": {
             "type": "manual",
