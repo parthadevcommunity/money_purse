@@ -411,6 +411,19 @@ async function showSystem(){
       else alert(d.message || 'Failed');
     } catch(e){ alert('Error: ' + e); }
   });
+  // Show Save button when score or severity changes.
+  document.querySelectorAll('.news-score-num, .news-sev-sel').forEach(el => {
+    el.addEventListener('input', () => {
+      const postId = el.getAttribute('data-postid');
+      const btn = document.querySelector('.news-score-save[data-postid="' + postId + '"]');
+      if(btn) btn.style.display = 'inline-block';
+    });
+    el.addEventListener('change', () => {
+      const postId = el.getAttribute('data-postid');
+      const btn = document.querySelector('.news-score-save[data-postid="' + postId + '"]');
+      if(btn) btn.style.display = 'inline-block';
+    });
+  });
   // News score save handlers.
   document.querySelectorAll('.news-score-save').forEach(btn => {
     btn.addEventListener('click', async () => {
@@ -428,7 +441,7 @@ async function showSystem(){
         if(d.ok){
           if(status) status.textContent = 'Saved: ' + (d.score != null ? d.score : '—') + ' (' + (d.severity || '—') + ')';
           btn.textContent = 'Saved';
-          setTimeout(() => { btn.textContent = 'Save'; btn.disabled = false; }, 1500);
+          setTimeout(() => { btn.textContent = 'Save'; btn.disabled = false; btn.style.display = 'none'; }, 1500);
         } else {
           if(status) status.textContent = d.error || 'Failed';
           btn.disabled = false; btn.textContent = 'Save';
@@ -756,8 +769,8 @@ function newsRow(r, titleKey){
       <option value="great" ${sevVal==='great'?'selected':''}>Great</option>
       <option value="worst" ${sevVal==='worst'?'selected':''}>Worst</option>
     </select>
-    <input type="number" step="0.1" class="news-score-num" data-table="${escapeHtml(currentTable())}" data-postid="${escapeHtml(r.post_id)}" value="${scoreVal}" placeholder="score" style="width:50px;min-height:24px;padding:0 4px;border:1px solid #d1d5db;border-radius:4px;font-size:11px;color:#6b7280">
-    <button type="button" class="news-score-save" data-table="${escapeHtml(currentTable())}" data-postid="${escapeHtml(r.post_id)}" style="min-height:24px;padding:0 8px;font-size:11px;border:1px solid #d1d5db;border-radius:4px;background:#f3f4f6;color:#374151;cursor:pointer">Save</button>
+    <input type="number" step="0.1" class="news-score-num" data-table="${escapeHtml(currentTable())}" data-postid="${escapeHtml(r.post_id)}" value="${scoreVal}" placeholder="score" style="width:40px;min-height:24px;padding:0 4px;border:1px solid #d1d5db;border-radius:4px;font-size:11px;color:#6b7280">
+    <button type="button" class="news-score-save" data-table="${escapeHtml(currentTable())}" data-postid="${escapeHtml(r.post_id)}" style="display:none;min-height:24px;padding:0 8px;font-size:11px;border:1px solid #d1d5db;border-radius:4px;background:#f3f4f6;color:#374151;cursor:pointer">Save</button>
     <span class="news-score-status" data-postid="${escapeHtml(r.post_id)}" style="font-size:10px;color:#9ca3af"></span>
   </div>`;
   return `<div class="result">
