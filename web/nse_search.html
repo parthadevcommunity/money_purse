@@ -274,6 +274,8 @@ async function showSystem(){
     d = await r.json();
   } catch(e){ res.innerHTML = '<div class="empty">Backend status failed.</div>'; return; }
   const db = d.database || {}, hist = d.momentum_history || {}, rows = d.table_rows || {};
+  const daemons = d.daemons || {};
+  const mem = d.memory || {};
   const models = Object.entries(hist.models || {}).map(([model, x]) => `
       <div class="cell"><div class="k">Momentum ${escapeHtml(model)}</div><div class="v">${escapeHtml(x.rows)} rows</div><div class="k">${escapeHtml(x.first)} → ${escapeHtml(x.last)} · ${escapeHtml(x.days)} days</div></div>`).join('');
   const refresh = d.last_refresh || {};
@@ -305,6 +307,17 @@ async function showSystem(){
         ${cell('Twitter news', rows.twitter_news)}
         ${cell('News alerts', rows.news_alerts)}
       </div>${empty}</div>
+    <div class="block"><h3>Memory</h3>
+      <div class="grid">
+        ${cell('Total RAM', (mem.total_mb || 0) + ' MB')}
+        ${cell('Used', (mem.used_mb || 0) + ' MB')}
+        ${cell('Free', (mem.free_mb || 0) + ' MB')}
+        ${cell('Wired', (mem.wired_mb || 0) + ' MB')}
+      </div></div>
+    <div class="block"><h3>Daemons and batch jobs</h3>
+      <div class="grid">
+        ${Object.entries(daemons).map(([name, info]) => cell(name, (info.running ? 'Running (pid ' + info.pid + ')' : 'Stopped') + (info.last_log ? '<br><span style="font-size:11px;color:#666">' + escapeHtml(info.last_log) + '</span>' : ''))).join('')}
+      </div></div>
     <div class="block"><h3>Momentum history</h3>
       <div class="grid">${models}
         ${cell('Latest snapshot', hist.latest_snapshot)}

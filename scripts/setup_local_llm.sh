@@ -135,15 +135,10 @@ else
   say "Embed model: pulled"
 fi
 
-# 5. Optional: build the tuned model from the Modelfile.
+# 5. The old tuned model (money-purse-analyst) used a deleted llama3 base.
+# Tuning is now done in the Python prompts (db_ask, concall_ai).
 if [ "$BUILD" = "1" ]; then
-  if [ "$CHECK" = "1" ]; then
-    say "Skip: cannot build in --check mode"
-  else
-    say "Building money-purse-analyst from Modelfile.money_purse..."
-    ollama create money-purse-analyst -f "$ROOT/Modelfile.money_purse"
-    say "Built: money-purse-analyst"
-  fi
+  say "Skip: Modelfile money-purse-analyst is no longer used."
 fi
 
 # 6. One real generation to prove the model loads and answers.

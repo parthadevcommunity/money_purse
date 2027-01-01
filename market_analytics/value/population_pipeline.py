@@ -110,14 +110,45 @@ def run_pipeline(*, database: Path = DATABASE, step: str = "all",
         with sqlite3.connect(database, timeout=60) as db:
             result["rank"] = build_preview(db, as_of)
         _log(f"Ranking preview complete: {json.dumps(result['rank'], sort_keys=True)}")
+    if "validate" in steps:
+        _log("Stage 7/7: validating Nifty 500 coverage")
+        result["validate"] = validate_nifty500(database)
+        _log(f"Validation complete: {json.dumps(result['validate'], sort_keys=True)}")
     _log("Pipeline finished")
     return result
+
+
+def validate_nifty500(database: Path) -> dict[str, Any]:
+    """Check that all Nifty 500 symbols have value_financials data."""
+    with sqlite3.connect(database, timeout=60) as db:
+        nifty_syms = [r[0] for r in db.execute(
+            "SELECT DISTINCT symbol FROM index_constituents WHERE index_name='NIFTY 500'").fetchall()]
+        in_vf = set(r[0] for r in db.execute(
+            "SELECT DISTINCT symbol FROM value_financials").fetchall())
+        missing = [s for s in nifty_syms if s not in in_vf]
+        no_income = db.execute(
+            "SELECT COUNT(*) FROM value_financials WHERE ttm_net_income IS NULL").fetchone()[0]
+        no_prev = db.execute(
+            "SELECT COUNT(*) FROM value_financials WHERE previous_ttm_net_income IS NULL").fetchone()[0]
+        total = db.execute("SELECT COUNT(*) FROM value_financials").fetchone()[0]
+        result = {
+            "nifty500_symbols": len(nifty_syms),
+            "in_value_financials": len(nifty_syms) - len(missing),
+            "missing_symbols": missing,
+            "total_value_financials_rows": total,
+            "rows_without_ttm_net_income": no_income,
+            "rows_without_previous_ttm_net_income": no_prev,
+        }
+        _log(f"Validation: {len(nifty_syms)-len(missing)}/{len(nifty_syms)} Nifty 500 symbols in value_financials")
+        if missing:
+            _log(f"Missing symbols: {missing}")
+        return result
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", type=Path, default=DATABASE)
-    parser.add_argument("--step", choices=("populate", "reparse", "bse", "yahoo", "normalize", "rank", "all"),
+    parser.add_argument("--step", choices=("populate", "reparse", "bse", "yahoo", "normalize", "rank", "validate", "all"),
                         default="all", help="Run one resumable step or the full pipeline")
     parser.add_argument("--limit", type=int,
                         help="Limit population to the first N official NSE symbols")

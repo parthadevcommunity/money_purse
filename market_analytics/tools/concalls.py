@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sqlite3
 import sys
@@ -321,6 +322,19 @@ def _save_row(db: sqlite3.Connection, row: dict[str, Any]) -> int:
     return row_id
 
 
+def _youtube_proxy() -> str | None:
+    """Return a proxy URL for YouTube calls, if one is configured.
+
+    Set YOUTUBE_PROXY (or HTTPS_PROXY/HTTP_PROXY) in the environment.
+    """
+    for name in ("YOUTUBE_PROXY", "HTTPS_PROXY", "https_proxy",
+                 "HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"):
+        value = os.environ.get(name)
+        if value:
+            return value.strip()
+    return None
+
+
 def _youtube_search(symbol: str, quarter: str, fy: str, limit: int = 5) -> list[dict[str, Any]]:
     try:
         import yt_dlp
@@ -329,6 +343,9 @@ def _youtube_search(symbol: str, quarter: str, fy: str, limit: int = 5) -> list[
     query = f"ytsearch{limit}:{symbol} {quarter} {fy} earnings call concall"
     options = {"quiet": True, "skip_download": True, "extract_flat": True,
                "noplaylist": True}
+    proxy = _youtube_proxy()
+    if proxy:
+        options["proxy"] = proxy
     try:
         with yt_dlp.YoutubeDL(options) as ydl:
             info = ydl.extract_info(query, download=False)
@@ -359,7 +376,14 @@ def _youtube_transcript(video_id: str) -> tuple[str | None, str | None]:
     except ImportError:
         return None, "youtube_transcript_api is not installed"
     try:
-        api = YouTubeTranscriptApi()
+        proxy = _youtube_proxy()
+        if proxy:
+            from youtube_transcript_api.proxies import GenericProxyConfig
+            api = YouTubeTranscriptApi(
+                proxy_config=GenericProxyConfig(http_url=proxy, https_url=proxy)
+            )
+        else:
+            api = YouTubeTranscriptApi()
         listing = api.list(video_id)
         listing = list(listing)
         chosen = next(

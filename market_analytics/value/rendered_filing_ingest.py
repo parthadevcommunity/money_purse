@@ -791,7 +791,7 @@ def reparse_staged_candidates(database: Path = DATABASE, symbols: set[str] | Non
                               workers: int = 4) -> int:
     """Rebuild stored filing candidates offline with parallel CPU parsing."""
     workers = max(1, workers)
-    with sqlite3.connect(database, timeout=300) as db:
+    with sqlite3.connect(database, timeout=3600) as db:
         db.execute("PRAGMA busy_timeout=300000")
         ensure_schema(db)
         query = """

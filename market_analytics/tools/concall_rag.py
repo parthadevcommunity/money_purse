@@ -331,6 +331,17 @@ def ensure_schema(db: sqlite3.Connection) -> None:
             hits_json TEXT,
             elapsed_ms INTEGER
         );
+
+        CREATE TABLE IF NOT EXISTS concall_rag_summary (
+            symbol TEXT NOT NULL,
+            quarter_end TEXT NOT NULL,
+            summary TEXT NOT NULL,
+            points_json TEXT NOT NULL DEFAULT '[]',
+            model TEXT NOT NULL,
+            chunk_count INTEGER NOT NULL,
+            generated_at TEXT NOT NULL,
+            PRIMARY KEY (symbol, quarter_end)
+        );
         """
     )
     db.commit()
@@ -1306,6 +1317,196 @@ def _write_query_log(database: Path | str, result: dict[str, Any],
 
 
 # ---------------------------------------------------------------------------
+# Per-company map-reduce summary
+# ---------------------------------------------------------------------------
+
+MAP_SYSTEM = (
+    "You read earnings-call excerpts and extract key facts. "
+    "Return JSON only. List 3 to 6 short factual bullet points. "
+    "Keep numbers, guidance, and risks. Do not invent facts."
+)
+
+MAP_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "points": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["points"],
+}
+
+REDUCE_SYSTEM = (
+    "You write a concise earnings-call summary from bullet points. "
+    "Return JSON only. The summary is under 250 words. "
+    "Use these sections: Tone, What management said, Guidance, Topics, Risks. "
+    "Use only the given points. Do not invent facts."
+)
+
+REDUCE_SCHEMA = {
+    "type": "object",
+    "properties": {"summary": {"type": "string"}},
+    "required": ["summary"],
+}
+
+MAP_BATCH_CHARS = 7000
+POINTS_PER_REDUCE = 40
+
+
+def _map_points(texts: list[str], model: str) -> list[str]:
+    """Extract bullet points from one batch of chunk texts."""
+    joined = "\n\n".join(texts)
+    if len(joined) > MAP_BATCH_CHARS:
+        joined = joined[:MAP_BATCH_CHARS]
+    try:
+        result = _chat_json(
+            MAP_SYSTEM,
+            "EXCERPTS:\n" + joined,
+            MAP_SCHEMA,
+            model,
+        )
+    except Exception:  # noqa: BLE001 - skip a failed batch
+        return []
+    points = result.get("points") or []
+    return [str(item).strip() for item in points if str(item).strip()]
+
+
+def _reduce_points(points: list[str], model: str) -> str:
+    """Reduce bullet points into one summary string."""
+    if not points:
+        return ""
+    # First pass: condense large point lists into intermediate summaries.
+    intermediate: list[str] = []
+    for start in range(0, len(points), POINTS_PER_REDUCE):
+        batch = points[start:start + POINTS_PER_REDUCE]
+        bullet_text = "\n".join(f"- {point}" for point in batch)
+        try:
+            result = _chat_json(
+                REDUCE_SYSTEM,
+                "POINTS:\n" + bullet_text,
+                REDUCE_SCHEMA,
+                model,
+            )
+        except Exception:  # noqa: BLE001 - keep the points as fallback
+            intermediate.append(bullet_text)
+            continue
+        summary = str(result.get("summary") or "").strip()
+        intermediate.append(summary if summary else bullet_text)
+    if len(intermediate) == 1:
+        return intermediate[0]
+    # Final pass over intermediate summaries.
+    combined = "\n\n".join(intermediate)
+    try:
+        result = _chat_json(
+            REDUCE_SYSTEM,
+            "POINTS:\n" + combined,
+            REDUCE_SCHEMA,
+            model,
+        )
+    except Exception:  # noqa: BLE001 - return the combined text
+        return combined
+    summary = str(result.get("summary") or "").strip()
+    return summary if summary else combined
+
+
+def summarize_company(database: Path | str = DEFAULT_DATABASE, *,
+                      symbol: str, quarter_end: str | None = None,
+                      model: str = DEFAULT_CHAT_MODEL,
+                      apply: bool = False) -> dict[str, Any]:
+    """Build a per-company summary by map-reduce over its RAG chunks."""
+    symbol = (symbol or "").strip().upper()
+    result: dict[str, Any] = {
+        "symbol": symbol,
+        "quarter_end": quarter_end,
+        "summary": "",
+        "points": [],
+        "chunk_count": 0,
+        "model": model,
+        "apply": apply,
+        "error": None,
+    }
+    if not symbol:
+        result["error"] = "symbol is required"
+        return result
+    db = sqlite3.connect(str(database), timeout=60)
+    db.row_factory = sqlite3.Row
+    try:
+        ensure_schema(db)
+        if quarter_end is None:
+            row = db.execute(
+                "SELECT quarter_end FROM concall_chunks WHERE symbol = ? "
+                "ORDER BY quarter_end DESC LIMIT 1",
+                (symbol,),
+            ).fetchone()
+            if row is None:
+                result["error"] = f"no chunks for {symbol}"
+                return result
+            quarter_end = row["quarter_end"]
+        result["quarter_end"] = quarter_end
+        rows = db.execute(
+            "SELECT text FROM concall_chunks WHERE symbol = ? "
+            "AND quarter_end = ? ORDER BY chunk_index ASC",
+            (symbol, quarter_end),
+        ).fetchall()
+        texts = [str(row["text"] or "") for row in rows if row["text"]]
+        result["chunk_count"] = len(texts)
+        if not texts:
+            result["error"] = f"no chunks for {symbol} {quarter_end}"
+            return result
+        # Map stage: one LLM call per batch of chunks.
+        all_points: list[str] = []
+        batch: list[str] = []
+        batch_chars = 0
+        for text in texts:
+            if batch and batch_chars + len(text) > MAP_BATCH_CHARS:
+                all_points.extend(_map_points(batch, model))
+                batch = []
+                batch_chars = 0
+            batch.append(text)
+            batch_chars += len(text)
+        if batch:
+            all_points.extend(_map_points(batch, model))
+        # Dedupe while keeping order.
+        seen: set[str] = set()
+        points: list[str] = []
+        for point in all_points:
+            key = point.lower()
+            if key in seen:
+                continue
+            seen.add(key)
+            points.append(point)
+        result["points"] = points
+        summary = _reduce_points(points, model)
+        result["summary"] = summary
+        if apply and summary:
+            db.execute(
+                "INSERT OR REPLACE INTO concall_rag_summary "
+                "(symbol, quarter_end, summary, points_json, model, "
+                "chunk_count, generated_at) VALUES (?,?,?,?,?,?,?)",
+                (
+                    symbol, quarter_end, summary,
+                    json.dumps(points, ensure_ascii=False),
+                    model, len(texts), _now_utc(),
+                ),
+            )
+            db.commit()
+    finally:
+        db.close()
+    return result
+
+
+def cmd_summarize(args: argparse.Namespace) -> int:
+    result = summarize_company(
+        database=args.database,
+        symbol=args.symbol,
+        quarter_end=args.quarter_end,
+        model=args.model,
+        apply=args.apply,
+    )
+    print(json.dumps(result, indent=2, ensure_ascii=False, default=str))
+    return 0 if not result.get("error") else 1
+
+
+
+# ---------------------------------------------------------------------------
 # Status and CLI
 # ---------------------------------------------------------------------------
 
@@ -1480,7 +1681,16 @@ def main() -> int:
     ask.add_argument("--show-candidates", action="store_true")
     ask.set_defaults(func=cmd_ask)
 
+    summarize = sub.add_parser("summarize", help="map-reduce summary for one company")
+    summarize.add_argument("--symbol", required=True)
+    summarize.add_argument("--quarter")
+    summarize.add_argument("--model", default=DEFAULT_CHAT_MODEL)
+    summarize.add_argument("--apply", action="store_true")
+    summarize.set_defaults(func=cmd_summarize, quarter_end=None)
+
     args = parser.parse_args()
+    if getattr(args, "quarter", None) is not None and getattr(args, "quarter_end", None) is None:
+        args.quarter_end = args.quarter
     return args.func(args)
 
 

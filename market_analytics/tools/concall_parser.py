@@ -264,6 +264,17 @@ def _heading(
             "inline": match.group(2).strip(), "style": "company_speaker",
         }
 
+    # Colon speaker labels (Name: text) work even without bold in NSE transcripts.
+    match = re.match(r"^([^:]{1,50}):\s*(.*)$", text)
+    if match and not bold:
+        raw_name = match.group(1).strip()
+        if (raw_name.lower().strip() not in BAD_COLON_PREFIXES
+                and _is_name(raw_name)):
+            return {
+                "speaker": _canon_name(raw_name), "hint": None,
+                "inline": match.group(2).strip(), "style": "colon",
+            }
+
     if bold:
         match = TIMESTAMP_RX.match(text)
         if match:
@@ -359,6 +370,12 @@ def parse_pdf(path: Path) -> dict[str, Any]:
     """Parse one PDF into turns, speakers, and Q&A pairs."""
     lines = _pdf_lines(path)
     texts = [line["text"] for line in lines]
+    total_text = " ".join(texts)
+    if len(total_text) < 2000:
+        raise ValueError(
+            f"PDF too short ({len(total_text)} chars); likely a cover letter. "
+            f"Skipping."
+        )
 
     # Participant lists: name line followed by a designation / firm line.
     participant_mgmt: set[str] = set()
@@ -421,8 +438,14 @@ def parse_pdf(path: Path) -> dict[str, Any]:
     # exists. This skips the cover letter and the cover-page TOC.
     start_index = 0
     for index, line in enumerate(lines):
-        if (not line["bold"] and TURN_START_RX.match(line["text"].strip())) or (
-            line["bold"] and line["text"].strip().upper() == "PRESENTATION"
+        text = line["text"].strip()
+        upper = text.upper()
+        if (not line["bold"] and TURN_START_RX.match(text)) or (
+            line["bold"] and upper == "PRESENTATION"
+        ) or (
+            "EARNINGS" in upper and "TRANSCRIPT" in upper and len(text) < 80
+        ) or (
+            upper.endswith("TRANSCRIPT") and len(text) < 80
         ):
             start_index = index + 1
             break
@@ -479,7 +502,8 @@ def parse_pdf(path: Path) -> dict[str, Any]:
 
         if heading:
             close_turn()
-            if (not section_qa and len(turns) > 0
+            if (participant_mgmt  # only use this heuristic when we have a reliable list
+                    and not section_qa and len(turns) > 0
                     and heading["speaker"] not in ("Moderator",)
                     and heading["speaker"] not in management
                     and heading["speaker"] not in participant_mgmt
@@ -529,6 +553,10 @@ def parse_pdf(path: Path) -> dict[str, Any]:
                 and not MODERATOR_RX.match(turn["speaker"])
                 and turn.get("hint") not in ("analyst", "moderator")):
             management.add(turn["speaker"])
+
+    # When no bold participant list was found (common in NSE transcripts),
+    # use the speakers identified during parsing as management.
+    management = management | mgmt_known
 
     # Roles: moderator, explicit hints, participant lists, then Q&A phase.
     for turn in turns:
@@ -631,6 +659,146 @@ def parse_pdf(path: Path) -> dict[str, Any]:
         round(stats["labeled_chars"] / stats["total_chars"], 2)
         if stats["total_chars"] else 0.0
     )
+    return {"turns": turns, "qa": qa_pairs, "stats": stats}
+
+
+def parse_text(text: str, chunk_size: int = 8) -> dict[str, Any]:
+    """Parse a plain-text transcript (e.g. YouTube) into turns.
+
+    YouTube transcripts have no speaker labels. We split the text into
+    sentences, group them into turns using 'thank you' and 'over to you'
+    as turn boundaries, detect speaker names from introductions, and
+    tag turns that contain a question mark as analyst questions.
+    Q&A pairs are extracted when a question turn is followed by an answer.
+    Falls back to fixed-size sentence chunks when no boundaries are found.
+    """
+    body = " ".join((text or "").split())
+    if not body:
+        return {"turns": [], "qa": [], "stats": {
+            "pages": 1, "turns": 0, "earnings_turns": 0, "speakers": 0,
+            "roles": {}, "qa_pairs": 0, "qa_with_answer": 0,
+            "management_names": [], "sections": [], "labeled_chars": 0,
+            "total_chars": 0, "labeled_ratio": 0.0,
+        }}
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", body) if s.strip()]
+
+    # Group sentences into turns. A turn ends at 'thank you' or 'over to you'.
+    turns_text: list[str] = []
+    current: list[str] = []
+    for sentence in sentences:
+        current.append(sentence)
+        lower = sentence.lower()
+        if (lower.endswith("thank you") or lower.endswith("thank you.")
+                or lower.endswith("thank you!") or lower.endswith("thank you?")
+                or "over to you" in lower or "next question" in lower
+                or "question from" in lower):
+            turns_text.append(" ".join(current))
+            current = []
+    if current:
+        turns_text.append(" ".join(current))
+
+    # Fall back to fixed-size chunks if no boundaries were found.
+    if len(turns_text) <= 1 and len(sentences) > chunk_size:
+        turns_text = []
+        for i in range(0, len(sentences), chunk_size):
+            turns_text.append(" ".join(sentences[i:i + chunk_size]))
+
+    # Detect speaker names from introductions and 'from the line of X'.
+    speaker_names: list[str] = []
+    for chunk in turns_text:
+        m = re.search(
+            r"(?:I'm|I am|this is|my name is)\s+"
+            r"([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,3})",
+            chunk,
+        )
+        if m:
+            name = m.group(1).strip()
+            if name not in speaker_names:
+                speaker_names.append(name)
+    # Also detect analyst names from 'from the line of X'.
+    for m in re.finditer(r"from the line of ([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})", body):
+        name = m.group(1).strip()
+        if name not in speaker_names:
+            speaker_names.append(name)
+
+    turns: list[dict[str, Any]] = []
+    for index, chunk in enumerate(turns_text, 1):
+        if not chunk.strip():
+            continue
+        has_question = "?" in chunk
+        # Detect a speaker name in this chunk.
+        speaker = "Transcript"
+        for name in speaker_names:
+            if name in chunk:
+                speaker = name
+                break
+        # Analyst turns: contain 'from the line of' or are short questions.
+        is_analyst = ("from the line of" in chunk.lower()
+                      or (has_question and len(chunk) < 800
+                          and "thank you" not in chunk.lower()[:50]))
+        role = "analyst" if is_analyst else "management"
+        turns.append({
+            "seq": index,
+            "section": "main",
+            "speaker": speaker,
+            "hint": None,
+            "qa": has_question,
+            "text": chunk,
+            "page_start": 1,
+            "page_end": 1,
+            "role": role,
+        })
+
+    # Extract Q&A pairs: a question turn followed by an answer turn.
+    qa_pairs: list[dict[str, Any]] = []
+    current_pair: dict[str, Any] | None = None
+    for turn in turns:
+        if turn["role"] == "analyst" and turn.get("qa"):
+            if current_pair is not None:
+                answer_text = " ".join(current_pair.pop("answer_parts")).strip()
+                current_pair["answer_text"] = answer_text or None
+                current_pair["answer_chars"] = len(answer_text)
+                current_pair["answer_speakers"] = current_pair.pop("answer_speaker")
+                current_pair["question_chars"] = len(current_pair["question_text"])
+                qa_pairs.append(current_pair)
+                current_pair = None
+            current_pair = {
+                "seq": len(qa_pairs) + 1,
+                "section": "main",
+                "question_speaker": turn["speaker"],
+                "question_firm": None,
+                "question_text": turn["text"],
+                "answer_parts": [],
+                "answer_speaker": turn["speaker"],
+            }
+        elif turn["role"] == "management" and current_pair is not None:
+            current_pair["answer_parts"].append(turn["text"])
+            current_pair["answer_speaker"] = turn["speaker"]
+    if current_pair is not None:
+        answer_text = " ".join(current_pair.pop("answer_parts")).strip()
+        current_pair["answer_text"] = answer_text or None
+        current_pair["answer_chars"] = len(answer_text)
+        current_pair["answer_speaker"] = current_pair.pop("answer_speaker")
+        current_pair["question_chars"] = len(current_pair["question_text"])
+        qa_pairs.append(current_pair)
+
+    role_counts: dict[str, int] = {}
+    for t in turns:
+        role_counts[t["role"]] = role_counts.get(t["role"], 0) + 1
+    stats = {
+        "pages": 1,
+        "turns": len(turns),
+        "earnings_turns": len(turns),
+        "speakers": len(speaker_names) if speaker_names else (1 if turns else 0),
+        "roles": role_counts,
+        "qa_pairs": len(qa_pairs),
+        "qa_with_answer": sum(1 for p in qa_pairs if p.get("answer_text")),
+        "management_names": speaker_names,
+        "sections": ["main"] if turns else [],
+        "labeled_chars": len(body),
+        "total_chars": len(body),
+    }
+    stats["labeled_ratio"] = 1.0 if body else 0.0
     return {"turns": turns, "qa": qa_pairs, "stats": stats}
 
 

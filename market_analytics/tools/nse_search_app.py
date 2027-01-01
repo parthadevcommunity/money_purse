@@ -1387,6 +1387,77 @@ class NseSearchHandler(BaseHTTPRequestHandler):
 
         self.send_error(404, "Not found")
 
+    def _daemon_status(self) -> dict:
+        """Return status of background daemon/batch processes."""
+        import os
+        import subprocess
+
+        daemons = [
+            ("tag_daemon", "run_news_llm_tag_daemon.py", "logs/news_llm_tag_daemon.log"),
+            ("alias_generator", "run_news_alias_llm.py", "logs/news_alias_llm.log"),
+            ("llm_batch", "run_concall_llm_all.py", "logs/concall_llm_all.log"),
+            ("rag_summary", "run_concall_rag_summary_all.py", "logs/concall_rag_summary_all.log"),
+            ("parse_batch", "run_concall_parse_all.py", "logs/concall_parse_all.log"),
+            ("fetch_batch", "run_concall_fetch_all.py", "logs/concall_fetch_all.log"),
+        ]
+        result = {}
+        for name, script, log_path in daemons:
+            pid = None
+            try:
+                out = subprocess.run(
+                    ["pgrep", "-f", script], capture_output=True, text=True, timeout=5
+                ).stdout.strip()
+                if out:
+                    pid = int(out.splitlines()[0])
+            except (OSError, subprocess.SubprocessError, ValueError):
+                pass
+            # Read last log line for progress.
+            last_line = ""
+            log_file = ROOT / log_path
+            if log_file.exists():
+                try:
+                    with log_file.open("r", encoding="utf-8", errors="replace") as f:
+                        lines = f.readlines()
+                    if lines:
+                        last_line = lines[-1].strip()[:200]
+                except OSError:
+                    pass
+            result[name] = {
+                "running": pid is not None,
+                "pid": pid,
+                "last_log": last_line,
+            }
+        return result
+
+    def _memory_usage(self) -> dict:
+        """Return system and money_purse process memory usage."""
+        import subprocess
+
+        # System memory.
+        try:
+            out = subprocess.run(
+                ["vm_stat"], capture_output=True, text=True, timeout=5
+            ).stdout
+            page_size = 16384
+            free = active = wired = 0
+            for line in out.splitlines():
+                if "Pages free" in line:
+                    free = int(line.split(":")[1].strip().rstrip("."))
+                elif "Pages active" in line:
+                    active = int(line.split(":")[1].strip().rstrip("."))
+                elif "Pages wired down" in line:
+                    wired = int(line.split(":")[1].strip().rstrip("."))
+            total_bytes = 16 * 1024 * 1024 * 1024  # 16 GB
+            used_bytes = (active + wired) * page_size
+            return {
+                "total_mb": round(total_bytes / 1048576, 0),
+                "used_mb": round(used_bytes / 1048576, 0),
+                "free_mb": round(free * page_size / 1048576, 0),
+                "wired_mb": round(wired * page_size / 1048576, 0),
+            }
+        except (OSError, subprocess.SubprocessError, ValueError):
+            return {"total_mb": 0, "used_mb": 0, "free_mb": 0, "wired_mb": 0}
+
     def _system_state(self) -> dict:
         size = self.database_path.stat().st_size if self.database_path.exists() else 0
         wal_path = self.database_path.with_name(self.database_path.name + "-wal")
@@ -1463,6 +1534,8 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             "refresh": {
                 "running": _refresh_pid(),
             },
+            "daemons": self._daemon_status(),
+            "memory": self._memory_usage(),
             "backtest": {
                 "running": _backtest_pid(),
                 "generated_at_ist": backtest.get("generated_at_ist"),

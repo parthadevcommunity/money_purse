@@ -61,6 +61,16 @@ def _rebuild_fts(db: sqlite3.Connection) -> None:
 def build_index(db: sqlite3.Connection) -> dict[str, int]:
     """Populate the index from value_stock_universe (and classifications)."""
     ensure_schema(db)
+    # Preserve LLM-generated aliases across rebuilds.
+    existing_aliases: dict[str, str] = {}
+    try:
+        for sym, als in db.execute(
+            "SELECT symbol, aliases FROM nse_search_index"
+        ).fetchall():
+            if als and als.strip() and als.strip() != sym:
+                existing_aliases[sym] = als.strip()
+    except sqlite3.Error:
+        pass
     # Clear existing rows for a clean rebuild.
     db.execute("DELETE FROM nse_search_index")
     db.commit()
@@ -87,7 +97,7 @@ def build_index(db: sqlite3.Connection) -> dict[str, int]:
             continue
         sec = sector or sector_by_symbol.get(sym)
         # Common ticker aliases: normalise dotted/variant forms to the same symbol.
-        aliases = sym
+        aliases = existing_aliases.get(sym, sym)
         db.execute(
             """INSERT INTO nse_search_index(symbol, company, sector, aliases, partition, updated_at)
                VALUES(?,?,?,?,?,?)

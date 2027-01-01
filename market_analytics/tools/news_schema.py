@@ -40,6 +40,7 @@ NEW_COLUMNS = {
     "source": "TEXT",
     "fetch_status": "TEXT",
     "fetch_error": "TEXT",
+    "manual_tag_pending": "INTEGER NOT NULL DEFAULT 0",
 }
 
 
@@ -456,10 +457,14 @@ def retag_untagged(db: sqlite3.Connection) -> dict[str, int]:
                     changed += 1
             result[table] = changed
             continue
+        flag_clause = ""
+        cols = {r[1] for r in db.execute(f"PRAGMA table_info({table})").fetchall()}
+        if "manual_tag_pending" in cols:
+            flag_clause = " AND (manual_tag_pending IS NULL OR manual_tag_pending=0)"
         rows = db.execute(
             f"SELECT post_id, {_text_expr(table)}, {_title_expr(table)}, "
             f"{_hint_expr(table)} FROM {table} "
-            f"WHERE symbols IS NULL OR trim(symbols)=''"
+            f"WHERE (symbols IS NULL OR trim(symbols)='')" + flag_clause
         ).fetchall()
         changed = 0
         for post_id, body, title, hint in rows:

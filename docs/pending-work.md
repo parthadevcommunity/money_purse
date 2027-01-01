@@ -1,17 +1,17 @@
 # Pending Work
 
-Date: 2026-12-31 (IST).
+Date: 2027-01-01 (IST).
 
 This file lists the work that is still open in the money_purse project.
 It includes the code to run and the reason each item is open.
 
-## Phase A - BSE duplicate fix (partial)
+## Phase A - BSE duplicate fix (DONE 2027-01-01)
 
-Status: data cleaned; code reverted on user request.
+Status: fixed and verified.
 
-- Data: 9,641 BSE rows reduced to 8,047. 143 BSE alerts reduced to 59.
-- Code: reverted. Future BSE fetches will create duplicates again unless dedup is re-added.
-- Note: the dedup removed rows that shared company, title, and publish time but had different scrip codes.
+- Data: cleaned existing duplicates again (10,877 -> 10,710 BSE rows; 167 removed). 0 duplicate groups remain.
+- Code: re-added dedup in `fetch_bse()` (key ignores scrip code) and in `save()` (skips rows whose company + title + publish time already exist). Added partial unique index `idx_exch_bse_dedup`.
+- Verified: temp-DB test inserted 1 of 2 duplicate BSE rows on first save and 0 on re-run.
 
 ## Phase B - Daily refresh health
 
@@ -37,7 +37,9 @@ Commands:
 
 ## Phase C - Concall LLM pilot
 
-Status: open. Only TCS and RELIANCE (Q2 FY27) have full labels and summaries.
+Status: in progress. Batch `scripts/run_concall_llm_all.py` is running
+(28 of 3009 calls done as of 2027-01-01; current AAVAS 2025-12-31;
+one timeout on AAVAS 2025-09-30).
 
 What it does:
 - `concall_ai extract` reads one transcript and writes Q&A labels, commitments, topic stance, and a summary.
@@ -54,44 +56,99 @@ Note: an INFY run was started on 2026-12-31 but was interrupted before it finish
 
 ## Phase D - Concall parsing gaps
 
-Status: open.
+Status: in progress (major fixes applied 2027-01-01).
 
 Problems:
 - YouTube-only transcripts (SBIN, MARUTI, ITC) are not parsed.
 - Short cover PDFs (AXISBANK, KOTAKBANK, LT) parse poorly.
 
-Code: `market_analytics/tools/concall_parser.py`
+Code: `market_analytics/tools/concall_parser.py`, `market_analytics/tools/concalls.py`
 Docs: `docs/concall-parser.md`
 
-Fix idea: add YouTube transcript segmentation and a fallback for short PDFs.
+Proxy support added (2027-01-01): set `YOUTUBE_PROXY` (or `HTTPS_PROXY`/
+`HTTP_PROXY`) in the environment; both the yt_dlp search and the
+youtube_transcript_api fetch now use it. Residential proxies work best;
+datacenter IPs may still be blocked.
+
+YouTube parsing added (2027-01-01): `parse_text()` stores the full transcript
+as one management turn. Q&A pairs are not extracted for YouTube. Better
+segmentation is still open.
+
+Scripts added (2027-01-01):
+- `scripts/run_concall_fetch_all.py`: background fetch for missing transcripts (NSE + YouTube).
+  Finished: OK=206, SKIPPED=294, FAILED=0, TOTAL=500 (2027-01-01).
+- `scripts/run_concall_parse_all.py`: background parse of PDF transcripts into turns/Q&A.
+  Parse watcher completed 180 YouTube transcripts. Re-run after more PDFs arrive.
+
+Fixes applied (2027-01-01):
+- Short PDFs (cover letters < 2000 chars) are now detected and skipped.
+- Non-bold colon speaker labels (Name: text) are now detected. This fixes
+  NSE transcripts like ASIANPAINT that use non-bold speaker names.
+- Participant-list heuristic disabled when no bold list found (avoids
+  mislabeling all turns as analyst).
+- YouTube parse_text() now splits on 'thank you' boundaries instead of
+  fixed chunks. Falls back to sentence chunks if no boundaries found.
+- Background parse finished: 634 of 635 parsed. 1 skipped (BERGEPAINT, no YouTube fallback).
+
+Fixes applied (2027-01-01, second pass):
+- Short PDF fallback to YouTube: when an NSE PDF is a cover letter (< 2000
+  chars), the parse script now looks up the YouTube transcript for the same
+  symbol and quarter. If found, it parses that instead.
+- YouTube speaker names: parse_text() now detects names from 'I'm X' and
+  'from the line of X' patterns. Turns are tagged with the detected name.
+- YouTube Q&A: parse_text() now extracts Q&A pairs. Analyst turns (with
+  'from the line of' or short questions) are paired with following
+  management turns.
+- Role assignment improved: turns with 'from the line of' or short questions
+  are tagged as analyst; others as management.
+
+Still open:
+- YouTube segmentation quality depends on transcript structure. Some
+  transcripts have no 'thank you' boundaries and fall back to chunks.
+- Q&A extraction is heuristic and may miss or merge pairs.
 
 ## Phase E - News tagging
 
-Status: open.
+Status: in progress.
 
-Counts still untagged:
-- Trendlyne: 86 of 3,177
-- Twitter: 189 of 533
-- Telegram: 1,555 of 5,305
+Rule-based retag tagged 0 new rows because short names (Paytm, CG Power)
+were missing from the index. Two background jobs now run:
+- `scripts/run_news_alias_llm.py`: LLM fills the `aliases` column of
+  `nse_search_index` with short names (batched). Progress: 2,671 of 2,671
+  companies have aliases as of 2027-01-01 (batch 67, nearly done).
+- `scripts/run_news_llm_tag_daemon.py`: LLM tags untagged news rows
+  directly. Rows the LLM cannot tag stay untagged and are flagged
+  (`manual_tag_pending=1`) for manual review; they are not marked `NONE`.
+  Manual tags are recorded with `scripts/record_news_tag.py` and fed back
+  to the LLM as few-shot examples via the `news_tag_feedback` table.
 
-Code: `market_analytics/tools/news_schema.py`
-- `SymbolTagger` matches short names, prefixes, unique first words.
-- `retag_untagged()` and `--retag` flag.
+Code: `market_analytics/tools/news_schema.py`, `market_analytics/tools/nse_search_index.py`
 
 Commands:
-- Rebuild index: `python3 -m market_analytics.tools.nse_search_index`
+- Alias generator: `python3 -u scripts/run_news_alias_llm.py`
+- Tag daemon: `python3 -u scripts/run_news_llm_tag_daemon.py`
+  Install as service: `./scripts/install_news_tag_daemon_job.sh`
+- Rebuild index: `python3 -m market_analytics.tools.nse_search_index --rebuild`
 - Retag: `python3 -m market_analytics.tools.news_schema --retag`
 - Tests: `python3 -m unittest tests.test_news_tags tests.test_news_sort`
 
 ## Phase F - Model tuning
 
-Status: open.
+Status: in progress (prompt fixes applied 2027-01-01).
 
-Problems:
-- The old Modelfile was removed. Tuning is done in the Python prompts.
-- The news summary fallback still triggers sometimes.
-- The PB date rule still ignores `snapshot_date`.
-- Some eval questions still show BAD_SQL.
+Fixes applied to `market_analytics/tools/db_ask.py` (`SQL_SYSTEM`, `SUMMARY_SYSTEM`):
+- Added a rule: valuation metrics from `value_metric_snapshots` must filter to the
+  latest `snapshot_date` (fixes the "lowest PB ignores snapshot_date" issue).
+- Added a "Column names" block listing exact columns for `value_metric_snapshots`,
+  `value_financials`, `quarterly_results`, `daily_prices`, `concall_segments`,
+  `concall_qa`, and `concall_transcripts` (fixes BAD_SQL from hallucinated
+  column names like `basic_eps`, `v.ttm_pe`, `quarter_end` in `daily_prices`).
+- Improved `SUMMARY_SYSTEM` to require a non-empty answer when rows exist.
+- Added a retry in `_summarize` when the model returns an empty answer.
+
+Still open:
+- The news summary fallback still triggers sometimes; needs eval runs to confirm.
+- Some eval questions may still show BAD_SQL; needs a fresh eval run to measure.
 
 Code:
 - `market_analytics/tools/db_ask.py`
@@ -109,6 +166,7 @@ Status: in progress.
 Fix done: added `concall_rag_summary` table, `summarize_company()` map-reduce
 function, and `summarize` CLI command in `concall_rag.py`.
 Background runner: `scripts/run_concall_rag_summary_all.py`.
+Running: 22 of 3015 done as of 2027-01-01; current AARTIIND 2026-03-31.
 
 Code: `market_analytics/tools/concall_rag.py`
 Tables: `concall_chunks`, `concall_chunk_fts`, `concall_rag_summary`
@@ -117,13 +175,19 @@ Command: `python3 -m market_analytics.tools.concall_rag summarize --symbol TCS -
 
 ## Phase H - Value pipeline
 
-Status: open.
+Status: in progress (2027-01-01).
 
-Problems:
+Fixes applied:
+- `previous_ttm_net_income` populated: 10,905 of 15,812 rows now have a value.
+- Added `--step validate` to population_pipeline.py. Checks Nifty 500 coverage:
+  495 of 500 symbols in value_financials. 5 missing: ABBOTINDIA, BAGMANE,
+  BIRET, EMBASSY, MCX.
+- Value pipeline already wired into daily_refresh_publish.py.
+
+Still open:
 - Three weak days stay in review: 2026-11-30, 2026-12-01, 2026-12-02.
-- 285 symbols have no filing URL.
-- `previous_ttm_net_income` is NULL in all rows.
-- Nifty 500 validation and daily scheduling for Value are not wired.
+- ~254 Nifty 500 symbols have no filing registry entry (data issue).
+- 4,771 rows without ttm_net_income, 4,907 without previous_ttm_net_income.
 
 Code:
 - `market_analytics/value/promote_value_rows.py`
@@ -131,6 +195,7 @@ Code:
 - `market_analytics/value/population_pipeline.py`
 
 Commands:
+- Validate: `python3 -u -m market_analytics.value.population_pipeline --step validate`
 - Promote (dry run): `python3 -m market_analytics.value.promote_value_rows`
 - Publish financials (dry run): `python3 -m market_analytics.value.publish_value_financials`
 - Full pipeline: `python3 -u -m market_analytics.value.population_pipeline --step all`

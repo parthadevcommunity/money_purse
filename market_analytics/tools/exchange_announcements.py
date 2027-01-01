@@ -153,7 +153,7 @@ def fetch_bse() -> list[dict[str, Any]]:
         print(f"[bse] fetch failed: {error}", flush=True)
         return []
     rows: list[dict[str, Any]] = []
-    seen: set[str] = set()
+    seen: set[tuple[str, str, str]] = set()
     try:
         root = ET.fromstring(response.content)
     except ET.ParseError as error:
@@ -169,10 +169,14 @@ def fetch_bse() -> list[dict[str, Any]]:
         company = title
         if "(" in title:
             company = title.split("(")[0].strip()
-        post_id = f"bse:{scrip}:{pub}" if scrip and pub else (link or title)
-        if post_id in seen:
+        # Dedup key ignores scrip code: the same announcement can arrive
+        # once per scrip code (e.g. mutual fund schemes), so scrip code
+        # must not be part of the identity.
+        dedup_key = (company.strip().lower(), (desc or title).strip().lower(), pub.strip())
+        if dedup_key in seen:
             continue
-        seen.add(post_id)
+        seen.add(dedup_key)
+        post_id = f"bse:{scrip}:{pub}" if scrip and pub else (link or title)
         rows.append(
             {
                 "post_id": post_id,
@@ -219,6 +223,13 @@ def _ensure_schema(db: sqlite3.Connection) -> None:
     db.execute(
         "CREATE INDEX IF NOT EXISTS idx_exch_symbols ON exchange_announcements(symbols)"
     )
+    # Prevent future BSE duplicates that share company, title and publish time
+    # but arrive under different scrip codes.
+    db.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_exch_bse_dedup "
+        "ON exchange_announcements(COALESCE(company, ''), title, COALESCE(published_at_utc, '')) "
+        "WHERE exchange = 'BSE'"
+    )
     cols = {r[1] for r in db.execute("PRAGMA table_info(exchange_announcements)")}
     if "scripcode" not in cols:
         db.execute("ALTER TABLE exchange_announcements ADD COLUMN scripcode TEXT")
@@ -242,6 +253,23 @@ def save(db: sqlite3.Connection, rows: list[dict[str, Any]]) -> int:
         # Fall back to the NSE symbol if tagger did not match it.
         if not tagged and row.get("symbol"):
             tagged = row["symbol"]
+        # BSE: skip if a row with the same company, title and publish time
+        # already exists (different scrip codes are not separate stories).
+        if (row.get("exchange") or "").upper() == "BSE":
+            dup = db.execute(
+                """SELECT post_id FROM exchange_announcements
+                   WHERE exchange='BSE'
+                     AND COALESCE(company, '') = COALESCE(?, '')
+                     AND title = ?
+                     AND COALESCE(published_at_utc, '') = COALESCE(?, '')""",
+                (company, title, row.get("published_at_utc")),
+            ).fetchone()
+            if dup and dup["post_id"] != row["post_id"]:
+                db.execute(
+                    "UPDATE exchange_announcements SET scraped_at=? WHERE post_id=?",
+                    (scraped_at, dup["post_id"]),
+                )
+                continue
         existing = db.execute(
             "SELECT post_id, symbols FROM exchange_announcements WHERE post_id=?",
             (row["post_id"],),

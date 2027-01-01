@@ -545,10 +545,13 @@ def main() -> int:
                 if error.stderr:
                     print(error.stderr, flush=True)
                 raise
-            wait = 10 * (2 ** attempt)
+            # Wait longer on each retry. The value pipeline can hold the DB
+            # for a long time, so the wait may exceed one hour in total.
+            wait = 600 * (attempt + 1)
             print(
                 f"Value pipeline failed (database locked); "
-                f"retrying in {wait}s (attempt {attempt + 2}/4).",
+                f"waiting {wait}s for the other writer to finish "
+                f"(retry {attempt + 2}/4).",
                 flush=True,
             )
             time.sleep(wait)

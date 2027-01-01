@@ -578,3 +578,25 @@ Read this file at the start of a new session. It keeps the project context so th
 - Intervals: nse/bse 120s, trendlyne 300s (market hours), telegram 300s, twitter 900s.
 - Phone alerting deferred until daemons and tags are perfected.
 - Updated README.md and scripts/setup_all.sh.
+
+## 2027-01-01 (IST) - News tag daemon: no more NONE
+
+- Changed `scripts/run_news_llm_tag_daemon.py`: rows the LLM cannot tag now stay
+  untagged and are flagged (`manual_tag_pending=1`) instead of being marked
+  `NONE`. Flagged rows are skipped by the daemon and by `retag_untagged`.
+- Added `scripts/record_news_tag.py` to record manual tags; updates the row,
+  clears the flag, and stores the correction in `news_tag_feedback` so the
+  daemon feeds it back to the LLM as few-shot examples.
+- Migrated 220 existing `NONE` rows to untagged + flagged.
+- Added `manual_tag_pending` column to `NEW_COLUMNS` in `news_schema.py`.
+- Updated docs: `docs/news-llm-tag-daemon.md`, `docs/pending-work.md`.
+
+## 2027-01-01 - Phase F prompt tuning fixes
+
+- Fixed Phase F prompt issues in `market_analytics/tools/db_ask.py`.
+- Added snapshot_date rule for valuation metrics in SQL_SYSTEM.
+- Added column-name block for commonly confused tables (value_metric_snapshots, value_financials, quarterly_results, daily_prices, concall_segments, concall_qa, concall_transcripts).
+- Improved SUMMARY_SYSTEM to require non-empty answer when rows exist.
+- Added retry in `_summarize` when model returns empty.
+- Updated `docs/pending-work.md` Phase F section.
+- Checked: py_compile passed. Could not run db_ask (Ollama slow/unavailable in this session).

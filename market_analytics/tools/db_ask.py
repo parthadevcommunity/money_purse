@@ -134,6 +134,11 @@ SQL_SYSTEM = (
     "rank ASC. Never order by rank DESC for a top question.\n"
     "- PE, PB, EV/EBITDA, ROE and ROCE exist in value_metric_snapshots and "
     "fundamentals_snapshot. Never answer not available for them.\n"
+    "- For PE, PB, ROE, ROCE, EV/EBITDA, price or any metric from "
+    "value_metric_snapshots, always use the latest snapshot: filter "
+    "snapshot_date = (SELECT MAX(snapshot_date) FROM value_metric_snapshots) "
+    "or ORDER BY snapshot_date DESC LIMIT 1. Never return rows from an old "
+    "snapshot date.\n"
     "- CAGR is a derived metric. Compute it from the start and end values of "
     "the requested metric over the requested period, for example "
     "POWER(end_pat_cr / start_pat_cr, 1.0 / years) - 1 from "
@@ -142,6 +147,23 @@ SQL_SYSTEM = (
     "- Order by the metric named in the question. For lowest PB use "
     "ORDER BY pb ASC; for highest ROE use ORDER BY roe DESC. Never order "
     "by a different metric.\n"
+    "- Column names (use these exact names; never invent others): "
+    "value_metric_snapshots: snapshot_date, symbol, pe, pb, ev_ebitda, roe, "
+    "roce, fcf_yield, price, market_cap, enterprise_value, debt_equity, "
+    "earnings_growth, period_end. "
+    "value_financials: symbol, period_end, ttm_net_income, ttm_ebitda, "
+    "ttm_cfo, ttm_capex, total_equity, total_debt, cash, capital_employed "
+    "(no ttm_pe, ttm_pb, ttm_roce, ttm_roe, equity_cr, cash_cr, debt_cr, "
+    "ocf_ytd_cr, ttm_ocf_cr, ttm_dividend, ttm_dividend_per_share). "
+    "quarterly_results: symbol, quarter_end, revenue_cr, pat_cr, eps_basic, "
+    "ebitda_cr, ebitda_margin_pct. "
+    "daily_prices: symbol, trade_date, close, volume (no quarter_end). "
+    "concall_segments: id, concall_id, seq, section, speaker, role, text "
+    "(no symbol or quarter_end; join concall_transcripts). "
+    "concall_qa: id, concall_id, seq, question_text, answer_text "
+    "(no quote column). "
+    "concall_transcripts: id, symbol, quarter_end, transcript_text "
+    "(no text column).\n"
     "- ROE questions filter and select roe, not pe.\n"
     "- news_alerts.severity has only two values: 'great' (positive news) "
     "and 'worst' (negative news). For negative news use severity='worst'. "
@@ -380,7 +402,9 @@ SUMMARY_SYSTEM = (
     "Use INR crore only for columns ending in _cr (revenue_cr, pat_cr, and so "
     "on). PE, PB, EV/EBITDA and ROCE are plain ratios, not crore. ROE and "
     "margin are percentages. Rank and score are plain numbers.\n"
-    "Keep the answer to 1 to 4 simple sentences. Do not guess beyond the rows."
+    "Keep the answer to 1 to 4 simple sentences. Do not guess beyond the rows.\n"
+    "Always produce a non-empty answer when rows exist. Never return an "
+    "empty string or 'No answer.' when rows are provided.\n"
 )
 
 SUMMARY_SCHEMA = {
@@ -898,7 +922,21 @@ def _summarize(question: str, sql: str, columns: list[str],
     try:
         summary = _chat_json(SUMMARY_SYSTEM, summary_user, SUMMARY_SCHEMA,
                              model, ollama_host)
-        answer = str(summary.get("answer") or "").strip() or "No answer."
+        answer = str(summary.get("answer") or "").strip()
+        # Retry once with a shorter prompt when the model returns nothing.
+        if not answer and rows:
+            retry_user = (
+                "QUESTION:\n" + question + "\n\nROWS (" + str(len(rows)) + "):\n"
+                + body[:1500] + "\n\nWrite a 1-2 sentence answer."
+            )
+            try:
+                retry = _chat_json(SUMMARY_SYSTEM, retry_user, SUMMARY_SCHEMA,
+                                   model, ollama_host)
+                answer = str(retry.get("answer") or "").strip()
+            except Exception:
+                answer = ""
+        if not answer:
+            answer = "No answer."
         low_answer = answer.lower()
         negative_claim = re.search(
             r"\b(no (data|rows|results|records)|does not (discuss|mention)|"
