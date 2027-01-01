@@ -747,20 +747,18 @@ function newsRow(r, titleKey){
   const symbols = r.symbols ? `<div class="symbols">Symbols: ${escapeHtml(r.symbols)}</div>` : '';
   const scoreVal = r.score != null ? r.score : '';
   const sevVal = r.severity || '';
-  const sevColor = sevVal === 'great' ? '#16a34a' : sevVal === 'worst' ? '#dc2626' : '#6b7280';
-  const sevLabel = sevVal === 'great' ? '🟢 Great' : sevVal === 'worst' ? '🔴 Worst' : '⚪ Unscored';
-  const scoreHtml = `<div style="margin-top:8px;padding:8px 10px;border:1px solid #e5e7eb;border-radius:8px;background:#f9fafb;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-    <span style="font-size:12px;font-weight:600;color:${sevColor}">${sevLabel}</span>
-    ${scoreVal !== '' ? `<span style="font-size:12px;color:#374151">Score: <b>${escapeHtml(String(scoreVal))}</b></span>` : ''}
-    <span style="color:#d1d5db">|</span>
-    <select class="news-sev-sel" data-table="${escapeHtml(currentTable())}" data-postid="${escapeHtml(r.post_id)}" style="min-height:28px;padding:0 6px;border:1px solid #d1d5db;border-radius:6px;font-size:12px;background:#fff">
-      <option value="" ${sevVal===''?'selected':''}>Unscored</option>
+  const sevColor = sevVal === 'great' ? '#4b5563' : sevVal === 'worst' ? '#4b5563' : '#9ca3af';
+  const sevLabel = sevVal === 'great' ? 'Great' : sevVal === 'worst' ? 'Worst' : 'Unscored';
+  const scoreHtml = `<div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;opacity:0.7">
+    <span style="font-size:11px;color:${sevColor}">${sevLabel}${scoreVal !== '' ? ' ' + escapeHtml(String(scoreVal)) : ''}</span>
+    <select class="news-sev-sel" data-table="${escapeHtml(currentTable())}" data-postid="${escapeHtml(r.post_id)}" style="min-height:24px;padding:0 4px;border:1px solid #d1d5db;border-radius:4px;font-size:11px;background:#fff;color:#6b7280">
+      <option value="" ${sevVal===''?'selected':''}>—</option>
       <option value="great" ${sevVal==='great'?'selected':''}>Great</option>
       <option value="worst" ${sevVal==='worst'?'selected':''}>Worst</option>
     </select>
-    <input type="number" step="0.1" class="news-score-num" data-table="${escapeHtml(currentTable())}" data-postid="${escapeHtml(r.post_id)}" value="${scoreVal}" placeholder="score" style="width:70px;min-height:28px;padding:0 6px;border:1px solid #d1d5db;border-radius:6px;font-size:12px">
-    <button type="button" class="news-score-save" data-table="${escapeHtml(currentTable())}" data-postid="${escapeHtml(r.post_id)}" style="min-height:28px;padding:0 12px;font-size:12px;border:1px solid #2563eb;border-radius:6px;background:#2563eb;color:#fff;cursor:pointer">Save</button>
-    <span class="news-score-status" data-postid="${escapeHtml(r.post_id)}" style="font-size:11px;color:#6b7280"></span>
+    <input type="number" step="0.1" class="news-score-num" data-table="${escapeHtml(currentTable())}" data-postid="${escapeHtml(r.post_id)}" value="${scoreVal}" placeholder="score" style="width:50px;min-height:24px;padding:0 4px;border:1px solid #d1d5db;border-radius:4px;font-size:11px;color:#6b7280">
+    <button type="button" class="news-score-save" data-table="${escapeHtml(currentTable())}" data-postid="${escapeHtml(r.post_id)}" style="min-height:24px;padding:0 8px;font-size:11px;border:1px solid #d1d5db;border-radius:4px;background:#f3f4f6;color:#374151;cursor:pointer">Save</button>
+    <span class="news-score-status" data-postid="${escapeHtml(r.post_id)}" style="font-size:10px;color:#9ca3af"></span>
   </div>`;
   return `<div class="result">
     ${tagsHtml(r)}
