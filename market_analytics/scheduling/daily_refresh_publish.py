@@ -573,6 +573,28 @@ def main() -> int:
             (expected_market_date.isoformat(),),
         ).fetchone()[0]
 
+    # Pause parallel LLM workers (concall_ai extract) so the Value pipeline
+    # can get the DB lock without waiting.
+    paused_llm_pids: list[int] = []
+    try:
+        import signal
+        result = subprocess.run(
+            ["pgrep", "-f", "concall_ai.*extract"],
+            capture_output=True, text=True,
+        )
+        for line in result.stdout.strip().splitlines():
+            try:
+                pid = int(line.strip().split()[0])
+                if pid != os.getpid():
+                    os.kill(pid, signal.SIGSTOP)
+                    paused_llm_pids.append(pid)
+            except (ValueError, ProcessLookupError, PermissionError):
+                pass
+        if paused_llm_pids:
+            print(f"Paused {len(paused_llm_pids)} LLM worker(s) for value pipeline.", flush=True)
+    except (OSError, FileNotFoundError):
+        pass
+
     # Refresh Value even when Momentum has no rank for the latest completed
     # session. Its preview can still use the newest available close; publishing
     # remains gated on Momentum matching that completed market session.
@@ -611,6 +633,16 @@ def main() -> int:
                 flush=True,
             )
             time.sleep(wait)
+
+    # Resume paused LLM workers.
+    if paused_llm_pids:
+        import signal
+        for pid in paused_llm_pids:
+            try:
+                os.kill(pid, signal.SIGCONT)
+            except (ProcessLookupError, PermissionError):
+                pass
+        print(f"Resumed {len(paused_llm_pids)} LLM worker(s).", flush=True)
 
     # Promote verified Value preview rows for the latest price date. Without
     # this step, new Value snapshots stay in the preview table and never reach
