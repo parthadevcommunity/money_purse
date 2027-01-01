@@ -356,7 +356,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 sql = (
                     "SELECT post_id, title, url, image_url, author, published_at, "
                     "category, content, published_at_utc, symbols, summary, "
-                    "source, fetch_status, scraped_at, rowid AS _sort_rowid "
+                    "source, fetch_status, scraped_at, score, severity, rowid AS _sort_rowid "
                     "FROM trendlyne_news"
                 )
                 if where:
@@ -417,7 +417,8 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 except sqlite3.Error:
                     severities = {}
                 for result in results:
-                    result["severity"] = severities.get(str(result.get("post_id")))
+                    if not result.get("severity"):
+                        result["severity"] = severities.get(str(result.get("post_id")))
                 if tagged:
                     results = [r for r in results if r.get("severity")]
                 results = results[:_limit]
@@ -488,7 +489,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 sql = (
                     "SELECT post_id, handle, author, text, url, published_at, "
                     "scraped_at, published_at_utc, symbols, summary, source, "
-                    "fetch_status, rowid AS _sort_rowid FROM twitter_news"
+                    "fetch_status, score, severity, rowid AS _sort_rowid FROM twitter_news"
                 )
                 if where:
                     sql += " WHERE " + " AND ".join(where)
@@ -551,7 +552,8 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 except sqlite3.Error:
                     severities = {}
                 for result in results:
-                    result["severity"] = severities.get(str(result.get("post_id")))
+                    if not result.get("severity"):
+                        result["severity"] = severities.get(str(result.get("post_id")))
                 if tagged:
                     results = [r for r in results if r.get("severity")]
                 results = results[: max(1, min(limit, 500))]
@@ -638,7 +640,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 sql = (
                     "SELECT post_id, channel, author, text, url, published_at, "
                     "scraped_at, published_at_utc, symbols, summary, source, "
-                    "fetch_status, rowid AS _sort_rowid FROM telegram_news"
+                    "fetch_status, score, severity, rowid AS _sort_rowid FROM telegram_news"
                 )
                 if where:
                     sql += " WHERE " + " AND ".join(where)
@@ -685,7 +687,8 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 except sqlite3.Error:
                     severities = {}
                 for result in results:
-                    result["severity"] = severities.get(str(result.get("post_id")))
+                    if not result.get("severity"):
+                        result["severity"] = severities.get(str(result.get("post_id")))
                 if tagged:
                     results = [r for r in results if r.get("severity")]
                 results = results[: max(1, min(limit, 500))]
@@ -757,26 +760,26 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                         SELECT post_id, 'trendlyne' AS source, title, content AS text,
                                author, url, published_at, published_at_utc, symbols,
                                summary, scraped_at, fetch_status, category AS channel,
-                               rowid AS _sort_rowid
+                               score, severity, rowid AS _sort_rowid
                         FROM trendlyne_news
                         UNION ALL
                         SELECT post_id, 'twitter' AS source, NULL AS title, text,
                                author, url, published_at, published_at_utc, symbols,
                                summary, scraped_at, fetch_status, handle AS channel,
-                               rowid AS _sort_rowid
+                               score, severity, rowid AS _sort_rowid
                         FROM twitter_news
                         UNION ALL
                         SELECT post_id, 'telegram' AS source, NULL AS title, text,
                                author, url, published_at, published_at_utc, symbols,
                                summary, scraped_at, fetch_status, channel,
-                               rowid AS _sort_rowid
+                               score, severity, rowid AS _sort_rowid
                         FROM telegram_news
                         UNION ALL
                         SELECT post_id, COALESCE(source,'exchange') AS source,
                                title, text, company AS author, url,
                                published_at, published_at_utc, symbols,
                                summary, scraped_at, fetch_status, exchange AS channel,
-                               rowid AS _sort_rowid
+                               score, severity, rowid AS _sort_rowid
                         FROM exchange_announcements
                     )
                     SELECT * FROM all_news
@@ -819,7 +822,8 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 except sqlite3.Error:
                     severities = {}
                 for result in results:
-                    result["severity"] = severities.get(str(result.get("post_id")))
+                    if not result.get("severity"):
+                        result["severity"] = severities.get(str(result.get("post_id")))
                 if tagged:
                     results = [r for r in results if r.get("severity")]
                 portfolio = query.get("portfolio", [""])[0].strip().lower() in ("1", "true", "yes")
@@ -927,7 +931,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 sql = (
                     "SELECT post_id, exchange, symbol, company, title, text, url, "
                     "category, published_at, published_at_utc, symbols, summary, "
-                    "source, scraped_at, fetch_status, rowid AS _sort_rowid "
+                    "source, scraped_at, fetch_status, score, severity, rowid AS _sort_rowid "
                     "FROM exchange_announcements"
                 )
                 if where:
@@ -944,7 +948,8 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 except sqlite3.Error:
                     severities = {}
                 for result in results:
-                    result["severity"] = severities.get(str(result.get("post_id")))
+                    if not result.get("severity"):
+                        result["severity"] = severities.get(str(result.get("post_id")))
                 if tagged:
                     results = [r for r in results if r.get("severity")]
                 portfolio = query.get("portfolio", [""])[0].strip().lower() in ("1", "true", "yes")
@@ -1252,6 +1257,51 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 self._respond_json(json.dumps({"ok": True, "table": table, "post_id": post_id, "symbols": syms}).encode())
             except Exception as e:
                 self._respond_json(json.dumps({"error": str(e)}).encode(), status=500)
+            return
+
+        if route == "/api/news/score":
+            params = parse_qs(urlparse(self.path).query)
+            table = (params.get("table") or [""])[0]
+            post_id = (params.get("post_id") or [""])[0]
+            score_str = params.get("score", [""])[0].strip()
+            severity = params.get("severity", [""])[0].strip().lower()
+            if table not in ("trendlyne_news", "twitter_news", "telegram_news", "exchange_announcements"):
+                self._respond_json(json.dumps({"error": "bad table"}).encode(), status=400)
+                return
+            if not post_id:
+                self._respond_json(json.dumps({"error": "post_id required"}).encode(), status=400)
+                return
+            try:
+                score = float(score_str) if score_str else None
+            except ValueError:
+                self._respond_json(json.dumps({"error": "score must be a number"}).encode(), status=400)
+                return
+            if severity not in ("great", "worst", ""):
+                self._respond_json(json.dumps({"error": "severity must be great or worst"}).encode(), status=400)
+                return
+            if not severity and score is not None:
+                severity = "great" if score >= 0 else "worst"
+            db = sqlite3.connect(self.database_path, timeout=30)
+            try:
+                cols = {r[1] for r in db.execute(f"PRAGMA table_info({table})").fetchall()}
+                if "score" not in cols:
+                    db.execute(f"ALTER TABLE {table} ADD COLUMN score REAL")
+                if "severity" not in cols:
+                    db.execute(f"ALTER TABLE {table} ADD COLUMN severity TEXT")
+                db.execute(
+                    f"UPDATE {table} SET score=?, severity=? WHERE post_id=?",
+                    (score, severity or None, post_id),
+                )
+                db.commit()
+                # Also update news_alerts if an alert exists for this post
+                db.execute(
+                    "UPDATE news_alerts SET score=?, severity=? WHERE post_id=?",
+                    (score, severity or None, post_id),
+                )
+                db.commit()
+            finally:
+                db.close()
+            self._respond_json(json.dumps({"ok": True, "table": table, "post_id": post_id, "score": score, "severity": severity}).encode())
             return
 
         if route == "/api/alerts":

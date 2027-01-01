@@ -206,6 +206,13 @@
 const $ = s => document.querySelector(s);
 let timer = null;
 function currentMode(){ return document.querySelector('#mode').value; }
+function currentTable(){
+  const m = currentMode();
+  if(m === 'twitter') return 'twitter_news';
+  if(m === 'telegram') return 'telegram_news';
+  if(m === 'nse-news' || m === 'bse-news') return 'exchange_announcements';
+  return 'trendlyne_news';
+}
 async function loadDates(mode){
   try {
     const url = mode === 'twitter' ? '/api/twitter/dates' : mode === 'telegram' ? '/api/telegram/dates' : mode === 'all' ? '/api/all-news/dates' : (mode === 'nse-news' || mode === 'bse-news') ? `/api/exchange/dates?exchange=${mode === 'nse-news' ? 'nse' : 'bse'}` : '/api/news/dates';
@@ -403,6 +410,31 @@ async function showSystem(){
       if(d.ok) alert('Workers set to ' + d.workers + '. Restart parallel_llm to apply.');
       else alert(d.message || 'Failed');
     } catch(e){ alert('Error: ' + e); }
+  });
+  // News score save handlers.
+  document.querySelectorAll('.news-score-save').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const table = btn.getAttribute('data-table');
+      const postId = btn.getAttribute('data-postid');
+      const sevSel = document.querySelector('.news-sev-sel[data-postid="' + postId + '"]');
+      const numInput = document.querySelector('.news-score-num[data-postid="' + postId + '"]');
+      const status = document.querySelector('.news-score-status[data-postid="' + postId + '"]');
+      const severity = sevSel ? sevSel.value : '';
+      const score = numInput ? numInput.value : '';
+      btn.disabled = true; btn.textContent = 'Saving…';
+      try {
+        const r = await fetch('/api/news/score?table=' + encodeURIComponent(table) + '&post_id=' + encodeURIComponent(postId) + '&score=' + encodeURIComponent(score) + '&severity=' + encodeURIComponent(severity));
+        const d = await r.json();
+        if(d.ok){
+          if(status) status.textContent = 'Saved: ' + (d.score != null ? d.score : '—') + ' (' + (d.severity || '—') + ')';
+          btn.textContent = 'Saved';
+          setTimeout(() => { btn.textContent = 'Save'; btn.disabled = false; }, 1500);
+        } else {
+          if(status) status.textContent = d.error || 'Failed';
+          btn.disabled = false; btn.textContent = 'Save';
+        }
+      } catch(e){ if(status) status.textContent = 'Error: ' + e; btn.disabled = false; btn.textContent = 'Save'; }
+    });
   });
   const checkLlmBtn = document.querySelector('#check-llm');
   if(checkLlmBtn) checkLlmBtn.addEventListener('click', async () => {
@@ -713,6 +745,20 @@ function newsRow(r, titleKey){
     .map(escapeHtml).join(' · ');
   const extra = [r.channel || r.author, r.category].filter(Boolean).map(escapeHtml).join(' · ');
   const symbols = r.symbols ? `<div class="symbols">Symbols: ${escapeHtml(r.symbols)}</div>` : '';
+  const scoreVal = r.score != null ? r.score : '';
+  const sevVal = r.severity || '';
+  const scoreHtml = `<div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+    <label style="font-size:12px">Severity:
+      <select class="news-sev-sel" data-table="${escapeHtml(currentTable())}" data-postid="${escapeHtml(r.post_id)}" style="min-height:24px;padding:0 4px">
+        <option value="" ${sevVal===''?'selected':''}>—</option>
+        <option value="great" ${sevVal==='great'?'selected':''}>Great</option>
+        <option value="worst" ${sevVal==='worst'?'selected':''}>Worst</option>
+      </select>
+    </label>
+    <label style="font-size:12px">Score: <input type="number" step="0.1" class="news-score-num" data-table="${escapeHtml(currentTable())}" data-postid="${escapeHtml(r.post_id)}" value="${scoreVal}" style="width:60px;min-height:24px;padding:0 4px"></label>
+    <button type="button" class="news-score-save" data-table="${escapeHtml(currentTable())}" data-postid="${escapeHtml(r.post_id)}" style="min-height:24px;padding:0 8px;font-size:12px">Save</button>
+    <span class="news-score-status" data-postid="${escapeHtml(r.post_id)}" style="font-size:11px;color:#666"></span>
+  </div>`;
   return `<div class="result">
     ${tagsHtml(r)}
     <div class="news-title">${title}</div>
@@ -720,6 +766,7 @@ function newsRow(r, titleKey){
     ${body ? `<div class="meta clamp">${body}</div>` : ''}
     ${symbols}
     ${r.url ? `<div class="meta">${link(r.url, 'Open post')}</div>` : ''}
+    ${scoreHtml}
   </div>`;
 }
 function istTime(v){ if(!v) return ''; try { const d = new Date(v); return d.toLocaleString('en-IN', {timeZone:'Asia/Kolkata', day:'numeric', month:'short', year:'numeric', hour:'numeric', minute:'2-digit', hour12:true}) + ' IST'; } catch(e){ return String(v); } }
