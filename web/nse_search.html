@@ -797,7 +797,7 @@ function newsRow(r, titleKey){
   </div>`;
   return `<div class="result">
     ${tagsHtml(r)}
-    <div class="news-title">${title}<span style="font-size:11px;font-weight:700;margin-left:6px;padding:1px 5px;border-radius:4px;background:${sevVal==='great'?'#dcfce7':sevVal==='worst'?'#fee2e2':'#f3f4f6'};color:${sevVal==='great'?'#16a34a':sevVal==='worst'?'#dc2626':'#6b7280'}">${sevVal==='great'?'▲':sevVal==='worst'?'▼':'·'} ${escapeHtml(String(scoreVal))}</span></div>
+    <div class="news-title">${title}<span style="font-size:11px;font-weight:700;margin-left:6px;padding:1px 5px;border-radius:4px;background:${scoreVal>0?'#dcfce7':scoreVal<0?'#fee2e2':'#f3f4f6'};color:${scoreVal>0?'#16a34a':scoreVal<0?'#dc2626':'#6b7280'}">${scoreVal>0?'▲':scoreVal<0?'▼':'·'} ${escapeHtml(String(scoreVal))}</span></div>
     <div class="company">${bits}${extra ? ' · ' + escapeHtml(extra) : ''}</div>
     ${body ? `<div class="meta clamp">${body}</div>` : ''}
     ${symbols}
