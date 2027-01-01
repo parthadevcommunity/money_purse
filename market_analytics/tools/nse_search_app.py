@@ -25,11 +25,13 @@ from market_analytics.tools.db_ask import ask_question as ask_database
 from market_analytics.tools.concall_rag import answer_question as ask_rag
 from market_analytics.tools.twitter_news import to_ist as _twitter_to_ist
 from market_analytics.tools import ask_feedback
+from market_analytics.tools import paper_trade
 
 ROOT = PROJECT_ROOT
 DATABASE = ROOT / "nse_stock_prices.sqlite3"
 HTML = ROOT / "web" / "nse_search.html"
 ASK_LOOP_HTML = ROOT / "web" / "ask_loop.html"
+PAPER_TRADE_HTML = ROOT / "web" / "paper_trade.html"
 DOCS = ROOT / "docs"
 BACKTEST_STATE = ROOT / "logs" / "backtest-run.pid"
 REFRESH_STATE = ROOT / "logs" / "daily-refresh-run.pid"
@@ -298,6 +300,71 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 "total": len(collected),
                 "symbols": sorted(collected),
             }).encode())
+            return
+
+        # Paper trading endpoints (MegaBull-style, local).
+        if route == "/api/paper/account":
+            paper_trade.ensure_schema(self.database_path)
+            body = json.dumps(paper_trade.account(self.database_path)).encode()
+            self._respond_json(body)
+            return
+        if route == "/api/paper/holdings":
+            paper_trade.ensure_schema(self.database_path)
+            body = json.dumps(paper_trade.holdings(self.database_path)).encode()
+            self._respond_json(body)
+            return
+        if route == "/api/paper/orders":
+            paper_trade.ensure_schema(self.database_path)
+            limit = int(query.get("limit", ["100"])[0])
+            body = json.dumps(paper_trade.orders(self.database_path, limit)).encode()
+            self._respond_json(body)
+            return
+        if route == "/api/paper/price":
+            sym = query.get("symbol", [""])[0].strip().upper()
+            if not sym:
+                self._respond_json(json.dumps({"error": "symbol required"}).encode(), 400)
+                return
+            try:
+                p = paper_trade.price(self.database_path, sym)
+            except ValueError as exc:
+                self._respond_json(json.dumps({"error": str(exc)}).encode(), 404)
+                return
+            self._respond_json(json.dumps({"symbol": sym, "ltp": p}).encode())
+            return
+        if route == "/api/paper/pnl":
+            paper_trade.ensure_schema(self.database_path)
+            body = json.dumps(paper_trade.pnl(self.database_path)).encode()
+            self._respond_json(body)
+            return
+        if route == "/api/paper/buy":
+            sym = query.get("symbol", [""])[0].strip().upper()
+            try:
+                qty = int(query.get("qty", ["0"])[0])
+            except ValueError:
+                qty = 0
+            limit_raw = query.get("limit", [""])[0].strip()
+            limit = float(limit_raw) if limit_raw else None
+            try:
+                res = paper_trade.buy(self.database_path, sym, qty, limit)
+            except (ValueError, Exception) as exc:
+                self._respond_json(json.dumps({"error": str(exc)}).encode(), 400)
+                return
+            self._respond_json(json.dumps(res).encode())
+            return
+        if route == "/api/paper/sell":
+            sym = query.get("symbol", [""])[0].strip().upper()
+            try:
+                qty = int(query.get("qty", ["0"])[0])
+            except ValueError:
+                qty = 0
+            limit_raw = query.get("limit", [""])[0].strip()
+            limit = float(limit_raw) if limit_raw else None
+            try:
+                res = paper_trade.sell(self.database_path, sym, qty, limit)
+            except (ValueError, Exception) as exc:
+                self._respond_json(json.dumps({"error": str(exc)}).encode(), 400)
+                return
+            self._respond_json(json.dumps(res).encode())
             return
 
         if route == "/api/news/dates":
@@ -1761,10 +1828,36 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
 
+        if route in ("/paper-trade", "/paper_trade.html", "/paper-trade.html"):
+            try:
+                body = PAPER_TRADE_HTML.read_bytes()
+            except OSError as error:
+                self.send_error(500, str(error))
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
         EXCHANGE_HTML = ROOT / "web" / "exchange.html"
         if route in ("/exchange", "/exchange.html"):
             try:
                 body = EXCHANGE_HTML.read_bytes()
+            except OSError as error:
+                self.send_error(500, str(error))
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        if route in ("/paper-trade", "/paper_trade.html", "/paper-trade.html"):
+            try:
+                body = PAPER_TRADE_HTML.read_bytes()
             except OSError as error:
                 self.send_error(500, str(error))
                 return
@@ -1788,10 +1881,36 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
 
+        if route in ("/paper-trade", "/paper_trade.html", "/paper-trade.html"):
+            try:
+                body = PAPER_TRADE_HTML.read_bytes()
+            except OSError as error:
+                self.send_error(500, str(error))
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
         MANUAL_TAG_HTML = ROOT / "web" / "manual_tag.html"
         if route in ("/manual-tag", "/manual-tag.html", "/manual_tag.html"):
             try:
                 body = MANUAL_TAG_HTML.read_bytes()
+            except OSError as error:
+                self.send_error(500, str(error))
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        if route in ("/paper-trade", "/paper_trade.html", "/paper-trade.html"):
+            try:
+                body = PAPER_TRADE_HTML.read_bytes()
             except OSError as error:
                 self.send_error(500, str(error))
                 return

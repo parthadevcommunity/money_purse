@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paper Trade</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;padding:16px;background:#0b1020;color:#e5e7eb}
+h1{font-size:20px;margin:0 0 12px}
+.card{background:#111827;border:1px solid #1f2937;border-radius:8px;padding:12px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+input,select,button{padding:6px 8px;border-radius:6px;border:1px solid #374151;background:#1f2937;color:#e5e7eb}
+button{cursor:pointer;background:#2563eb;border:none}
+button:hover{background:#1d4ed8}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid #1f2937;text-align:left}
+th{color:#9ca3af}
+.pos{color:#34d399}
+.neg{color:#f87171}
+.empty{color:#6b7280;padding:12px;text-align:center}
+</style>
+</head>
+<body>
+<h1>Paper Trade (5 lakh virtual money)</h1>
+
+<div class="card">
+  <div class="row">
+    <strong>Account</strong>
+    <span id="cash">—</span>
+    <span id="holdingsValue">—</span>
+    <span id="totalValue">—</span>
+    <span id="pnl">—</span>
+  </div>
+</div>
+
+<div class="card">
+  <h3 style="margin:0 0 8px;font-size:14px">Place Order</h3>
+  <div class="row">
+    <input id="symbol" placeholder="Symbol (e.g. RELIANCE)" style="width:160px">
+    <select id="side"><option value="BUY">BUY</option><option value="SELL">SELL</option></select>
+    <input id="qty" type="number" placeholder="Qty" style="width:80px">
+    <input id="limit" type="number" step="0.01" placeholder="Limit (optional)" style="width:120px">
+    <button id="placeBtn">Place Order</button>
+    <button id="priceBtn" style="background:#374151">Get Price</button>
+  </div>
+  <div id="orderMsg" style="font-size:12px;color:#9ca3af"></div>
+</div>
+
+<div class="card">
+  <h3 style="margin:0 0 8px;font-size:14px">Holdings</h3>
+  <div id="holdings"></div>
+</div>
+
+<div class="card">
+  <h3 style="margin:0 0 8px;font-size:14px">Orders</h3>
+  <div id="orders"></div>
+</div>
+
+<script>
+async function api(path){const r=await fetch(path);return r.json();}
+
+async function refresh(){
+  const acc=await api('/api/paper/account');
+  const pnl=await api('/api/paper/pnl');
+  document.getElementById('cash').textContent='Cash: '+(acc.virtualMoneyLeft||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+  document.getElementById('holdingsValue').textContent='Holdings: '+(pnl.holdingsValue||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+  document.getElementById('totalValue').textContent='Total: '+(pnl.totalValue||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+  const p=pnl.unrealizedPnl||0;
+  const pe=document.getElementById('pnl');
+  pe.textContent='P&L: '+p.toLocaleString('en-IN',{maximumFractionDigits:2});
+  pe.className=p>=0?'pos':'neg';
+
+  const h=await api('/api/paper/holdings');
+  let html='<table><tr><th>Symbol</th><th>Qty</th><th>Avg Price</th><th>LTP</th><th>P&L</th></tr>';
+  for(const [sym,info] of Object.entries(h)){
+    const pr=await api('/api/paper/price?symbol='+encodeURIComponent(sym));
+    const ltp=pr.ltp||info.avgPrice;
+    const pl=(ltp-info.avgPrice)*info.qty;
+    html+=`<tr><td>${sym}</td><td>${info.qty}</td><td>${info.avgPrice.toFixed(2)}</td><td>${ltp.toFixed(2)}</td><td class="${pl>=0?'pos':'neg'}">${pl.toFixed(2)}</td></tr>`;
+  }
+  html+='</table>';
+  if(Object.keys(h).length===0) html='<div class="empty">No holdings</div>';
+  document.getElementById('holdings').innerHTML=html;
+
+  const o=await api('/api/paper/orders?limit=50');
+  let ohtml='<table><tr><th>Time</th><th>Side</th><th>Symbol</th><th>Qty</th><th>Price</th><th>Status</th></tr>';
+  for(const row of o){
+    ohtml+=`<tr><td>${(row.created_at||'').slice(0,19)}</td><td class="${row.side==='BUY'?'pos':'neg'}">${row.side}</td><td>${row.symbol}</td><td>${row.qty}</td><td>${row.price.toFixed(2)}</td><td>${row.status}</td></tr>`;
+  }
+  ohtml+='</table>';
+  if(o.length===0) ohtml='<div class="empty">No orders</div>';
+  document.getElementById('orders').innerHTML=ohtml;
+}
+
+document.getElementById('placeBtn').addEventListener('click',async()=>{
+  const sym=document.getElementById('symbol').value.trim().toUpperCase();
+  const side=document.getElementById('side').value;
+  const qty=document.getElementById('qty').value;
+  const limit=document.getElementById('limit').value;
+  if(!sym||!qty){document.getElementById('orderMsg').textContent='Symbol and qty required';return;}
+  const path=side==='BUY'?'/api/paper/buy':'/api/paper/sell';
+  let url=path+'?symbol='+encodeURIComponent(sym)+'&qty='+encodeURIComponent(qty);
+  if(limit) url+='&limit='+encodeURIComponent(limit);
+  const r=await fetch(url);
+  const d=await r.json();
+  document.getElementById('orderMsg').textContent=d.error||JSON.stringify(d);
+  refresh();
+});
+
+document.getElementById('priceBtn').addEventListener('click',async()=>{
+  const sym=document.getElementById('symbol').value.trim().toUpperCase();
+  if(!sym)return;
+  const r=await api('/api/paper/price?symbol='+encodeURIComponent(sym));
+  document.getElementById('orderMsg').textContent=r.error||('LTP: '+(r.ltp||''));
+});
+
+refresh();
+setInterval(refresh,15000);
+</script>
+</body>
+</html>
