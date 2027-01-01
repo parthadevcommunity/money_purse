@@ -303,20 +303,45 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             return
 
         # Paper trading endpoints (MegaBull-style, local).
+        if route == "/api/paper/accounts":
+            paper_trade.ensure_schema(self.database_path)
+            body = json.dumps(paper_trade.list_accounts(self.database_path)).encode()
+            self._respond_json(body)
+            return
         if route == "/api/paper/account":
             paper_trade.ensure_schema(self.database_path)
-            body = json.dumps(paper_trade.account(self.database_path)).encode()
+            aid = query.get("account_id", [None])[0]
+            aid = int(aid) if aid else None
+            body = json.dumps(paper_trade.account_summary(self.database_path, aid)).encode()
             self._respond_json(body)
+            return
+        if route == "/api/paper/account/create":
+            name = query.get("name", [""])[0].strip()
+            if not name:
+                self._respond_json(json.dumps({"error": "name required"}).encode(), 400)
+                return
+            starting = query.get("starting_cash", [""])[0].strip()
+            starting = float(starting) if starting else paper_trade.STARTING_CASH
+            try:
+                res = paper_trade.create_account(self.database_path, name, starting)
+            except Exception as exc:
+                self._respond_json(json.dumps({"error": str(exc)}).encode(), 400)
+                return
+            self._respond_json(json.dumps(res).encode())
             return
         if route == "/api/paper/holdings":
             paper_trade.ensure_schema(self.database_path)
-            body = json.dumps(paper_trade.holdings(self.database_path)).encode()
+            aid = query.get("account_id", [None])[0]
+            aid = int(aid) if aid else None
+            body = json.dumps(paper_trade.holdings(self.database_path, aid)).encode()
             self._respond_json(body)
             return
         if route == "/api/paper/orders":
             paper_trade.ensure_schema(self.database_path)
+            aid = query.get("account_id", [None])[0]
+            aid = int(aid) if aid else None
             limit = int(query.get("limit", ["100"])[0])
-            body = json.dumps(paper_trade.orders(self.database_path, limit)).encode()
+            body = json.dumps(paper_trade.orders(self.database_path, aid, limit)).encode()
             self._respond_json(body)
             return
         if route == "/api/paper/price":
@@ -324,21 +349,27 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             if not sym:
                 self._respond_json(json.dumps({"error": "symbol required"}).encode(), 400)
                 return
+            td = query.get("trade_date", [None])[0]
             try:
-                p = paper_trade.price(self.database_path, sym)
+                p = paper_trade.price(self.database_path, sym, td)
             except ValueError as exc:
                 self._respond_json(json.dumps({"error": str(exc)}).encode(), 404)
                 return
-            self._respond_json(json.dumps({"symbol": sym, "ltp": p}).encode())
+            self._respond_json(json.dumps({"symbol": sym, "ltp": p, "tradeDate": td}).encode())
             return
         if route == "/api/paper/pnl":
             paper_trade.ensure_schema(self.database_path)
-            body = json.dumps(paper_trade.pnl(self.database_path)).encode()
+            aid = query.get("account_id", [None])[0]
+            aid = int(aid) if aid else None
+            td = query.get("as_of_date", [None])[0]
+            body = json.dumps(paper_trade.pnl(self.database_path, aid, td)).encode()
             self._respond_json(body)
             return
         if route == "/api/paper/reset":
             paper_trade.ensure_schema(self.database_path)
-            body = json.dumps(paper_trade.reset(self.database_path)).encode()
+            aid = query.get("account_id", [None])[0]
+            aid = int(aid) if aid else None
+            body = json.dumps(paper_trade.reset(self.database_path, aid)).encode()
             self._respond_json(body)
             return
         if route == "/api/paper/symbols":
@@ -358,8 +389,11 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 qty = 0
             limit_raw = query.get("limit", [""])[0].strip()
             limit = float(limit_raw) if limit_raw else None
+            aid_raw = query.get("account_id", [""])[0].strip()
+            aid = int(aid_raw) if aid_raw else None
+            td = query.get("trade_date", [None])[0]
             try:
-                res = paper_trade.buy(self.database_path, sym, qty, limit)
+                res = paper_trade.buy(self.database_path, sym, qty, account_id=aid, limit=limit, trade_date=td)
             except (ValueError, Exception) as exc:
                 self._respond_json(json.dumps({"error": str(exc)}).encode(), 400)
                 return
@@ -373,9 +407,33 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 qty = 0
             limit_raw = query.get("limit", [""])[0].strip()
             limit = float(limit_raw) if limit_raw else None
+            aid_raw = query.get("account_id", [""])[0].strip()
+            aid = int(aid_raw) if aid_raw else None
+            td = query.get("trade_date", [None])[0]
             try:
-                res = paper_trade.sell(self.database_path, sym, qty, limit)
+                res = paper_trade.sell(self.database_path, sym, qty, account_id=aid, limit=limit, trade_date=td)
             except (ValueError, Exception) as exc:
+                self._respond_json(json.dumps({"error": str(exc)}).encode(), 400)
+                return
+            self._respond_json(json.dumps(res).encode())
+            return
+        if route == "/api/paper/scenario":
+            # Accepts JSON body via query param 'data' (base64) or POST-like query.
+            # For simplicity, accept trades as comma-separated in query? No.
+            # Instead, read from a temp approach: query param 'trades' as JSON string.
+            import json as _j
+            trades_raw = query.get("trades", [""])[0]
+            try:
+                trades = _j.loads(trades_raw)
+            except Exception:
+                self._respond_json(json.dumps({"error": "invalid trades JSON"}).encode(), 400)
+                return
+            name = query.get("name", [None])[0]
+            sc = query.get("starting_cash", [""])[0].strip()
+            starting = float(sc) if sc else paper_trade.STARTING_CASH
+            try:
+                res = paper_trade.run_scenario(self.database_path, trades, account_name=name, starting_cash=starting)
+            except Exception as exc:
                 self._respond_json(json.dumps({"error": str(exc)}).encode(), 400)
                 return
             self._respond_json(json.dumps(res).encode())

@@ -18,14 +18,23 @@ th{color:#9ca3af}
 .pos{color:#34d399}
 .neg{color:#f87171}
 .empty{color:#6b7280;padding:12px;text-align:center}
+.ac-wrap{position:relative;display:inline-block}
+.ac-list{position:absolute;z-index:9999;left:0;right:0;top:100%;background:#0e1729;border:1px solid #1f2937;border-radius:8px;max-height:200px;overflow:auto;display:none;margin-top:2px}
+.ac-item{padding:6px 8px;cursor:pointer;font-size:13px}
+.ac-item:hover{background:#1f2937}
 </style>
 </head>
 <body>
-<h1>Paper Trade (5 lakh virtual money)</h1>
+<h1>Paper Trade</h1>
 
 <div class="card">
   <div class="row">
-    <strong>Account</strong>
+    <strong>Account:</strong>
+    <select id="accountSel" style="width:180px"></select>
+    <button id="newAcctBtn" style="background:#374151">+ New account</button>
+    <button id="resetBtn" style="background:#7f1d1d">Reset</button>
+  </div>
+  <div class="row">
     <span id="cash">—</span>
     <span id="holdingsValue">—</span>
     <span id="totalValue">—</span>
@@ -36,10 +45,11 @@ th{color:#9ca3af}
 <div class="card">
   <h3 style="margin:0 0 8px;font-size:14px">Place Order</h3>
   <div class="row">
-    <select id="symbol" style="width:180px"><option value="">Select symbol...</option></select>
+    <div class="ac-wrap"><input id="symbol" placeholder="Symbol (type to search)" style="width:180px"></div>
     <select id="side"><option value="BUY">BUY</option><option value="SELL">SELL</option></select>
     <input id="qty" type="number" placeholder="Qty" style="width:80px">
     <input id="limit" type="number" step="0.01" placeholder="Limit (optional)" style="width:120px">
+    <input id="tradeDate" type="date" style="width:140px" title="Trade date (leave empty for today)">
     <button id="placeBtn">Place Order</button>
     <button id="priceBtn" style="background:#374151">Get Price</button>
   </div>
@@ -59,19 +69,67 @@ th{color:#9ca3af}
 <script>
 async function api(path){const r=await fetch(path);return r.json();}
 
-async function loadSymbols(){
-  const d=await api('/api/paper/symbols');
-  const sel=document.getElementById('symbol');
-  for(const s of (d.symbols||[])){
+function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// Autocomplete
+function attachAutocomplete(input){
+  if(!input) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'ac-wrap';
+  input.parentNode.insertBefore(wrap, input);
+  wrap.appendChild(input);
+  const list = document.createElement('div');
+  list.className = 'ac-list';
+  wrap.appendChild(list);
+  let timer;
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if(q.length < 1){ list.style.display = 'none'; return; }
+    timer = setTimeout(async () => {
+      try {
+        const r = await fetch('/api/search?q=' + encodeURIComponent(q) + '&limit=12');
+        const d = await r.json();
+        const rows = d.results || [];
+        if(!rows.length){ list.style.display = 'none'; return; }
+        list.innerHTML = rows.map(x =>
+          `<div class="ac-item" data-sym="${escapeHtml(x.symbol)}">${escapeHtml(x.symbol)} — ${escapeHtml(x.company || '')}</div>`
+        ).join('');
+        list.style.display = 'block';
+        for(const it of list.querySelectorAll('.ac-item')){
+          it.addEventListener('click', () => {
+            input.value = it.dataset.sym;
+            list.style.display = 'none';
+          });
+        }
+      } catch(e){ list.style.display = 'none'; }
+    }, 200);
+  });
+  document.addEventListener('click', (e) => { if(!wrap.contains(e.target)) list.style.display = 'none'; });
+}
+attachAutocomplete(document.querySelector('#symbol'));
+
+// Accounts
+async function loadAccounts(){
+  const d=await api('/api/paper/accounts');
+  const sel=document.getElementById('accountSel');
+  const prev=sel.value;
+  sel.innerHTML='';
+  for(const a of (d||[])){
     const o=document.createElement('option');
-    o.value=s;o.textContent=s;sel.appendChild(o);
+    o.value=a.id;o.textContent=a.name+' ('+a.virtual_money.toFixed(0)+')';
+    sel.appendChild(o);
   }
+  if(prev) sel.value=prev;
 }
 
+function accountId(){return document.getElementById('accountSel').value;}
+
 async function refresh(){
-  const acc=await api('/api/paper/account');
-  const pnl=await api('/api/paper/pnl');
-  document.getElementById('cash').textContent='Cash: '+(acc.virtualMoneyLeft||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+  const aid=accountId();
+  const acc=await api('/api/paper/account?account_id='+aid);
+  const pnl=await api('/api/paper/pnl?account_id='+aid);
+  document.getElementById('cash').textContent='Cash: '+(acc.cash||0).toLocaleString('en-IN',{maximumFractionDigits:2});
   document.getElementById('holdingsValue').textContent='Holdings: '+(pnl.holdingsValue||0).toLocaleString('en-IN',{maximumFractionDigits:2});
   document.getElementById('totalValue').textContent='Total: '+(pnl.totalValue||0).toLocaleString('en-IN',{maximumFractionDigits:2});
   const p=pnl.unrealizedPnl||0;
@@ -79,7 +137,7 @@ async function refresh(){
   pe.textContent='P&L: '+p.toLocaleString('en-IN',{maximumFractionDigits:2});
   pe.className=p>=0?'pos':'neg';
 
-  const h=await api('/api/paper/holdings');
+  const h=await api('/api/paper/holdings?account_id='+aid);
   let html='<table><tr><th>Symbol</th><th>Qty</th><th>Avg Price</th><th>LTP</th><th>P&L</th></tr>';
   for(const [sym,info] of Object.entries(h)){
     const pr=await api('/api/paper/price?symbol='+encodeURIComponent(sym));
@@ -91,10 +149,10 @@ async function refresh(){
   if(Object.keys(h).length===0) html='<div class="empty">No holdings</div>';
   document.getElementById('holdings').innerHTML=html;
 
-  const o=await api('/api/paper/orders?limit=50');
-  let ohtml='<table><tr><th>Time</th><th>Side</th><th>Symbol</th><th>Qty</th><th>Price</th><th>Status</th></tr>';
+  const o=await api('/api/paper/orders?account_id='+aid+'&limit=50');
+  let ohtml='<table><tr><th>Time</th><th>Side</th><th>Symbol</th><th>Qty</th><th>Price</th><th>Date</th><th>Status</th></tr>';
   for(const row of o){
-    ohtml+=`<tr><td>${(row.created_at||'').slice(0,19)}</td><td class="${row.side==='BUY'?'pos':'neg'}">${row.side}</td><td>${row.symbol}</td><td>${row.qty}</td><td>${row.price.toFixed(2)}</td><td>${row.status}</td></tr>`;
+    ohtml+=`<tr><td>${(row.created_at||'').slice(0,19)}</td><td class="${row.side==='BUY'?'pos':'neg'}">${row.side}</td><td>${row.symbol}</td><td>${row.qty}</td><td>${row.price.toFixed(2)}</td><td>${row.trade_date||''}</td><td>${row.status}</td></tr>`;
   }
   ohtml+='</table>';
   if(o.length===0) ohtml='<div class="empty">No orders</div>';
@@ -106,10 +164,13 @@ document.getElementById('placeBtn').addEventListener('click',async()=>{
   const side=document.getElementById('side').value;
   const qty=document.getElementById('qty').value;
   const limit=document.getElementById('limit').value;
+  const td=document.getElementById('tradeDate').value;
+  const aid=accountId();
   if(!sym||!qty){document.getElementById('orderMsg').textContent='Symbol and qty required';return;}
   const path=side==='BUY'?'/api/paper/buy':'/api/paper/sell';
-  let url=path+'?symbol='+encodeURIComponent(sym)+'&qty='+encodeURIComponent(qty);
+  let url=path+'?symbol='+encodeURIComponent(sym)+'&qty='+encodeURIComponent(qty)+'&account_id='+aid;
   if(limit) url+='&limit='+encodeURIComponent(limit);
+  if(td) url+='&trade_date='+encodeURIComponent(td);
   const r=await fetch(url);
   const d=await r.json();
   document.getElementById('orderMsg').textContent=d.error||JSON.stringify(d);
@@ -118,14 +179,49 @@ document.getElementById('placeBtn').addEventListener('click',async()=>{
 
 document.getElementById('priceBtn').addEventListener('click',async()=>{
   const sym=document.getElementById('symbol').value.trim().toUpperCase();
+  const td=document.getElementById('tradeDate').value;
   if(!sym)return;
-  const r=await api('/api/paper/price?symbol='+encodeURIComponent(sym));
+  let url='/api/paper/price?symbol='+encodeURIComponent(sym);
+  if(td) url+='&trade_date='+encodeURIComponent(td);
+  const r=await api(url);
   document.getElementById('orderMsg').textContent=r.error||('LTP: '+(r.ltp||''));
 });
 
-loadSymbols();
-refresh();
-setInterval(refresh,15000);
+document.getElementById('accountSel').addEventListener('change',refresh);
+
+document.getElementById('newAcctBtn').addEventListener('click',async()=>{
+  const name=prompt('Account name:');
+  if(!name)return;
+  const r=await api('/api/paper/account/create?name='+encodeURIComponent(name));
+  if(r.error){alert(r.error);return;}
+  await loadAccounts();
+  document.getElementById('accountSel').value=r.id;
+  refresh();
+});
+
+document.getElementById('resetBtn').addEventListener('click',async()=>{
+  if(!confirm('Reset account to 5 lakh?'))return;
+  await api('/api/paper/reset?account_id='+accountId());
+  refresh();
+});
+
+// Scenario runner (for LLM batch testing)
+const scenCard=document.createElement('div');
+scenCard.className='card';
+scenCard.innerHTML='<h3 style="margin:0 0 8px;font-size:14px">Run Scenario (JSON)</h3><textarea id="scenJson" rows="4" style="width:100%;background:#1f2937;color:#e5e7eb;border:1px solid #374151;border-radius:6px;padding:6px" placeholder=\'[{"symbol":"RELIANCE","side":"BUY","qty":10,"trade_date":"2026-12-01"}]\'></textarea><div class="row" style="margin-top:8px"><input id="scenName" placeholder="Account name" style="width:160px"><button id="scenBtn">Run</button></div><div id="scenMsg" style="font-size:12px;color:#9ca3af"></div>';
+document.body.appendChild(scenCard);
+document.getElementById('scenBtn').addEventListener('click',async()=>{
+  const raw=document.getElementById('scenJson').value.trim();
+  const name=document.getElementById('scenName').value.trim()||'scenario';
+  if(!raw){document.getElementById('scenMsg').textContent='Enter JSON trades';return;}
+  try{JSON.parse(raw);}catch(e){document.getElementById('scenMsg').textContent='Invalid JSON';return;}
+  const url='/api/paper/scenario?trades='+encodeURIComponent(raw)+'&name='+encodeURIComponent(name);
+  const r=await fetch(url);const d=await r.json();
+  document.getElementById('scenMsg').textContent=d.error||('Account '+d.accountId+' created, P&L: '+(d.finalPnl?.totalValue||0).toFixed(2));
+  loadAccounts();
+});
+
+loadAccounts().then(()=>{refresh();setInterval(refresh,15000);});
 </script>
 </body>
 </html>
