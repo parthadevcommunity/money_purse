@@ -19,18 +19,20 @@
     .item { border:1px solid var(--line); border-radius:8px; padding:10px; margin-bottom:8px; background:#101a2d }
     .item .when { color:var(--muted); font-size:12px }
     .item .text { margin:4px 0 }
-    .item .tag-row { display:flex; gap:8px; margin-top:6px }
+    .item .tag-row { display:flex; gap:8px; margin-top:6px; align-items:center }
     .item .tag-row input { flex:1 }
+    .bulk-bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; padding:8px; border:1px solid var(--line); border-radius:8px; background:#0e1729ef }
     .status { color:var(--muted); font-size:12px; margin-top:8px }
     .ok { color:var(--ok) }
     .back { color:var(--accent); text-decoration:none; font-size:13px }
+    input[type=checkbox] { width:16px; height:16px; cursor:pointer }
   </style>
 </head>
 <body>
 <main>
   <a class="back" href="/">&larr; Back to search</a>
   <h1>Manual news tagging</h1>
-  <p class="sub">Tag untagged news posts with stock symbols. Tags are saved to the news table and recorded as feedback for the LLM.</p>
+  <p class="sub">Tag untagged news posts with stock symbols. Select rows and tag them in bulk, or tag one at a time. Tags are saved and recorded as feedback for the LLM.</p>
   <div class="card">
     <div class="row">
       <select id="tag-table">
@@ -42,29 +44,43 @@
       <span id="tag-count" class="status"></span>
     </div>
   </div>
+  <div class="bulk-bar" id="bulk-bar" style="display:none">
+    <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="select-all"> Select all</label>
+    <input type="text" id="bulk-symbols" placeholder="Symbols, e.g. TCS,INFY" style="flex:1">
+    <button id="bulk-tag" type="button">Tag selected</button>
+    <span id="bulk-status" class="status"></span>
+  </div>
   <div id="untagged-list"></div>
 </main>
 <script>
   function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  let currentTable = '';
   document.querySelector('#load-untagged').addEventListener('click', async () => {
-    const table = document.querySelector('#tag-table').value;
+    currentTable = document.querySelector('#tag-table').value;
     const list = document.querySelector('#untagged-list');
     list.innerHTML = '<div class="status">Loading…</div>';
     try {
-      const r = await fetch('/api/news/untagged?table=' + encodeURIComponent(table) + '&limit=20');
+      const r = await fetch('/api/news/untagged?table=' + encodeURIComponent(currentTable) + '&limit=20');
       const d = await r.json();
       const rows = d.rows || [];
       document.querySelector('#tag-count').textContent = rows.length + ' untagged';
-      if(!rows.length){ list.innerHTML = '<div class="status">No untagged rows.</div>'; return; }
+      if(!rows.length){ list.innerHTML = '<div class="status">No untagged rows.</div>'; document.querySelector('#bulk-bar').style.display='none'; return; }
+      document.querySelector('#bulk-bar').style.display='flex';
       list.innerHTML = rows.map(row => `
         <div class="item">
-          <div class="when">${escapeHtml(row.published_at || '')}</div>
-          <div class="text">${escapeHtml(row.text)}</div>
-          <div class="tag-row">
-            <input type="text" class="tag-input" data-postid="${escapeHtml(row.post_id)}" placeholder="Symbols, e.g. TCS,INFY">
-            <button type="button" class="tag-submit" data-postid="${escapeHtml(row.post_id)}">Tag</button>
+          <div style="display:flex;gap:8px;align-items:flex-start">
+            <input type="checkbox" class="row-check" data-postid="${escapeHtml(row.post_id)}" style="margin-top:4px">
+            <div style="flex:1">
+              <div class="when">${escapeHtml(row.published_at || '')}</div>
+              <div class="text">${escapeHtml(row.text)}</div>
+              <div class="tag-row">
+                <input type="text" class="tag-input" data-postid="${escapeHtml(row.post_id)}" placeholder="Symbols, e.g. TCS,INFY">
+                <button type="button" class="tag-submit" data-postid="${escapeHtml(row.post_id)}">Tag</button>
+              </div>
+            </div>
           </div>
         </div>`).join('');
+      // Single tag handlers
       list.querySelectorAll('.tag-submit').forEach(btn => {
         btn.addEventListener('click', async () => {
           const postId = btn.getAttribute('data-postid');
@@ -73,7 +89,7 @@
           if(!symbols){ alert('Enter at least one symbol'); return; }
           btn.disabled = true; btn.textContent = 'Saving…';
           try {
-            const r = await fetch('/api/news/tag?table=' + encodeURIComponent(table) + '&post_id=' + encodeURIComponent(postId) + '&symbols=' + encodeURIComponent(symbols));
+            const r = await fetch('/api/news/tag?table=' + encodeURIComponent(currentTable) + '&post_id=' + encodeURIComponent(postId) + '&symbols=' + encodeURIComponent(symbols));
             const d = await r.json();
             if(d.ok){ btn.textContent = 'Saved'; input.disabled = true; }
             else { alert(d.error || 'Failed'); btn.disabled = false; btn.textContent = 'Tag'; }
@@ -81,6 +97,27 @@
         });
       });
     } catch(e){ list.innerHTML = '<div class="status">Error: ' + escapeHtml(e) + '</div>'; }
+  });
+  // Select all
+  document.querySelector('#select-all').addEventListener('change', (e) => {
+    document.querySelectorAll('.row-check').forEach(cb => { cb.checked = e.target.checked; });
+  });
+  // Bulk tag
+  document.querySelector('#bulk-tag').addEventListener('click', async () => {
+    const symbols = document.querySelector('#bulk-symbols').value.trim();
+    if(!symbols){ alert('Enter symbols'); return; }
+    const checked = Array.from(document.querySelectorAll('.row-check:checked')).map(cb => cb.getAttribute('data-postid'));
+    if(!checked.length){ alert('Select at least one row'); return; }
+    const btn = document.querySelector('#bulk-tag');
+    const status = document.querySelector('#bulk-status');
+    btn.disabled = true; btn.textContent = 'Tagging…';
+    try {
+      const r = await fetch('/api/news/bulk-tag?table=' + encodeURIComponent(currentTable) + '&symbols=' + encodeURIComponent(symbols) + '&post_ids=' + encodeURIComponent(checked.join(',')));
+      const d = await r.json();
+      if(d.ok){ status.textContent = 'Tagged ' + d.tagged + ' of ' + checked.length + ' rows'; btn.textContent = 'Done'; }
+      else { status.textContent = d.error || 'Failed'; btn.disabled = false; btn.textContent = 'Tag selected'; }
+    } catch(e){ status.textContent = 'Error: ' + e; btn.disabled = false; btn.textContent = 'Tag selected'; }
+    setTimeout(() => { btn.textContent = 'Tag selected'; btn.disabled = false; }, 2000);
   });
 </script>
 </body>

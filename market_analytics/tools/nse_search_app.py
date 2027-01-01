@@ -1259,6 +1259,68 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 self._respond_json(json.dumps({"error": str(e)}).encode(), status=500)
             return
 
+        if route == "/api/news/bulk-tag":
+            params = parse_qs(urlparse(self.path).query)
+            table = (params.get("table") or [""])[0]
+            symbols = (params.get("symbols") or [""])[0]
+            post_ids = (params.get("post_ids") or [""])[0]
+            if table not in ("trendlyne_news", "twitter_news", "telegram_news"):
+                self._respond_json(json.dumps({"error": "bad table"}).encode(), status=400)
+                return
+            if not symbols or not post_ids:
+                self._respond_json(json.dumps({"error": "symbols and post_ids required"}).encode(), status=400)
+                return
+            syms = [s.strip().upper() for s in symbols.split(",") if s.strip()]
+            ids = [p.strip() for p in post_ids.split(",") if p.strip()]
+            if not syms or not ids:
+                self._respond_json(json.dumps({"error": "bad input"}).encode(), status=400)
+                return
+            sym_str = ",".join(syms)
+            db = sqlite3.connect(self.database_path, timeout=30)
+            db.row_factory = sqlite3.Row
+            try:
+                cols = {r[1] for r in db.execute(f"PRAGMA table_info({table})").fetchall()}
+                if "manual_tag_pending" not in cols:
+                    db.execute(f"ALTER TABLE {table} ADD COLUMN manual_tag_pending INTEGER NOT NULL DEFAULT 0")
+                db.execute(
+                    """CREATE TABLE IF NOT EXISTS news_tag_feedback (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        table_name TEXT NOT NULL,
+                        post_id TEXT NOT NULL,
+                        text TEXT,
+                        symbols TEXT NOT NULL,
+                        source TEXT DEFAULT 'manual',
+                        created_at TEXT NOT NULL
+                    )"""
+                )
+                if table == "trendlyne_news":
+                    text_col = "COALESCE(title,'') || ' ' || COALESCE(content,'')"
+                else:
+                    text_col = "COALESCE(text,'')"
+                from datetime import datetime, timezone
+                now = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+                tagged = 0
+                for pid in ids:
+                    text = db.execute(
+                        f"SELECT {text_col} FROM {table} WHERE post_id=?", (pid,)
+                    ).fetchone()
+                    if text is None:
+                        continue
+                    db.execute(
+                        f"UPDATE {table} SET symbols=?, manual_tag_pending=0 WHERE post_id=?",
+                        (sym_str, pid),
+                    )
+                    db.execute(
+                        "INSERT INTO news_tag_feedback (table_name, post_id, text, symbols, source, created_at) VALUES (?,?,?,?,?,?)",
+                        (table, pid, text[0], sym_str, "manual_bulk", now),
+                    )
+                    tagged += 1
+                db.commit()
+            finally:
+                db.close()
+            self._respond_json(json.dumps({"ok": True, "table": table, "tagged": tagged, "symbols": sym_str}).encode())
+            return
+
         if route == "/api/news/score":
             params = parse_qs(urlparse(self.path).query)
             table = (params.get("table") or [""])[0]
