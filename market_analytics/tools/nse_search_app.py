@@ -1166,7 +1166,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             except ValueError:
                 n = 2
             n = max(1, min(n, 8))
-            self._DAEMON_DEFS["rag_summary_parallel"]["cmd"] = [
+            self._DAEMON_DEFS["rag_summary"]["cmd"] = [
                 "python3", "-u", "scripts/run_concall_rag_summary_parallel.py", "--workers", str(n)
             ]
             self._respond_json(json.dumps({"ok": True, "workers": n}).encode())
@@ -1907,8 +1907,8 @@ class NseSearchHandler(BaseHTTPRequestHandler):
         },
         "rag_summary": {
             "type": "manual",
-            "cmd": ["python3", "-u", "scripts/run_concall_rag_summary_all.py"],
-            "log": "logs/concall_rag_summary_all.log",
+            "cmd": ["python3", "-u", "scripts/run_concall_rag_summary_parallel.py", "--workers", "2"],
+            "log": "logs/concall_rag_summary_parallel.log",
         },
         "rag_summary_parallel": {
             "type": "manual",
