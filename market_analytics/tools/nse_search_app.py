@@ -1160,6 +1160,18 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             self._respond_json(json.dumps({"ok": True, "workers": n}).encode())
             return
 
+        if route == "/api/daemon/rag-workers":
+            try:
+                n = int(query.get("n", ["2"])[0])
+            except ValueError:
+                n = 2
+            n = max(1, min(n, 8))
+            self._DAEMON_DEFS["rag_summary_parallel"]["cmd"] = [
+                "python3", "-u", "scripts/run_concall_rag_summary_parallel.py", "--workers", str(n)
+            ]
+            self._respond_json(json.dumps({"ok": True, "workers": n}).encode())
+            return
+
         if route == "/api/daemon/stop":
             name = query.get("name", [""])[0].strip()
             ok, msg = self._stop_daemon(name)
