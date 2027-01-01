@@ -29,3 +29,7 @@ python-docx>=1.1.0
 # Telegram image OCR (needs the tesseract binary too)
 pytesseract>=0.3.10
 Pillow>=10.0.0
+
+# Data archive download from Google Drive
+gdown>=5.0.0
+tqdm>=4.66.0

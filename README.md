@@ -53,9 +53,15 @@ Steps to run this project after `git clone` on a new machine:
    It installs Python packages, adds Telugu OCR data if Tesseract is
    present, starts Ollama, and pulls `qwen3:8b` and `nomic-embed-text`.
 
-4. Add the database. `nse_stock_prices.sqlite3` is not in Git. Copy it
-   from another machine into the project root, or rebuild the needed
-   tables with the commands in this README.
+4. Add the data. `nse_stock_prices.sqlite3` is not in Git. Two options:
+   - Download the ready data archive (recommended, about 8 GB):
+     ```bash
+     ./scripts/get_data.sh
+     ```
+     This downloads from Google Drive, verifies the checksum, and extracts
+     into the project root.
+   - Or copy `nse_stock_prices.sqlite3` from another machine, or rebuild
+     the needed tables with the commands in this README.
 
 5. Check the local model, then start the web app:
 
@@ -73,6 +79,21 @@ Steps to run this project after `git clone` on a new machine:
      per line).
    - Nifty 500 concalls and RAG index:
      `python3 -u scripts/load_nifty500_concalls.py`.
+
+## Docker (optional)
+
+Run the app in a container with Ollama:
+
+```bash
+docker-compose up -d
+```
+
+On first run the container downloads the data archive if the database is
+missing. Data and models are stored in Docker volumes.
+
+Note: on macOS, Ollama in Docker runs on CPU only. For better speed, run
+Ollama on the host and set `OLLAMA_HOST=http://host.docker.internal:11434`
+in `docker-compose.yml`, and comment out the `ollama` service.
 
 ## Local LLM (ask path)
 

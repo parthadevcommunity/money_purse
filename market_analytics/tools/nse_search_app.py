@@ -1118,6 +1118,204 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             self._respond_json(json.dumps(self._system_state(), ensure_ascii=False).encode())
             return
 
+        if route == "/api/news/untagged":
+            params = parse_qs(urlparse(self.path).query)
+            table = (params.get("table") or ["telegram_news"])[0]
+            limit = int((params.get("limit") or ["20"])[0])
+            if table not in ("trendlyne_news", "twitter_news", "telegram_news"):
+                self._respond_json(json.dumps({"error": "bad table"}).encode(), status=400)
+                return
+            try:
+                db = sqlite3.connect(self.database_path, timeout=30)
+                db.row_factory = sqlite3.Row
+                if table == "trendlyne_news":
+                    text_col = "COALESCE(title,'') || ' ' || COALESCE(content,'')"
+                else:
+                    text_col = "COALESCE(text,'')"
+                rows = db.execute(
+                    f"SELECT post_id, {text_col} AS text, published_at, symbols, manual_tag_pending "
+                    f"FROM {table} WHERE (symbols IS NULL OR symbols='' OR manual_tag_pending=1) "
+                    f"ORDER BY published_at DESC LIMIT ?", (limit,)
+                ).fetchall()
+                out = [{"post_id": r["post_id"], "text": (r["text"] or "")[:300],
+                        "published_at": r["published_at"], "symbols": r["symbols"],
+                        "pending": r["manual_tag_pending"]} for r in rows]
+                db.close()
+                self._respond_json(json.dumps({"table": table, "rows": out}, ensure_ascii=False).encode())
+            except Exception as e:
+                self._respond_json(json.dumps({"error": str(e)}).encode(), status=500)
+            return
+
+        if route == "/api/news/tag":
+            params = parse_qs(urlparse(self.path).query)
+            table = (params.get("table") or [""])[0]
+            post_id = (params.get("post_id") or [""])[0]
+            symbols = (params.get("symbols") or [""])[0]
+            if table not in ("trendlyne_news", "twitter_news", "telegram_news"):
+                self._respond_json(json.dumps({"error": "bad table"}).encode(), status=400)
+                return
+            if not post_id or not symbols:
+                self._respond_json(json.dumps({"error": "post_id and symbols required"}).encode(), status=400)
+                return
+            syms = [s.strip().upper() for s in symbols.split(",") if s.strip()]
+            try:
+                db = sqlite3.connect(self.database_path, timeout=30)
+                db.row_factory = sqlite3.Row
+                # ensure columns/table exist
+                cols = {r[1] for r in db.execute(f"PRAGMA table_info({table})").fetchall()}
+                if "manual_tag_pending" not in cols:
+                    db.execute(f"ALTER TABLE {table} ADD COLUMN manual_tag_pending INTEGER NOT NULL DEFAULT 0")
+                db.execute(
+                    """CREATE TABLE IF NOT EXISTS news_tag_feedback (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        table_name TEXT NOT NULL,
+                        post_id TEXT NOT NULL,
+                        text TEXT,
+                        symbols TEXT NOT NULL,
+                        source TEXT DEFAULT 'manual',
+                        created_at TEXT NOT NULL
+                    )"""
+                )
+                if table == "trendlyne_news":
+                    text_col = "COALESCE(title,'') || ' ' || COALESCE(content,'')"
+                else:
+                    text_col = "COALESCE(text,'')"
+                text = db.execute(
+                    f"SELECT {text_col} FROM {table} WHERE post_id=?", (post_id,)
+                ).fetchone()
+                if text is None:
+                    db.close()
+                    self._respond_json(json.dumps({"error": "post_id not found"}).encode(), status=404)
+                    return
+                db.execute(
+                    f"UPDATE {table} SET symbols=?, manual_tag_pending=0 WHERE post_id=?",
+                    (",".join(syms), post_id),
+                )
+                from datetime import datetime, timezone
+                db.execute(
+                    "INSERT INTO news_tag_feedback (table_name, post_id, text, symbols, source, created_at) "
+                    "VALUES (?,?,?,?,?,?)",
+                    (table, post_id, text[0], ",".join(syms), "manual",
+                     datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")),
+                )
+                db.commit()
+                db.close()
+                self._respond_json(json.dumps({"ok": True, "table": table, "post_id": post_id, "symbols": syms}).encode())
+            except Exception as e:
+                self._respond_json(json.dumps({"error": str(e)}).encode(), status=500)
+            return
+
+        if route == "/api/alerts":
+            try:
+                limit = int(query.get("limit", ["50"])[0])
+            except ValueError:
+                limit = 50
+            severity = query.get("severity", [""])[0].strip().lower()
+            symbol = query.get("symbol", [""])[0].strip().upper()
+            db = sqlite3.connect(self.database_path, timeout=30)
+            db.row_factory = sqlite3.Row
+            try:
+                where = []
+                params = []
+                if severity in ("great", "worst"):
+                    where.append("severity = ?")
+                    params.append(severity)
+                if symbol:
+                    where.append("symbol = ?")
+                    params.append(symbol)
+                sql = (
+                    "SELECT id, created_at, post_id, source, symbol, severity, "
+                    "score, impact, title, summary, url, published_at_utc, "
+                    "sent, sent_log, sent_telegram, sent_ntfy "
+                    "FROM news_alerts"
+                )
+                if where:
+                    sql += " WHERE " + " AND ".join(where)
+                sql += " ORDER BY id DESC LIMIT ?"
+                params.append(limit)
+                rows = db.execute(sql, params).fetchall()
+                results = []
+                for r in rows:
+                    d = dict(r)
+                    # Convert published_at_utc to IST for display
+                    pub = d.get("published_at_utc")
+                    if pub:
+                        try:
+                            from datetime import datetime as _dt
+                            from zoneinfo import ZoneInfo
+                            dt = _dt.fromisoformat(pub.replace("Z", "+00:00"))
+                            d["published_at_ist"] = dt.astimezone(
+                                ZoneInfo("Asia/Kolkata")
+                            ).strftime("%d %b %Y, %I:%M %p IST")
+                        except ValueError:
+                            d["published_at_ist"] = pub
+                    results.append(d)
+            finally:
+                db.close()
+            body = json.dumps({"results": results, "count": len(results)}).encode()
+            self._respond_json(body)
+            return
+
+        if route == "/api/alerts/score":
+            params = parse_qs(urlparse(self.path).query)
+            try:
+                alert_id = int(params.get("id", [""])[0])
+            except (ValueError, TypeError):
+                self._respond_json(json.dumps({"error": "id required"}).encode(), status=400)
+                return
+            new_score_str = params.get("score", [""])[0].strip()
+            new_severity = params.get("severity", [""])[0].strip().lower()
+            reason = params.get("reason", [""])[0].strip()
+            if new_severity not in ("great", "worst", ""):
+                self._respond_json(json.dumps({"error": "severity must be great or worst"}).encode(), status=400)
+                return
+            try:
+                new_score = float(new_score_str) if new_score_str else None
+            except ValueError:
+                self._respond_json(json.dumps({"error": "score must be a number"}).encode(), status=400)
+                return
+            db = sqlite3.connect(self.database_path, timeout=30)
+            db.row_factory = sqlite3.Row
+            try:
+                row = db.execute(
+                    "SELECT id, post_id, symbol, score, severity FROM news_alerts WHERE id=?",
+                    (alert_id,),
+                ).fetchone()
+                if row is None:
+                    self._respond_json(json.dumps({"error": "alert not found"}).encode(), status=404)
+                    return
+                old_score = row["score"]
+                old_severity = row["severity"]
+                if new_score is None:
+                    new_score = old_score
+                if not new_severity:
+                    new_severity = "great" if new_score >= 0 else "worst"
+                # Determine severity from score if not explicitly set
+                if new_severity not in ("great", "worst"):
+                    new_severity = "great" if new_score >= 0 else "worst"
+                db.execute(
+                    "UPDATE news_alerts SET score=?, severity=? WHERE id=?",
+                    (new_score, new_severity, alert_id),
+                )
+                from datetime import datetime, timezone
+                db.execute(
+                    "INSERT INTO alert_score_feedback (alert_id, post_id, symbol, "
+                    "old_score, new_score, old_severity, new_severity, reason, created_at) "
+                    "VALUES (?,?,?,?,?,?,?,?,?)",
+                    (alert_id, row["post_id"], row["symbol"], old_score,
+                     new_score, old_severity, new_severity, reason,
+                     datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")),
+                )
+                db.commit()
+            finally:
+                db.close()
+            self._respond_json(json.dumps({
+                "ok": True, "id": alert_id,
+                "old_score": old_score, "new_score": new_score,
+                "old_severity": old_severity, "new_severity": new_severity,
+            }).encode())
+            return
+
         if route == "/api/backtest":
             payload = _read_json(DOCS / "swing-backtest.json")
             body = json.dumps(
@@ -1399,16 +1597,37 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             ("rag_summary", "run_concall_rag_summary_all.py", "logs/concall_rag_summary_all.log"),
             ("parse_batch", "run_concall_parse_all.py", "logs/concall_parse_all.log"),
             ("fetch_batch", "run_concall_fetch_all.py", "logs/concall_fetch_all.log"),
+            ("news_poller_nse", "news_poller.py --source nse", "logs/news_poller_nse.log"),
+            ("news_poller_bse", "news_poller.py --source bse", "logs/news_poller_bse.log"),
+            ("news_poller_trendlyne", "news_poller.py --source trendlyne", "logs/news_poller_trendlyne.log"),
+            ("news_poller_telegram", "news_poller.py --source telegram", "logs/news_poller_telegram.log"),
+            ("news_poller_twitter", "news_poller.py --source twitter", "logs/news_poller_twitter.log"),
         ]
         result = {}
         for name, script, log_path in daemons:
             pid = None
+            rss_kb = 0
             try:
                 out = subprocess.run(
-                    ["pgrep", "-f", script], capture_output=True, text=True, timeout=5
-                ).stdout.strip()
-                if out:
-                    pid = int(out.splitlines()[0])
+                    ["ps", "aux"], capture_output=True, text=True, timeout=5
+                ).stdout
+                for line in out.splitlines():
+                    if script.split()[0] not in line:
+                        continue
+                    if "grep" in line or "nse_search_app" in line:
+                        continue
+                    # For multi-word scripts, check all parts.
+                    parts_script = script.split()
+                    if all(p in line for p in parts_script):
+                        cols = line.split()
+                        if len(cols) >= 2:
+                            pid = int(cols[1])
+                            # RSS is column 6 (0-indexed: 5) in ps aux.
+                            try:
+                                rss_kb = int(cols[5])
+                            except (ValueError, IndexError):
+                                rss_kb = 0
+                            break
             except (OSError, subprocess.SubprocessError, ValueError):
                 pass
             # Read last log line for progress.
@@ -1425,6 +1644,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             result[name] = {
                 "running": pid is not None,
                 "pid": pid,
+                "rss_mb": round(rss_kb / 1024, 1),
                 "last_log": last_line,
             }
         return result

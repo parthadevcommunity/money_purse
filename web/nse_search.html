@@ -171,6 +171,7 @@
       <option value="nse">NSE tickers</option>
       <option value="brief">Symbol brief</option>
       <option value="system">Backend status</option>
+      <option value="alerts">Phone alerts</option>
     </select>
     <select id="date" aria-label="News date"></select>
     <label id="tagged-label" style="display:flex;align-items:center;gap:6px;font-size:13px"><input id="tagged" type="checkbox"> Tagged only</label>
@@ -316,8 +317,19 @@ async function showSystem(){
       </div></div>
     <div class="block"><h3>Daemons and batch jobs</h3>
       <div class="grid">
-        ${Object.entries(daemons).map(([name, info]) => cell(name, (info.running ? 'Running (pid ' + info.pid + ')' : 'Stopped') + (info.last_log ? '<br><span style="font-size:11px;color:#666">' + escapeHtml(info.last_log) + '</span>' : ''))).join('')}
+        ${Object.entries(daemons).map(([name, info]) => cell(name, (info.running ? 'Running (pid ' + info.pid + ', ' + (info.rss_mb || 0) + ' MB)' : 'Stopped') + (info.last_log ? '<br><span style="font-size:11px;color:#666">' + escapeHtml(info.last_log) + '</span>' : ''))).join('')}
       </div></div>
+    <div class="block"><h3>Manual news tagging (feedback to LLM)</h3>
+      <div class="status-line">
+        <select id="tag-table" style="min-height:28px;padding:0 8px">
+          <option value="telegram_news">telegram_news</option>
+          <option value="twitter_news">twitter_news</option>
+          <option value="trendlyne_news">trendlyne_news</option>
+        </select>
+        <button id="load-untagged" type="button" style="min-height:28px;padding:0 10px;margin-left:8px">Load untagged</button>
+        <span id="tag-count" style="margin-left:8px"></span>
+      </div>
+      <div id="untagged-list" style="margin-top:8px"></div></div>
     <div class="block"><h3>Momentum history</h3>
       <div class="grid">${models}
         ${cell('Latest snapshot', hist.latest_snapshot)}
@@ -338,6 +350,42 @@ async function showSystem(){
     </div>`;
   const refreshButton = document.querySelector('#refresh-system');
   if(refreshButton) refreshButton.addEventListener('click', () => showSystem());
+  const loadBtn = document.querySelector('#load-untagged');
+  if(loadBtn) loadBtn.addEventListener('click', async () => {
+    const table = document.querySelector('#tag-table').value;
+    const list = document.querySelector('#untagged-list');
+    list.innerHTML = '<div class="status-line">Loading…</div>';
+    try {
+      const r = await fetch('/api/news/untagged?table=' + encodeURIComponent(table) + '&limit=20');
+      const d = await r.json();
+      const rows = d.rows || [];
+      document.querySelector('#tag-count').textContent = rows.length + ' untagged';
+      if(!rows.length){ list.innerHTML = '<div class="status-line">No untagged rows.</div>'; return; }
+      list.innerHTML = rows.map(row => `
+        <div style="border:1px solid #ddd;border-radius:6px;padding:8px;margin-bottom:8px">
+          <div style="font-size:12px;color:#666">${escapeHtml(row.published_at || '')}</div>
+          <div style="margin:4px 0">${escapeHtml(row.text)}</div>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:4px">
+            <input type="text" class="tag-input" data-postid="${escapeHtml(row.post_id)}" placeholder="Symbols, e.g. TCS,INFY" style="flex:1;min-height:28px;padding:0 8px">
+            <button type="button" class="tag-submit" data-postid="${escapeHtml(row.post_id)}" style="min-height:28px;padding:0 10px">Tag</button>
+          </div>
+        </div>`).join('');
+      list.querySelectorAll('.tag-submit').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const pid = btn.getAttribute('data-postid');
+          const input = list.querySelector('.tag-input[data-postid="' + pid + '"]');
+          const syms = (input.value || '').trim();
+          if(!syms){ alert('Enter symbols'); return; }
+          try {
+            const r = await fetch('/api/news/tag?table=' + encodeURIComponent(table) + '&post_id=' + encodeURIComponent(pid) + '&symbols=' + encodeURIComponent(syms));
+            const d = await r.json();
+            if(d.ok){ btn.textContent = 'Tagged'; btn.disabled = true; input.disabled = true; }
+            else { alert(d.error || 'Failed'); }
+          } catch(e){ alert('Request failed'); }
+        });
+      });
+    } catch(e){ list.innerHTML = '<div class="status-line">Failed to load.</div>'; }
+  });
   const runButton = document.querySelector('#run-backtest');
   if(runButton) runButton.addEventListener('click', async () => {
     const note = document.querySelector('#backtest-note');
@@ -375,6 +423,60 @@ async function doSearch(q){
   const mode = currentMode();
   if(mode === 'system'){ await showSystem(); return; }
   if(mode === 'brief'){ await showBrief(q.toUpperCase()); return; }
+  if(mode === 'alerts'){
+    const params = new URLSearchParams();
+    if(q) params.set('symbol', q.toUpperCase());
+    params.set('limit','50');
+    try {
+      const r = await fetch(`/api/alerts?${params.toString()}`);
+      const d = await r.json();
+      const rows = d.results || [];
+      const guide = '<div class="result" style="background:#f8f9fa;border-left:4px solid #007bff"><div class="news-title">How to score alerts</div><div class="meta">Great (positive): order wins, approvals, partnerships, earnings beats, upgrades, buybacks, dividends, revenue growth. Score +3 or higher.<br>Worst (negative): fraud, default, resignations, penalties, losses, downgrades, layoffs, insolvency, profit decline. Score -3 or lower.<br>Use the Edit button to fix a score. Your correction is saved as feedback.</div></div>';
+      res.innerHTML = guide + (rows.length ? rows.map(r => alertRow(r)).join('') : '<div class="empty">No phone alerts.</div>');
+      // Wire edit buttons
+      res.querySelectorAll('.alert-edit').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-id');
+          const form = res.querySelector('.alert-edit-form[data-id="' + id + '"]');
+          if(form) form.style.display = 'block';
+          btn.style.display = 'none';
+        });
+      });
+      res.querySelectorAll('.alert-cancel').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-id');
+          const form = res.querySelector('.alert-edit-form[data-id="' + id + '"]');
+          if(form) form.style.display = 'none';
+          const editBtn = res.querySelector('.alert-edit[data-id="' + id + '"]');
+          if(editBtn) editBtn.style.display = '';
+        });
+      });
+      res.querySelectorAll('.alert-save').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-id');
+          const scoreInput = res.querySelector('.alert-score-input[data-id="' + id + '"]');
+          const sevSelect = res.querySelector('.alert-sev-select[data-id="' + id + '"]');
+          const reasonInput = res.querySelector('.alert-reason-input[data-id="' + id + '"]');
+          const status = res.querySelector('.alert-edit-status[data-id="' + id + '"]');
+          const score = scoreInput ? scoreInput.value : '';
+          const sev = sevSelect ? sevSelect.value : '';
+          const reason = reasonInput ? reasonInput.value : '';
+          try {
+            const r = await fetch('/api/alerts/score?id=' + encodeURIComponent(id) + '&score=' + encodeURIComponent(score) + '&severity=' + encodeURIComponent(sev) + '&reason=' + encodeURIComponent(reason));
+            const d = await r.json();
+            if(d.ok){
+              if(status) status.textContent = 'Saved: ' + d.old_score + ' → ' + d.new_score + ' (' + d.new_severity + ')';
+              const form = res.querySelector('.alert-edit-form[data-id="' + id + '"]');
+              if(form) form.style.display = 'none';
+              const editBtn = res.querySelector('.alert-edit[data-id="' + id + '"]');
+              if(editBtn) editBtn.style.display = '';
+            } else { alert(d.error || 'Failed'); }
+          } catch(e){ alert('Request failed'); }
+        });
+      });
+    } catch(e){ res.innerHTML = '<div class="empty">Search failed.</div>'; }
+    return;
+  }
   if(mode === 'nse-news' || mode === 'bse-news'){
     const date = currentDate();
     const params = new URLSearchParams();
@@ -483,9 +585,10 @@ function modePlaceholder(){
 }
 document.querySelector('#mode').addEventListener('change', async () => {
   const q = document.querySelector('#q').value.trim();
-  document.querySelector('#date').style.display = (currentMode() === 'brief' || currentMode() === 'system') ? 'none' : '';
+  document.querySelector('#date').style.display = (currentMode() === 'brief' || currentMode() === 'system' || currentMode() === 'alerts') ? 'none' : '';
   document.querySelector('#tagged-label').style.display = ['all','news','twitter','telegram','brief','nse-news','bse-news'].includes(currentMode()) ? 'flex' : 'none';
   document.querySelector('#q').placeholder = modePlaceholder();
+  try { localStorage.setItem('nse_mode', currentMode()); localStorage.setItem('nse_q', q); localStorage.setItem('nse_date', document.querySelector('#date').value); } catch(e){}
   if(['all','news','twitter','telegram','nse-news','bse-news'].includes(currentMode())) await loadDates(currentMode());
   doSearch(q);
 });
@@ -504,6 +607,35 @@ function tagsHtml(r){
   if(r.severity) chips.push(`<span class="tag ${r.severity === 'great' ? 'great' : 'worst'}">${escapeHtml(r.severity)}</span>`);
   if(r.source) chips.push(`<span class="source-chip">${escapeHtml(r.source)}</span>`);
   return chips.length ? `<div class="tags">${chips.join('')}</div>` : '';
+}
+function alertRow(r){
+  const emoji = r.severity === 'great' ? '🟢' : '🔴';
+  const title = escapeHtml(r.title || '—');
+  const whenText = r.published_at_ist || (r.published_at_utc ? istTime(r.published_at_utc) : '');
+  const bits = [r.source, whenText, 'Score ' + r.score].filter(Boolean).map(escapeHtml).join(' · ');
+  const body = r.summary ? shorten(r.summary, 200) : '';
+  return `<div class="result" data-alertid="${r.id}">
+    <div class="news-title">${emoji} ${escapeHtml(r.symbol || '')} — ${title}</div>
+    <div class="company">${bits}</div>
+    ${body ? `<div class="meta clamp">${body}</div>` : ''}
+    ${r.url ? `<div class="meta">${link(r.url, 'Open post')}</div>` : ''}
+    <div style="margin-top:6px;display:flex;gap:6px;align-items:center">
+      <button type="button" class="alert-edit" data-id="${r.id}" data-score="${r.score}" data-severity="${r.severity}" style="min-height:24px;padding:0 8px;font-size:12px">Edit score</button>
+      <span class="alert-edit-status" data-id="${r.id}" style="font-size:12px;color:#666"></span>
+    </div>
+    <div class="alert-edit-form" data-id="${r.id}" style="display:none;margin-top:6px;padding:8px;border:1px solid #ddd;border-radius:6px">
+      <label style="font-size:12px">Score: <input type="number" step="0.1" class="alert-score-input" data-id="${r.id}" value="${r.score}" style="width:70px;min-height:24px;padding:0 4px"></label>
+      <label style="font-size:12px;margin-left:8px">Severity:
+        <select class="alert-sev-select" data-id="${r.id}" style="min-height:24px;padding:0 4px">
+          <option value="great" ${r.severity==='great'?'selected':''}>great</option>
+          <option value="worst" ${r.severity==='worst'?'selected':''}>worst</option>
+        </select>
+      </label>
+      <input type="text" class="alert-reason-input" data-id="${r.id}" placeholder="Reason (optional)" style="min-height:24px;padding:0 4px;margin-left:8px;width:180px">
+      <button type="button" class="alert-save" data-id="${r.id}" style="min-height:24px;padding:0 8px;margin-left:8px">Save</button>
+      <button type="button" class="alert-cancel" data-id="${r.id}" style="min-height:24px;padding:0 8px;margin-left:4px">Cancel</button>
+    </div>
+  </div>`;
 }
 function newsRow(r, titleKey){
   const title = escapeHtml(r[titleKey] || r.title || r.text || '—');
@@ -530,6 +662,7 @@ function shortTime(value){
 }
 document.querySelector('#date').addEventListener('change', () => {
   const q = document.querySelector('#q').value.trim();
+  try { localStorage.setItem('nse_date', document.querySelector('#date').value); } catch(e){}
   doSearch(q);
 });
 document.querySelector('#tagged').addEventListener('change', () => {
@@ -539,6 +672,7 @@ document.querySelector('#tagged').addEventListener('change', () => {
 document.querySelector('#q').addEventListener('input', e => {
   clearTimeout(timer);
   const q = e.target.value.trim();
+  try { localStorage.setItem('nse_q', q); } catch(e){}
   timer = setTimeout(() => doSearch(q), 150);
 });
 function updateAskFields(){
@@ -781,7 +915,25 @@ if(hashSymbol === 'SYSTEM' || hashSymbol === 'BACKEND'){
   });
   loadPortfolio();
 
-  loadDates().then(() => doSearch(''));
+  // Restore last open view from localStorage
+  try {
+    const savedMode = localStorage.getItem('nse_mode');
+    const savedQ = localStorage.getItem('nse_q');
+    const savedDate = localStorage.getItem('nse_date');
+    if(savedMode) document.querySelector('#mode').value = savedMode;
+    if(savedQ) document.querySelector('#q').value = savedQ;
+    document.querySelector('#date').style.display = (currentMode() === 'brief' || currentMode() === 'system' || currentMode() === 'alerts') ? 'none' : '';
+    document.querySelector('#tagged-label').style.display = ['all','news','twitter','telegram','brief','nse-news','bse-news'].includes(currentMode()) ? 'flex' : 'none';
+    document.querySelector('#q').placeholder = modePlaceholder();
+    const restoreDate = async () => {
+      if(['all','news','twitter','telegram','nse-news','bse-news'].includes(currentMode())) await loadDates(currentMode());
+      if(savedDate) document.querySelector('#date').value = savedDate;
+      doSearch(savedQ || '');
+    };
+    restoreDate();
+  } catch(e){
+    loadDates().then(() => doSearch(''));
+  }
 }
 
 document.querySelector('#rebuild').addEventListener('click', async () => {

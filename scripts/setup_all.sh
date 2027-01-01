@@ -33,7 +33,8 @@ fi
 
 if [ ! -f "$ROOT/nse_stock_prices.sqlite3" ]; then
   echo "Note: nse_stock_prices.sqlite3 is not in Git."
-  echo "  Copy it from another machine, or rebuild data with the README commands."
+  echo "  Download ready data: ./scripts/get_data.sh"
+  echo "  Or copy from another machine, or rebuild data with the README commands."
 fi
 
 echo ""

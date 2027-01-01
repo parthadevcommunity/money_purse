@@ -57,8 +57,47 @@ def parse_holiday_date(value: str) -> date:
     raise ValueError(f"Unrecognized date in NSE holiday response: {value!r}")
 
 
+HOLIDAY_CACHE_PATH = REPORTS_DIR / "nse_holidays_cache.json"
+
+
+def _save_holiday_cache(holidays: dict[date, str]) -> None:
+    """Save a successful holiday fetch to a local cache file."""
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    cache = {
+        "fetched_at": datetime.now(INDIA_TZ).isoformat(),
+        "holidays": {day.isoformat(): desc for day, desc in holidays.items()},
+    }
+    HOLIDAY_CACHE_PATH.write_text(
+        json.dumps(cache, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+
+
+def _load_holiday_cache() -> dict[date, str] | None:
+    """Load holidays from the local cache. Return None if missing or invalid."""
+    if not HOLIDAY_CACHE_PATH.exists():
+        return None
+    try:
+        cache = json.loads(HOLIDAY_CACHE_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    raw = cache.get("holidays")
+    if not isinstance(raw, dict) or not raw:
+        return None
+    holidays: dict[date, str] = {}
+    for key, value in raw.items():
+        try:
+            holidays[date.fromisoformat(key)] = str(value)
+        except ValueError:
+            continue
+    return holidays or None
+
+
 def get_nse_cash_market_holidays() -> dict[date, str]:
-    """Fetch the official NSE trading calendar and return Cash Market holidays."""
+    """Fetch the official NSE trading calendar and return Cash Market holidays.
+
+    On success, save the result to a local cache file so a later network
+    failure can fall back to it.
+    """
     session = requests.Session()
     session.headers.update(HEADERS)
     response = session.get(NSE_HOLIDAY_URL, timeout=20)
@@ -86,7 +125,19 @@ def get_nse_cash_market_holidays() -> dict[date, str]:
         holidays[holiday_date] = description
     if not holidays:
         raise ValueError("NSE returned an empty Cash Market holiday calendar")
+    _save_holiday_cache(holidays)
     return holidays
+
+
+def get_nse_cash_market_holidays_with_fallback() -> tuple[dict[date, str], bool]:
+    """Return (holidays, used_cache). Try the network first; on failure use cache."""
+    try:
+        return get_nse_cash_market_holidays(), False
+    except Exception:
+        cached = _load_holiday_cache()
+        if cached is not None:
+            return cached, True
+        raise
 
 
 def latest_completed_market_date(now: datetime, holidays: dict[date, str]) -> date:
@@ -432,8 +483,9 @@ def main() -> int:
         print(f"Skipping {today}: weekend.", flush=True)
         return 0
 
+    used_cache = False
     try:
-        holidays = get_nse_cash_market_holidays()
+        holidays, used_cache = get_nse_cash_market_holidays_with_fallback()
     except Exception as error:
         # Fail closed so the job never publishes a same-day snapshot on an
         # unverified exchange holiday.
@@ -445,6 +497,10 @@ def main() -> int:
             flush=True,
         )
         return 2
+
+    if used_cache:
+        print(f"WARNING: NSE holiday calendar network failed; using cached list "
+              f"from {HOLIDAY_CACHE_PATH}.", flush=True)
 
     if not any(day.year == today.year for day in holidays):
         record_run_status(status="failed", reason=f"no NSE holiday list for {today.year}",

@@ -25,6 +25,31 @@ Read this file at the start of a new session. It keeps the project context so th
 - Upstox commands: `UPSTOX_LOADER_COMMANDS.md`
 - Recalculation rule: `RECALCULATE_TRADES.md`
 
+## 2027-01-01 - Phone alerts in local app + data archive built
+
+- Added /api/alerts endpoint to nse_search_app.py. Returns news_alerts rows.
+  Supports severity and symbol filters. Converts published_at_utc to IST.
+- Added "Phone alerts" mode to web/nse_search.html. Shows alerts with emoji,
+  symbol, score, source, time, summary, and link.
+- Built money_purse_data.zip: 2.7 GB, 1140 entries. SQLite inside: 6.5 GB.
+  SHA256: 9947edaee65345c9ca4c54b2ad44d9c8fcdebf14ed41e163f95261f2ac392d42.
+- Updated config/data_archive.txt with SHA256.
+- 1,545 alerts in the database. Endpoint tested and returns data.
+- App restarted via launchd.
+
+## 2027-01-01 - Data distribution plan implemented
+
+- Created scripts/download_data.py: cross-platform download from Google Drive
+  using gdown, SHA256 verify, extract. Handles placeholder FILE_ID gracefully.
+- Created wrappers: scripts/get_data.sh (Linux/macOS), scripts/get_data.bat (Windows).
+- Created Dockerfile, docker-compose.yml, scripts/docker_entrypoint.sh.
+- Added gdown and tqdm to requirements.txt.
+- Updated setup_all.sh to point to get_data.sh when DB is missing.
+- Updated README.md with data archive download step and Docker section.
+- Config file config/data_archive.txt holds Google Drive file ID and SHA256 (placeholder until archive is uploaded).
+- Verified: py_compile passed; placeholder case exits cleanly; value pipeline validate: 495/500 symbols.
+- Open: archive not yet uploaded to Google Drive; FILE_ID and SHA256 pending.
+
 ## Win rate display rule (2026-12-13)
 
 - Win rates now come only from point-in-time trade files in `docs/strategy-trades/`.

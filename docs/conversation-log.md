@@ -527,3 +527,146 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Checked: rebuild indexed 2,670 rows; retag added 5 rows; py_compile and tests pending.
 - Open: Daily refresh value pipeline failed earlier on a database lock; no process holds the lock now. UI not visually checked.
 - Next: Commit and push.
+## 2027-01-01 - Fix Phase A BSE duplicate ingestion
+
+- Time: 08:18 IST
+- Changed: market_analytics/tools/exchange_announcements.py; nse_stock_prices.sqlite3 (167 duplicate BSE rows removed); docs/pending-work.md; CHAT_SUMMARY.md
+- Checked: py_compile passed; temp-DB test inserted 1 of 2 duplicate BSE rows on first save and 0 on re-run; 0 duplicate groups remain
+- Next: Phase B daily refresh health or next pending phase
+
+## 2027-01-01 - Add Phase D background scripts (fetch + parse) and YouTube proxy support
+
+- Time: 08:47 IST
+- Changed: scripts/run_concall_fetch_all.py, scripts/run_concall_parse_all.py, market_analytics/tools/concalls.py, docs/pending-work.md, CHAT_SUMMARY.md
+- Checked: py_compile passed for both scripts; fetch script started in background (PID 16443); parse script ran once (4 parsed, 182 skipped YouTube/no-PDF)
+- Open: Phase D YouTube segmentation not implemented; fetch/LLM batches still running
+- Next: Let fetch/LLM batches run; re-run parse script after PDFs are downloaded
+
+## 2027-01-01 - Stop news tag daemon from marking untagged rows as NONE; flag them for manual tagging and feed manual tags back to LLM
+
+- Time: 10:09 IST
+- Changed: scripts/run_news_llm_tag_daemon.py, scripts/record_news_tag.py, market_analytics/tools/news_schema.py, docs/news-llm-tag-daemon.md, docs/pending-work.md, CHAT_SUMMARY.md
+- Checked: py_compile daemon+record+news_schema OK; unittest test_news_tags+test_news_sort 14 OK; migrated 220 NONE rows; daemon restarted and running
+- Open: Manual review backlog: ~56 trendlyne, ~212 twitter, ~1573 telegram flagged/untagged
+- Next: Tag flagged rows with record_news_tag.py as time allows; monitor daemon log
+
+## 2027-01-01 - Plan for hosting data on Google Drive and Docker setup
+
+- Time: 13:12 IST
+- Changed: docs/data-distribution-plan.md
+- Checked: Plan written; no code changes
+- Open: Google Drive file ID and SHA256 not yet created; Docker files not yet implemented
+- Next: Build zip, upload to Drive, then implement download script and Docker files
+
+## 2027-01-01 - Phase D parse_text bug fix and Phase E index rebuild + retag
+
+- Time: 13:19 IST
+- Changed: market_analytics/tools/concall_parser.py; docs/pending-work.md
+- Checked: py_compile OK; parse_text now runs without UnboundLocalError; unittest 14 OK; retag tagged 15 telegram rows
+- Open: Phase D YouTube segmentation still heuristic; Phase E manual tagging backlog remains
+- Next: Manual tagging via UI; Phase D further improvements if needed
+
+## 2027-01-01 - Phase B holiday calendar cache fallback
+
+- Time: 13:25 IST
+- Changed: market_analytics/scheduling/daily_refresh_publish.py; reports/nse_holidays_cache.json
+- Checked: py_compile OK; --check-only ran OK (trading day); forced-failure fallback test returned cached 19 holidays
+- Open: Value pipeline DB lock fix needs verification; manual override flag not added
+- Next: Verify value pipeline lock fix or proceed to Phase D/manual tagging
+
+## 2027-01-01 - Implement data distribution plan: download script, wrappers, Docker files, README update
+
+- Time: 13:35 IST
+- Changed: config/data_archive.txt (new), scripts/download_data.py (new), scripts/get_data.sh (new), scripts/get_data.bat (new), scripts/docker_entrypoint.sh (new), Dockerfile (new), docker-compose.yml (new), requirements.txt (gdown, tqdm), scripts/setup_all.sh (data download note), README.md (data archive + Docker sections)
+- Checked: py_compile scripts/download_data.py passed; download_data.py exits cleanly on placeholder FILE_ID; value pipeline --step validate: 495/500 symbols, 15812 rows
+- Open: Google Drive file ID and SHA256 not yet set (archive not uploaded); Docker not tested; value pipeline 5 missing symbols (ABBOTINDIA, BAGMANE, BIRET, EMBASSY, MCX); 4771 rows without ttm_net_income; concall LLM batch still running (38/3009); RAG summary batch still running (35/3015)
+- Next: Upload 8 GB zip to Google Drive, set FILE_ID and SHA256 in config/data_archive.txt, test download; run Phase F eval when Ollama is free
+
+## 2027-01-01 - Add phone alerts view to local app; build data archive zip
+
+- Time: 13:47 IST
+- Changed: market_analytics/tools/nse_search_app.py (/api/alerts endpoint), web/nse_search.html (Phone alerts mode + alertRow), money_purse_data.zip (2.7 GB, 1140 entries), config/data_archive.txt (SHA256 set)
+- Checked: py_compile nse_search_app.py OK; /api/alerts returns 1545 alerts; app restarted via launchd; zip verified with zipfile (1140 entries, SQLite 6.5 GB inside); SHA256 computed
+- Open: Google Drive file ID not yet set (archive not uploaded); ntfy.sh topic still needs NTFY_TOPIC env var for phone delivery
+- Next: Upload money_purse_data.zip to Google Drive, set FILE_ID in config/data_archive.txt, test ./scripts/get_data.sh
+
+## 2027-01-01 - Fix false phone alerts from Trendlyne digest posts
+
+- Time: 13:53 IST
+- Changed: market_analytics/tools/news_schema.py (_is_market_wrap expanded), trendlyne_news (7 digest posts re-tagged to NULL symbols), news_alerts (25 bad alerts deleted)
+- Checked: py_compile news_schema.py, news_alerts.py, trendlyne_news.py OK; HRYNSHP digest alert count now 0; total alerts 1520 (was 1545)
+- Open: Other digest-style posts may exist; LLM tagger may still tag digest posts incorrectly if run manually
+- Next: Run news_alerts --write --ntfy to regenerate alerts; verify no false alerts for digest posts
+
+## 2027-01-01 - Normalize alert scores by symbol count
+
+- Time: 13:59 IST
+- Changed: market_analytics/tools/news_alerts.py (build: score divided by symbol count for multi-symbol posts; severity and signals use per-symbol score)
+- Checked: py_compile OK; dry-run --all: 13 alerts (was 1545 before); single-stock post keeps full score; 5-symbol post score drops from 5.2 to 1.0 (below threshold)
+- Open: Existing 1520 alerts in DB still have inflated scores (already delivered to phone); new runs will use normalized scores
+- Next: Optionally delete and regenerate alerts with --write --ntfy for clean scores; or leave existing alerts as-is
+
+## 2027-01-01 - Regenerate alerts with normalized scores; remove remaining digest alert
+
+- Time: 14:05 IST
+- Changed: news_alerts (18 alerts regenerated with normalized scores, 0 digest alerts); trendlyne_news (all digest posts now have NULL symbols)
+- Checked: alerts: 18 (16 great, 2 worst); scores 3.0-3.5 for great, -3.6 for worst; 0 digest alerts remaining
+- Open: Existing sent_ntfy flags reset on regeneration; phone may receive duplicate notifications
+- Next: Monitor for false alerts; verify phone notifications are clean
+
+## 2027-01-01 - Add manual score editing to phone alerts UI with scoring guide
+
+- Time: 14:08 IST
+- Changed: nse_search_app.py (/api/alerts/score endpoint), web/nse_search.html (scoring guide, edit/save/cancel buttons), nse_stock_prices.sqlite3 (alert_score_feedback table)
+- Checked: py_compile OK; app restarted; endpoint tested: score 3.333->-4.0->3.333 round-trip OK; test feedback rows cleaned
+- Open: Feedback table exists but no LLM loop uses it yet; scoring guide is static text
+- Next: Optionally build an LLM feedback loop that reads alert_score_feedback and adjusts scoring rules
+
+## 2027-01-01 - Stop phone notifications for older messages
+
+- Time: 14:09 IST
+- Changed: news_alerts.py (send_ntfy, send_telegram, deliver: only send alerts published today or later); nse_stock_prices.sqlite3 (all 18 alerts marked sent_ntfy=1)
+- Checked: py_compile OK; 18 alerts marked sent; date filter added to all 3 delivery functions
+- Open: Old alerts already delivered to phone before fix; new runs will only send today's alerts
+- Next: Monitor phone for new alerts; verify only today's alerts are sent
+
+## 2027-01-01 - Remember last open view on page refresh
+
+- Time: 14:12 IST
+- Changed: web/nse_search.html (save mode/query/date to localStorage on change; restore on load)
+- Checked: grep confirms localStorage calls in 4 places; no Python changes needed
+- Open: Browser localStorage must be enabled; first visit defaults to All news
+- Next: Test by switching mode, refreshing page, and checking view is restored
+
+## 2027-01-01 - Make alert dedup robust against re-creation
+
+- Time: 14:16 IST
+- Changed: news_alerts.py (dedup now checks title+symbol only, not title+symbol+day; prevents re-creation of same alert even if post_id or day changes)
+- Checked: py_compile OK; digest alert count 0; all digest posts have NULL symbols
+- Open: News pollers restarted with updated code; phone may still show old notifications from before fix
+- Next: Monitor for duplicate alerts; verify no re-sending of same alert
+
+## 2027-01-01 - Test data download end to end
+
+- Time: 14:36 IST
+- Changed: config/data_archive.txt (FILE_ID set), gdown installed, download_data.py tested successfully
+- Checked: Download completed: 2.7 GB zip downloaded, SHA256 verified, extracted. DB has 96 tables, 18 news_alerts. gdown 7.0.1 installed.
+- Open: Google Drive sharing must remain 'Anyone with the link' for downloads to work
+- Next: Share the Google Drive link with users; test on a fresh clone
+
+## 2027-01-01 - Delete local zip to save space
+
+- Time: 14:38 IST
+- Changed: money_purse_data.zip (deleted, freed 2.7 GB)
+- Checked: df shows 82 GB free (was 78 GB)
+- Open: Zip is still on Google Drive; re-download with ./scripts/get_data.sh if needed
+- Next: None
+
+## 2027-01-01 - Fix Docker setup to exclude large files
+
+- Time: 14:46 IST
+- Changed: Dockerfile (fixed entrypoint path), .dockerignore (new, excludes DB, chroma, raw concalls, logs, reports, git)
+- Checked: Dockerfile syntax reviewed; .dockerignore excludes 6.5 GB DB and 1.1 GB chroma index
+- Open: Docker not installed on this machine; could not build or test
+- Next: Install Docker Desktop and run docker-compose up -d to test
+

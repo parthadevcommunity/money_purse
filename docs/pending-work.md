@@ -15,13 +15,16 @@ Status: fixed and verified.
 
 ## Phase B - Daily refresh health
 
-Status: open.
+Status: in progress (holiday fallback added 2027-01-01).
 
 Problem 1: NSE holiday calendar network failure.
 - On 2026-12-31 the refresh skipped because `www.nseindia.in` was unreachable.
 - Code: `market_analytics/scheduling/daily_refresh_publish.py`, function `get_nse_cash_market_holidays()`.
 - The code fails closed on network error. This is safe but blocks the run.
-- Fix idea: add a local cached holiday list fallback, or allow a manual override flag.
+- Fix applied: added local cache at reports/nse_holidays_cache.json. On network
+  failure, the job now uses the cached list instead of skipping. Cache is
+  refreshed on every successful fetch. Stale cache (wrong year) still fails
+  closed.
 
 Problem 2: value pipeline database lock.
 - Log: `value_rendered_filing_ingest.py` failed with `sqlite3.OperationalError: database is locked`.
@@ -38,7 +41,7 @@ Commands:
 ## Phase C - Concall LLM pilot
 
 Status: in progress. Batch `scripts/run_concall_llm_all.py` is running
-(28 of 3009 calls done as of 2027-01-01; current AAVAS 2025-12-31;
+(32 of 3009 calls done as of 2027-01-01; current ABB 2025-03-31;
 one timeout on AAVAS 2025-09-30).
 
 What it does:
@@ -102,9 +105,16 @@ Fixes applied (2027-01-01, second pass):
 - Role assignment improved: turns with 'from the line of' or short questions
   are tagged as analyst; others as management.
 
+Improvements applied (2027-01-01):
+- Added more boundary phrases: 'moving on', 'i'll take the next',
+  'from the line of', 'next in line', 'back to you', etc.
+- Added fallback: if too few boundaries, split on speaker introductions.
+- Fallback speaker names: uses 'Management'/'Analyst' when no name detected.
+- Fixed UnboundLocalError: role was referenced before assignment in the
+  speaker fallback (parse_text). Role is now computed before the fallback.
+
 Still open:
-- YouTube segmentation quality depends on transcript structure. Some
-  transcripts have no 'thank you' boundaries and fall back to chunks.
+- YouTube segmentation quality depends on transcript structure.
 - Q&A extraction is heuristic and may miss or merge pairs.
 
 ## Phase E - News tagging
@@ -114,8 +124,10 @@ Status: in progress.
 Rule-based retag tagged 0 new rows because short names (Paytm, CG Power)
 were missing from the index. Two background jobs now run:
 - `scripts/run_news_alias_llm.py`: LLM fills the `aliases` column of
-  `nse_search_index` with short names (batched). Progress: 2,671 of 2,671
-  companies have aliases as of 2027-01-01 (batch 67, nearly done).
+  `nse_search_index` with short names (batched). Finished: 2,671 of 2,671
+  companies have aliases as of 2027-01-01.
+- Index rebuilt (2027-01-01): 2,671 companies indexed, LLM aliases preserved.
+- Retag (2027-01-01): tagged 15 new telegram rows; trendlyne/twitter 0.
 - `scripts/run_news_llm_tag_daemon.py`: LLM tags untagged news rows
   directly. Rows the LLM cannot tag stay untagged and are flagged
   (`manual_tag_pending=1`) for manual review; they are not marked `NONE`.
@@ -123,6 +135,11 @@ were missing from the index. Two background jobs now run:
   to the LLM as few-shot examples via the `news_tag_feedback` table.
 
 Code: `market_analytics/tools/news_schema.py`, `market_analytics/tools/nse_search_index.py`
+
+UI added (2027-01-01): manual tagging interface on the Backend status page.
+Lists untagged/flagged news rows and lets the user tag them with symbols.
+Tags are saved to the news table and recorded in news_tag_feedback for
+LLM few-shot learning. API: GET /api/news/untagged, GET /api/news/tag.
 
 Commands:
 - Alias generator: `python3 -u scripts/run_news_alias_llm.py`
@@ -149,6 +166,8 @@ Fixes applied to `market_analytics/tools/db_ask.py` (`SQL_SYSTEM`, `SUMMARY_SYST
 Still open:
 - The news summary fallback still triggers sometimes; needs eval runs to confirm.
 - Some eval questions may still show BAD_SQL; needs a fresh eval run to measure.
+- Eval batch could not run (Ollama busy with 4 concurrent LLM jobs).
+  Run when LLM batch finishes or use a separate Ollama instance.
 
 Code:
 - `market_analytics/tools/db_ask.py`
@@ -166,12 +185,62 @@ Status: in progress.
 Fix done: added `concall_rag_summary` table, `summarize_company()` map-reduce
 function, and `summarize` CLI command in `concall_rag.py`.
 Background runner: `scripts/run_concall_rag_summary_all.py`.
-Running: 22 of 3015 done as of 2027-01-01; current AARTIIND 2026-03-31.
+Running: 26 of 3015 done as of 2027-01-01; current AAVAS 2025-03-31.
 
 Code: `market_analytics/tools/concall_rag.py`
 Tables: `concall_chunks`, `concall_chunk_fts`, `concall_rag_summary`
 
 Command: `python3 -m market_analytics.tools.concall_rag summarize --symbol TCS --apply`
+
+## UI - Backend status view
+
+Status: done (2027-01-01).
+
+- Added daemon state and RAM usage to `/api/system` endpoint.
+- Added Memory block (total, used, free, wired MB) and Daemons block
+  (11 processes: tag daemon, alias generator, LLM batch, RAG summary,
+  parse batch, fetch batch, 5 news pollers) to the Backend status page.
+- Each daemon shows running/stopped, PID, RSS memory, and last log line.
+- Code: `market_analytics/tools/nse_search_app.py`, `web/nse_search.html`.
+
+## Phone alerts in local app (DONE 2027-01-01)
+
+Status: done.
+
+- Added `/api/alerts` endpoint to nse_search_app.py. Returns news_alerts rows
+  with optional severity and symbol filters. Converts published_at_utc to IST.
+- Added "Phone alerts" mode to web/nse_search.html dropdown. Shows alerts
+  with emoji (🟢/🔴), symbol, score, source, time, summary, and link.
+- 1,545 alerts in the database. Endpoint tested and returns data.
+- App restarted via launchd. Endpoint verified: /api/alerts?limit=2 returns rows.
+
+## Data distribution (Google Drive + Docker)
+
+Status: in progress (scripts and Docker files added 2027-01-01).
+
+Implemented:
+- scripts/download_data.py: cross-platform download from Google Drive via gdown,
+  SHA256 verify with retry, extract into project root. Handles placeholder
+  FILE_ID gracefully.
+- money_purse_data.zip built: 2.7 GB, 1140 entries. SHA256: 9947edaee65345c9ca4c54b2ad44d9c8fcdebf14ed41e163f95261f2ac392d42.
+  SQLite file inside: 6.5 GB.
+- scripts/get_data.sh (Linux/macOS) and scripts/get_data.bat (Windows).
+- Dockerfile: Python 3.12, tesseract for OCR, requirements, entrypoint.
+- docker-compose.yml: app + ollama services, volumes for data and models.
+- scripts/docker_entrypoint.sh: downloads data if DB missing, then starts app.
+- requirements.txt: added gdown and tqdm.
+- setup_all.sh: points to get_data.sh when DB is missing.
+- README.md: data archive download step and Docker section.
+- config/data_archive.txt: placeholder FILE_ID and SHA256.
+
+Still open:
+- Test Docker build and run (Docker not installed on this machine).
+
+Done:
+- Built and tested the zip (2.7 GB). Uploaded to Google Drive.
+- FILE_ID and SHA256 set in config/data_archive.txt.
+- Download tested end to end with ./scripts/get_data.sh --force.
+- scripts/update_data_archive.sh created for future updates.
 
 ## Phase H - Value pipeline
 

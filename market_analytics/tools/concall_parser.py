@@ -683,19 +683,40 @@ def parse_text(text: str, chunk_size: int = 8) -> dict[str, Any]:
     sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", body) if s.strip()]
 
     # Group sentences into turns. A turn ends at 'thank you' or 'over to you'.
+    boundary_phrases = (
+        "thank you", "over to you", "next question", "question from",
+        "moving on", "i'll take the next", "i will take the next",
+        "from the line of", "next in line", "we'll take the next",
+        "we will take the next", "back to you", "over to the next",
+    )
     turns_text: list[str] = []
     current: list[str] = []
     for sentence in sentences:
         current.append(sentence)
         lower = sentence.lower()
-        if (lower.endswith("thank you") or lower.endswith("thank you.")
-                or lower.endswith("thank you!") or lower.endswith("thank you?")
-                or "over to you" in lower or "next question" in lower
-                or "question from" in lower):
+        if any(phrase in lower for phrase in boundary_phrases):
             turns_text.append(" ".join(current))
             current = []
     if current:
         turns_text.append(" ".join(current))
+
+    # If too few boundaries, try splitting on speaker introductions.
+    if len(turns_text) <= 2 and len(sentences) > 20:
+        intro_turns: list[str] = []
+        current = []
+        for sentence in sentences:
+            current.append(sentence)
+            lower = sentence.lower()
+            if (re.search(r"(?:i'm|i am|this is|my name is)\s+[A-Z]", sentence)
+                    or "from the line of" in lower
+                    or "moderator" in lower):
+                if len(current) > 3:
+                    intro_turns.append(" ".join(current))
+                    current = []
+        if current:
+            intro_turns.append(" ".join(current))
+        if len(intro_turns) > len(turns_text):
+            turns_text = intro_turns
 
     # Fall back to fixed-size chunks if no boundaries were found.
     if len(turns_text) <= 1 and len(sentences) > chunk_size:
@@ -737,6 +758,9 @@ def parse_text(text: str, chunk_size: int = 8) -> dict[str, Any]:
                       or (has_question and len(chunk) < 800
                           and "thank you" not in chunk.lower()[:50]))
         role = "analyst" if is_analyst else "management"
+        # Fallback: use generic role name if no specific speaker found.
+        if speaker == "Transcript":
+            speaker = "Management" if role == "management" else "Analyst"
         turns.append({
             "seq": index,
             "section": "main",

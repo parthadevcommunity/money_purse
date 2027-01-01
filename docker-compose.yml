@@ -1,0 +1,31 @@
+version: "3.8"
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    # On macOS, Ollama runs better on the host (CPU-only in Docker).
+    # Set OLLAMA_HOST=http://host.docker.internal:11434 in the app service
+    # and comment out this service if running Ollama on the host.
+
+  app:
+    build: .
+    ports:
+      - "8790:8790"
+    volumes:
+      - ./nse_stock_prices.sqlite3:/app/nse_stock_prices.sqlite3
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./reports:/app/reports
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+      - OLLAMA_MODEL=qwen3:8b
+    depends_on:
+      - ollama
+    restart: unless-stopped
+
+volumes:
+  ollama_models:

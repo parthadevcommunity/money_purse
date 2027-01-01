@@ -149,5 +149,25 @@
     "reason": "CalledProcessError: Command '['/Library/Frameworks/Python.framework/Versions/3.12/bin/python3', '-u', '-m', 'market_analytics.value.population_pipeline', '--step', 'all', '--as-of', '2026-12-30']' returned non-zero exit status 1.",
     "finished_at": "2026-12-30T18:17:01.027374+05:30",
     "exit_code": 1
+  },
+  {
+    "started_at": "2026-12-31T19:06:01.164034+05:30",
+    "pid": 1518,
+    "status": "failed",
+    "date": "2026-12-31",
+    "reason": "holiday calendar: ConnectionError: HTTPSConnectionPool(host='www.nseindia.in', port=443): Max retries exceeded with url: /api/holiday-master?type=trading (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x1047e7080>: Failed to establish a new connection: [Errno 8] nodename nor servname provided, or not known'))",
+    "finished_at": "2026-12-31T19:06:01.181132+05:30",
+    "exit_code": 2
+  },
+  {
+    "started_at": "2026-12-31T19:40:44.558850+05:30",
+    "pid": 36548,
+    "status": "success",
+    "date": "2026-12-31",
+    "expected_market_date": "2026-12-31",
+    "published": true,
+    "momentum_snapshot": "2026-12-31",
+    "finished_at": "2026-12-31T22:50:56.430775+05:30",
+    "exit_code": 0
   }
 ]

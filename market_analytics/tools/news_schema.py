@@ -421,13 +421,21 @@ def _table_exists(db: sqlite3.Connection, table: str) -> bool:
 def _is_market_wrap(title: object) -> bool:
     """True for generic market-wrap headlines that list many stocks."""
     text = str(title or "").lower().strip()
-    if not text.startswith("market "):
-        return False
-    # Any headline that opens with "Market " is a market-wide wrap, even
-    # when it names one stock in the headline (e.g. "Market trades higher,
-    # Raymond to buy ..."). The body lists many stocks and must not be
-    # tagged or scored like company news.
-    return True
+    # Market-wide wraps: headline starts with "Market ".
+    if text.startswith("market "):
+        return True
+    # Digest posts that list several stocks under a generic title.
+    digest_patterns = (
+        "interesting stocks today",
+        "stocks to watch",
+        "stocks in focus",
+        "top stocks",
+        "stocks of the day",
+    )
+    for pat in digest_patterns:
+        if pat in text:
+            return True
+    return False
 
 
 def retag_untagged(db: sqlite3.Connection) -> dict[str, int]:

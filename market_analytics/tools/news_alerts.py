@@ -223,9 +223,14 @@ def build(db: sqlite3.Connection, write: bool = False,
         if row["source"] == "trendlyne" and _is_market_wrap(row["title"]):
             continue
         score, impact = score_text(row["text"])
+        # A post that lists several stocks (digest, market wrap) gets one
+        # score for the whole text. Divide by the symbol count so each stock
+        # is scored on its own share, not the whole post.
+        symbol_count = max(1, len([s for s in (row["symbols"] or "").split(",") if s.strip()]))
+        per_symbol_score = round(score / symbol_count, 3) if symbol_count > 1 else score
         if high_impact_only and impact == 0:
             continue
-        severity = _severity(score, impact)
+        severity = _severity(per_symbol_score, impact)
         if severity is None:
             continue
         day = (row["published_at_utc"] or "")[:10]
@@ -233,13 +238,12 @@ def build(db: sqlite3.Connection, write: bool = False,
             symbol = symbol.strip()
             if not symbol:
                 continue
-            dedup_key = (str(row["title"] or "").strip().lower(), symbol, day)
+            dedup_key = (str(row["title"] or "").strip().lower(), symbol)
             if dedup_key in seen_keys:
                 continue
             exists = db.execute(
-                "SELECT 1 FROM news_alerts WHERE lower(title)=? AND symbol=? "
-                "AND substr(COALESCE(published_at_utc,''),1,10)=?",
-                (dedup_key[0], symbol, day),
+                "SELECT 1 FROM news_alerts WHERE lower(title)=? AND symbol=?",
+                (dedup_key[0], symbol),
             ).fetchone()
             if exists:
                 seen_keys.add(dedup_key)
@@ -251,7 +255,7 @@ def build(db: sqlite3.Connection, write: bool = False,
                     "source": row["source"],
                     "symbol": symbol,
                     "severity": severity,
-                    "score": score,
+                    "score": per_symbol_score,
                     "impact": impact,
                     "title": row["title"],
                     "summary": row["summary"],
@@ -273,13 +277,13 @@ def build(db: sqlite3.Connection, write: bool = False,
                     "top_abs": 0.0,
                 },
             )
-            if score > 0:
+            if per_symbol_score > 0:
                 signal["positive"] += 1
-            elif score < 0:
+            elif per_symbol_score < 0:
                 signal["negative"] += 1
-            signal["net"] += score
-            if abs(score) > signal["top_abs"]:
-                signal["top_abs"] = abs(score)
+            signal["net"] += per_symbol_score
+            if abs(per_symbol_score) > signal["top_abs"]:
+                signal["top_abs"] = abs(per_symbol_score)
                 signal["top_title"] = row["title"]
                 signal["top_url"] = row["url"]
 
@@ -352,7 +356,9 @@ def deliver(db: sqlite3.Connection, log_path: Path = DEFAULT_ALERT_LOG) -> dict[
     rows = db.execute(
         """SELECT id, created_at, post_id, source, symbol, severity, score,
                   impact, title, url, published_at_utc
-           FROM news_alerts WHERE COALESCE(sent_log,0)=0 ORDER BY id"""
+           FROM news_alerts WHERE COALESCE(sent_log,0)=0
+             AND date(COALESCE(published_at_utc,''), '+330 minutes') >= date('now', '+330 minutes')
+           ORDER BY id"""
     ).fetchall()
     if not rows:
         return {"delivered": 0, "log": str(log_path)}
@@ -407,7 +413,9 @@ def send_telegram(db: sqlite3.Connection, token: str | None = None,
     rows = db.execute(
         """SELECT id, symbol, severity, score, title, url, published_at_utc,
                   source, summary
-           FROM news_alerts WHERE COALESCE(sent_telegram,0)=0 ORDER BY id"""
+           FROM news_alerts WHERE COALESCE(sent_telegram,0)=0
+             AND date(COALESCE(published_at_utc,''), '+330 minutes') >= date('now', '+330 minutes')
+           ORDER BY id"""
     ).fetchall()
     if not rows:
         return {"delivered": 0, "reason": "no unsent alerts"}
@@ -495,7 +503,9 @@ def send_ntfy(db: sqlite3.Connection, topic: str | None = None) -> dict[str, Any
     rows = db.execute(
         """SELECT id, symbol, severity, score, title, url, published_at_utc,
                   source, summary
-           FROM news_alerts WHERE COALESCE(sent_ntfy,0)=0 ORDER BY id"""
+           FROM news_alerts WHERE COALESCE(sent_ntfy,0)=0
+             AND date(COALESCE(published_at_utc,''), '+330 minutes') >= date('now', '+330 minutes')
+           ORDER BY id"""
     ).fetchall()
     if not rows:
         return {"delivered": 0, "reason": "no unsent alerts"}

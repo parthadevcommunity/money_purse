@@ -1,0 +1,34 @@
+# Large data files (downloaded by entrypoint)
+nse_stock_prices.sqlite3
+nse_stock_prices.sqlite3-*
+data/rag/chroma/
+data/raw/concalls/
+money_purse_data.zip
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Logs and reports (generated at runtime)
+logs/
+reports/*.json
+reports/*.log
+
+# Git
+.git/
+.gitignore
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp
+*.tmp
+*.bak
