@@ -978,3 +978,90 @@ def account_filter(db_path, account_id=None):
         "trend_exit": v.get("trend_exit"),
         "entry_above_sma200": v.get("entry_above_sma200"),
     }
+
+
+def run_backtest(db_path, start_date, end_date, filters=None, account_name="backtest_run", qty=1):
+    filters = filters or {}
+    ensure_schema(db_path)
+    # unique account name
+    base_name = account_name
+    c = _conn(db_path)
+    try:
+        existing = [r[0] for r in c.execute("SELECT name FROM paper_accounts WHERE name LIKE ?", (base_name + "%",)).fetchall()]
+    finally:
+        c.close()
+    if base_name in existing:
+        i = 2
+        while f"{base_name}_{i}" in existing:
+            i += 1
+        base_name = f"{base_name}_{i}"
+    aid = create_account(db_path, base_name, mode="backtest", start_date=start_date, end_date=end_date)["id"]
+    filter_desc = ", ".join(f"{k}={v}" for k, v in (filters or {}).items())
+    # trading dates
+    c = _conn(db_path)
+    try:
+        dates = [r[0] for r in c.execute(
+            "SELECT DISTINCT trade_date FROM daily_prices WHERE trade_date>=? AND trade_date<=? ORDER BY trade_date",
+            (start_date, end_date)).fetchall()]
+    finally:
+        c.close()
+    for d in dates:
+        # exits first
+        try:
+            ss = sell_signals(db_path, d, aid)
+        except Exception:
+            ss = []
+        for s in ss:
+            if s.get("signal"):
+                h = holdings(db_path, aid)
+                q = h.get(s["symbol"], {}).get("qty", 0)
+                if q and q > 0:
+                    try:
+                        sell(db_path, s["symbol"], q, account_id=aid, trade_date=d, strategy=base_name, filter_desc=filter_desc)
+                    except Exception:
+                        pass
+        # entries
+        try:
+            rows = scan_entry_signals(db_path, d, filters)
+        except Exception:
+            rows = []
+        h = holdings(db_path, aid)
+        for r in rows:
+            sym = r["symbol"]
+            if sym in h:
+                continue
+            try:
+                buy(db_path, sym, qty, account_id=aid, trade_date=d, strategy=base_name, filter_desc=filter_desc)
+            except Exception:
+                pass
+            h = holdings(db_path, aid)
+    # compute win rate from orders
+    orders = _conn(db_path)
+    try:
+        rows = orders.execute(
+            "SELECT symbol, side, qty, price, trade_date FROM paper_orders WHERE account_id=? ORDER BY trade_date, id",
+            (aid,)).fetchall()
+    finally:
+        orders.close()
+    lots = {}
+    closed = 0
+    wins = 0
+    for r in rows:
+        sym = r["symbol"]
+        if r["side"] == "BUY":
+            lots.setdefault(sym, []).append([r["qty"], r["price"]])
+        else:
+            remaining = r["qty"]
+            while remaining > 0 and lots.get(sym):
+                lot = lots[sym][0]
+                take = min(remaining, lot[0])
+                closed += take
+                if r["price"] > lot[1]:
+                    wins += take
+                lot[0] -= take
+                remaining -= take
+                if lot[0] <= 0:
+                    lots[sym].pop(0)
+    rp = realized_pnl(db_path, aid)
+    win_rate = round(wins / closed * 100, 1) if closed else 0.0
+    return {"accountId": aid, "name": base_name, "trades": closed, "winRate": win_rate, "realizedPnl": rp.get("realizedPnl", 0)}

@@ -617,6 +617,46 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 return
             self._respond_json(json.dumps({"as_of": as_of, "results": rows}).encode())
             return
+        if route == "/api/paper/run_backtest":
+            paper_trade.ensure_schema(self.database_path)
+            start_date = query.get("start_date", [None])[0]
+            end_date = query.get("end_date", [None])[0]
+            if not start_date or not end_date:
+                self._respond_json(json.dumps({"error": "start_date and end_date required"}).encode(), 400)
+                return
+            name = query.get("name", ["backtest_run"])[0]
+            try:
+                qty = int(query.get("qty", ["1"])[0])
+            except ValueError:
+                qty = 1
+            filters = {}
+            def _qf(key, cast):
+                v = query.get(key, [None])[0]
+                if v is None or v == "":
+                    return None
+                try:
+                    return cast(v)
+                except Exception:
+                    return None
+            rsi_max = _qf("rsi_max", float)
+            if rsi_max is not None: filters["rsi_max"] = rsi_max
+            range_pos_max = _qf("range_pos_max", float)
+            if range_pos_max is not None: filters["range_pos_max"] = range_pos_max
+            mom10_max = _qf("mom10_max", float)
+            if mom10_max is not None: filters["mom10_max"] = mom10_max
+            mom6m_min = _qf("mom6m_min", float)
+            if mom6m_min is not None: filters["mom6m_min"] = mom6m_min
+            for key in ("require_ema50", "require_sma200", "growth_screen"):
+                v = query.get(key, [None])[0]
+                if v is not None and v != "":
+                    filters[key] = v.lower() in ("1", "true", "yes")
+            try:
+                res = paper_trade.run_backtest(self.database_path, start_date, end_date, filters, account_name=name, qty=qty)
+            except Exception as exc:
+                self._respond_json(json.dumps({"error": str(exc)}).encode(), 400)
+                return
+            self._respond_json(json.dumps(res).encode())
+            return
 
         if route == "/api/news/dates":
             db = sqlite3.connect(self.database_path, timeout=30)

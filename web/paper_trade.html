@@ -66,6 +66,7 @@ th{color:#9ca3af}
       <label>End date: <input id="endDate" type="date" style="width:140px"></label>
     </span>
     <button id="scanBtn">Filter stocks</button>
+    <button id="backtestBtn" style="background:#7c3aed">Run backtest</button>
   </div>
   <div class="row">
     <label>Universe <select id="uBase" style="width:150px"><option value="base">Base universe</option><option value="none">No universe filter</option></select></label>
@@ -547,6 +548,50 @@ async function runScan(){
   }catch(e){document.getElementById('scanMsg').textContent='Error: '+e;}
 }
 document.getElementById('scanBtn').addEventListener('click', runScan);
+async function runBacktest(){
+  let sd=document.getElementById('startDate').value;
+  let ed=document.getElementById('endDate').value;
+  if(!sd||!ed){
+    const today=new Date();
+    ed=today.toISOString().slice(0,10);
+    const past=new Date(today.getTime()-30*86400000);
+    sd=past.toISOString().slice(0,10);
+    document.getElementById('startDate').value=sd;
+    document.getElementById('endDate').value=ed;
+  }
+  document.getElementById('scanMsg').textContent='Running backtest...';
+  const params=new URLSearchParams();
+  params.set('start_date', sd);
+  params.set('end_date', ed);
+  params.set('name', 'backtest_run');
+  params.set('qty', '1');
+  params.set('rsi_max', document.getElementById('fRsi').value);
+  params.set('range_pos_max', document.getElementById('fRange').value);
+  params.set('mom10_max', document.getElementById('fMom10').value);
+  params.set('mom6m_min', document.getElementById('fMom6').value);
+  params.set('require_ema50', document.getElementById('fEma').checked?'1':'0');
+  params.set('require_sma200', document.getElementById('fSma').checked?'1':'0');
+  params.set('growth_screen', document.getElementById('fGrowthScreen').checked?'1':'0');
+  const mcc=document.getElementById('fMcCat').value; if(mcc&&mcc!=='all') params.set('market_cap_category', mcc);
+  const mmin=document.getElementById('fMcMin').value; if(mmin) params.set('market_cap_min', mmin);
+  const mmax=document.getElementById('fMcMax').value; if(mmax) params.set('market_cap_max', mmax);
+  const sec=document.getElementById('fSector').value; if(sec&&sec!=='all') params.set('sector', sec);
+  const vmin=document.getElementById('fVolMin').value; if(vmin) params.set('volume_min', vmin);
+  const avmin=document.getElementById('fAvgVolMin').value; if(avmin) params.set('avg_volume_min', avmin);
+  try{
+    const r=await fetch('/api/paper/run_backtest?'+params.toString());
+    const data=await r.json();
+    if(data.error){document.getElementById('scanMsg').textContent=data.error;return;}
+    document.getElementById('scanMsg').textContent='Backtest done: '+data.name+' trades='+data.trades+' winRate='+data.winRate+'% profit='+data.realizedPnl;
+    // select new account
+    await loadAccounts();
+    const sel=document.getElementById('accountSel');
+    sel.value=data.accountId;
+    syncAccountMode();
+    refresh();
+  }catch(e){document.getElementById('scanMsg').textContent='Error: '+e;}
+}
+document.getElementById('backtestBtn').addEventListener('click', runBacktest);
 
 // Sell signals for holdings
 async function loadSellSignals(){
