@@ -659,6 +659,19 @@ def main() -> int:
     subprocess.run(promote_command, cwd=ROOT, check=True)
     print("Value preview rows promoted for publication.", flush=True)
 
+    # Refresh Growth inputs (Yahoo fundamentals) only when stale. --max-age-days
+    # skips symbols whose cached snapshot is still fresh, so no network fetch
+    # happens when data is already present.
+    try:
+        subprocess.run(
+            [sys.executable, "-u", "-m", "market_analytics.yahoo_fundamentals", "--max-age-days", "7"],
+            cwd=ROOT,
+            check=True,
+        )
+        print("Growth inputs refreshed (stale only).", flush=True)
+    except (subprocess.CalledProcessError, OSError) as error:
+        print(f"Growth input refresh failed ({error}); continuing with cached data.", flush=True)
+
     subprocess.run(
         [sys.executable, "-u", str(ROOT / "growth_ranking.py")],
         cwd=ROOT,
