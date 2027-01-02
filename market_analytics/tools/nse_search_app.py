@@ -433,6 +433,13 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             body = json.dumps(paper_trade.realized_pnl(self.database_path, aid)).encode()
             self._respond_json(body)
             return
+        if route == "/api/paper/account_filter":
+            paper_trade.ensure_schema(self.database_path)
+            aid = query.get("account_id", [None])[0]
+            aid = int(aid) if aid else None
+            body = json.dumps(paper_trade.account_filter(self.database_path, aid)).encode()
+            self._respond_json(body)
+            return
         if route == "/api/paper/reset":
             paper_trade.ensure_schema(self.database_path)
             aid = query.get("account_id", [None])[0]
@@ -484,8 +491,9 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             aid = int(aid_raw) if aid_raw else None
             td = query.get("trade_date", [None])[0]
             strat = query.get("strategy", [None])[0]
+            fd = query.get("filter_desc", [None])[0]
             try:
-                res = paper_trade.buy(self.database_path, sym, qty, account_id=aid, limit=limit, trade_date=td, strategy=strat)
+                res = paper_trade.buy(self.database_path, sym, qty, account_id=aid, limit=limit, trade_date=td, strategy=strat, filter_desc=fd)
             except (ValueError, Exception) as exc:
                 self._respond_json(json.dumps({"error": str(exc)}).encode(), 400)
                 return
@@ -503,8 +511,9 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             aid = int(aid_raw) if aid_raw else None
             td = query.get("trade_date", [None])[0]
             strat = query.get("strategy", [None])[0]
+            fd = query.get("filter_desc", [None])[0]
             try:
-                res = paper_trade.sell(self.database_path, sym, qty, account_id=aid, limit=limit, trade_date=td, strategy=strat)
+                res = paper_trade.sell(self.database_path, sym, qty, account_id=aid, limit=limit, trade_date=td, strategy=strat, filter_desc=fd)
             except (ValueError, Exception) as exc:
                 self._respond_json(json.dumps({"error": str(exc)}).encode(), 400)
                 return

@@ -224,6 +224,17 @@ async function loadAccounts(){
 }
 
 function accountId(){return document.getElementById('accountSel').value;}
+async function applyAccountFilter(){
+  const aid=accountId();
+  try{
+    const s=await api('/api/paper/account_filter?account_id='+aid);
+    if(s.rsi_entry!=null) document.getElementById('fRsi').value=s.rsi_entry;
+    if(s.rp_entry!=null) document.getElementById('fRange').value=s.rp_entry;
+    if(s.mom10_entry!=null) document.getElementById('fMom10').value=s.mom10_entry;
+    if(s.require_ema50!=null) document.getElementById('fEma').checked=!!s.require_ema50;
+    if(s.entry_above_sma200!=null) document.getElementById('fSma').checked=!!s.entry_above_sma200;
+  }catch(e){}
+}
 function accountMode(){const o=document.getElementById('accountSel').selectedOptions[0];return o?(o.dataset.mode||'paper'):'paper';}
 function syncMode(){
   const m=accountMode();
@@ -302,13 +313,13 @@ async function refresh(){
     });
   }
   let ohtml='<table><tr>';
-  const ocols=[{k:'created_at',l:'Time'},{k:'side',l:'Side'},{k:'symbol',l:'Symbol'},{k:'qty',l:'Qty'},{k:'price',l:'Price'},{k:'trade_date',l:'Date'},{k:'strategy',l:'Strategy'},{k:'status',l:'Status'}];
+  const ocols=[{k:'created_at',l:'Time'},{k:'side',l:'Side'},{k:'symbol',l:'Symbol'},{k:'qty',l:'Qty'},{k:'price',l:'Price'},{k:'trade_date',l:'Date'},{k:'strategy',l:'Strategy'},{k:'filter_desc',l:'Filter'},{k:'status',l:'Status'}];
   for(const c of ocols){
     ohtml+=`<th style="cursor:pointer" onclick="sortOrders('${c.k}')">${c.l}${orderSortKey===c.k?(orderSortDir>0?' ▲':' ▼'):''}</th>`;
   }
   ohtml+='</tr>';
   for(const row of rows){
-    ohtml+=`<tr><td>${(row.created_at||'').slice(0,19)}</td><td class="${row.side==='BUY'?'pos':'neg'}">${row.side}</td><td>${row.symbol}</td><td>${row.qty}</td><td>${row.price.toFixed(2)}</td><td>${row.trade_date||''}</td><td>${row.strategy||''}</td><td>${row.status}</td></tr>`;
+    ohtml+=`<tr><td>${(row.created_at||'').slice(0,19)}</td><td class="${row.side==='BUY'?'pos':'neg'}">${row.side}</td><td>${row.symbol}</td><td>${row.qty}</td><td>${row.price.toFixed(2)}</td><td>${row.trade_date||''}</td><td>${row.strategy||''}</td><td>${row.filter_desc||''}</td><td>${row.status}</td></tr>`;
   }
   ohtml+='</table>';
   if(rows.length===0) ohtml='<div class="empty">No orders</div>';
@@ -362,7 +373,7 @@ document.getElementById('rankBtn').addEventListener('click',async()=>{
   document.getElementById('orderMsg').textContent=parts.length?parts.join(' | '):'No rank data';
 });
 
-document.getElementById('accountSel').addEventListener('change',()=>{syncAccountMode();refresh();});
+document.getElementById('accountSel').addEventListener('change',()=>{syncAccountMode();applyAccountFilter();refresh();});
 
 document.getElementById('newAcctBtn').addEventListener('click',()=>{
   document.getElementById('acctName').value='';

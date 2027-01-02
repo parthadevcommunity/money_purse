@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import sqlite3
+import sys
 from datetime import datetime, timezone
+from pathlib import Path
 
 from market_analytics.tools.live_price import get_price as _live_price
 
@@ -49,6 +51,9 @@ def ensure_schema(db_path):
             if cols and "strategy" not in cols:
                 c.execute("ALTER TABLE paper_orders ADD COLUMN strategy TEXT")
                 c.commit()
+            if cols and "filter_desc" not in cols:
+                c.execute("ALTER TABLE paper_orders ADD COLUMN filter_desc TEXT")
+                c.commit()
         except Exception:
             pass
         c.executescript("""
@@ -72,6 +77,7 @@ def ensure_schema(db_path):
             status TEXT NOT NULL DEFAULT 'EXECUTED',
             trade_date TEXT,
             strategy TEXT,
+            filter_desc TEXT,
             created_at TEXT NOT NULL,
             executed_at TEXT,
             FOREIGN KEY (account_id) REFERENCES paper_accounts(id)
@@ -340,7 +346,7 @@ def price(db_path, symbol, trade_date=None):
     return p
 
 
-def buy(db_path, symbol, qty, account_id=None, limit=None, trade_date=None, force=False, strategy=None):
+def buy(db_path, symbol, qty, account_id=None, limit=None, trade_date=None, force=False, strategy=None, filter_desc=None):
     symbol = symbol.upper()
     if qty <= 0:
         raise ValueError("Quantity must be above 0")
@@ -384,8 +390,8 @@ def buy(db_path, symbol, qty, account_id=None, limit=None, trade_date=None, forc
                 (account_id, symbol, qty, exec_price, now),
             )
         c.execute(
-            "INSERT INTO paper_orders (account_id, symbol, side, qty, price, order_type, status, trade_date, strategy, created_at, executed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-            (account_id, symbol, "BUY", qty, exec_price, "LIMIT" if limit else "MKT", "EXECUTED", td, strategy, now, now),
+            "INSERT INTO paper_orders (account_id, symbol, side, qty, price, order_type, status, trade_date, strategy, filter_desc, created_at, executed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            (account_id, symbol, "BUY", qty, exec_price, "LIMIT" if limit else "MKT", "EXECUTED", td, strategy, filter_desc, now, now),
         )
         c.commit()
         return {"status": "EXECUTED", "side": "BUY", "symbol": symbol, "qty": qty, "price": exec_price, "tradeDate": td, "accountId": account_id}
@@ -393,7 +399,7 @@ def buy(db_path, symbol, qty, account_id=None, limit=None, trade_date=None, forc
         c.close()
 
 
-def sell(db_path, symbol, qty, account_id=None, limit=None, trade_date=None, force=False, strategy=None):
+def sell(db_path, symbol, qty, account_id=None, limit=None, trade_date=None, force=False, strategy=None, filter_desc=None):
     symbol = symbol.upper()
     if qty <= 0:
         raise ValueError("Quantity must be above 0")
@@ -421,8 +427,8 @@ def sell(db_path, symbol, qty, account_id=None, limit=None, trade_date=None, for
         else:
             c.execute("DELETE FROM paper_holdings WHERE account_id=? AND symbol=?", (account_id, symbol))
         c.execute(
-            "INSERT INTO paper_orders (account_id, symbol, side, qty, price, order_type, status, trade_date, strategy, created_at, executed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-            (account_id, symbol, "SELL", qty, exec_price, "LIMIT" if limit else "MKT", "EXECUTED", td, strategy, now, now),
+            "INSERT INTO paper_orders (account_id, symbol, side, qty, price, order_type, status, trade_date, strategy, filter_desc, created_at, executed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            (account_id, symbol, "SELL", qty, exec_price, "LIMIT" if limit else "MKT", "EXECUTED", td, strategy, filter_desc, now, now),
         )
         c.commit()
         return {"status": "EXECUTED", "side": "SELL", "symbol": symbol, "qty": qty, "price": exec_price, "tradeDate": td, "accountId": account_id}
@@ -939,3 +945,36 @@ def sell_signals(db_path, as_of_date, account_id=None):
             "indicators": ind,
         })
     return out
+
+
+def account_filter(db_path, account_id=None):
+    if account_id is None:
+        account_id = _default_account_id(db_path)
+    ensure_schema(db_path)
+    c = _conn(db_path)
+    try:
+        row = c.execute("SELECT name FROM paper_accounts WHERE id=?", (account_id,)).fetchone()
+    finally:
+        c.close()
+    name = row["name"] if row else ""
+    key = name.replace("_2", "")
+    variants = {}
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "market_analytics" / "momentum"))
+        import generate_variant_signals as gvs
+        variants = {v["key"]: v for v in gvs.VARIANTS}
+    except Exception:
+        pass
+    v = variants.get(key, {})
+    return {
+        "accountId": account_id,
+        "name": name,
+        "rsi_entry": v.get("rsi_entry"),
+        "rp_entry": v.get("rp_entry"),
+        "mom10_entry": v.get("mom10_entry"),
+        "require_ema50": v.get("require_ema50"),
+        "sell_rsi": v.get("sell_rsi"),
+        "bad_mom_exit": v.get("bad_mom_exit"),
+        "trend_exit": v.get("trend_exit"),
+        "entry_above_sma200": v.get("entry_above_sma200"),
+    }
