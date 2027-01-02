@@ -448,6 +448,50 @@ def follow_live_logs() -> int:
             stream.close()
 
 
+def _run_stage(label: str, cmd, log_rel: str, *, check: bool = True, cwd=None):
+    """Run a command, tee output to a per-stage log and stdout.
+
+    Preserves subprocess.run semantics: returns a CompletedProcess and
+    raises CalledProcessError when check=True and the command fails.
+    """
+    import subprocess as _sp
+    from pathlib import Path
+
+    log_path = ROOT / log_rel
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    if cwd is None:
+        cwd = ROOT
+    with open(log_path, "a", encoding="utf-8", buffering=1) as log_f:
+        proc = _sp.Popen(
+            cmd,
+            cwd=str(cwd),
+            stdout=_sp.PIPE,
+            stderr=_sp.STDOUT,
+            text=True,
+            bufsize=1,
+        )
+        collected = []
+        try:
+            for line in iter(proc.stdout.readline, ""):
+                collected.append(line)
+                try:
+                    log_f.write(line)
+                    log_f.flush()
+                except OSError:
+                    pass
+                try:
+                    sys.stdout.write(line)
+                    sys.stdout.flush()
+                except OSError:
+                    pass
+        finally:
+            proc.wait()
+        output = "".join(collected)
+    if check and proc.returncode != 0:
+        raise _sp.CalledProcessError(proc.returncode, cmd, output=output)
+    return _sp.CompletedProcess(cmd, proc.returncode, stdout=output, stderr="")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -526,11 +570,8 @@ def main() -> int:
     expected_market_date = latest_completed_market_date(now, holidays)
     record_run_status(expected_market_date=expected_market_date.isoformat())
     try:
-        subprocess.run(
-            [sys.executable, str(ROOT / "new_code_transcipt_load_only.py")],
-            cwd=ROOT,
-            check=True,
-        )
+        _run_stage("Momentum scanner", [sys.executable, str(ROOT / "new_code_transcipt_load_only.py")],
+                   "logs/pipeline-daily-momentum-scan.log", check=True)
     except (subprocess.CalledProcessError, OSError) as error:
         print(f"Momentum scanner failed ({error}); continuing with the Value refresh.", flush=True)
 
@@ -542,6 +583,12 @@ def main() -> int:
         from market_analytics.market_cap_backfill import backfill_market_cap_categories
 
         backfill = backfill_market_cap_categories()
+        try:
+            (ROOT / "logs" / "pipeline-daily-marketcap.log").parent.mkdir(parents=True, exist_ok=True)
+            with open(ROOT / "logs" / "pipeline-daily-marketcap.log", "a", encoding="utf-8") as _lf:
+                _lf.write(f"Market-cap backfill: {backfill}\n")
+        except OSError:
+            pass
         sectors = backfill["sectors"]
         print(
             "Market-cap backfill: "
@@ -611,17 +658,17 @@ def main() -> int:
     # Retry the Value pipeline a few times if another writer holds the DB lock.
     for attempt in range(4):
         try:
-            subprocess.run(value_command, cwd=ROOT, check=True, stderr=subprocess.PIPE, text=True)
+            _run_stage("Value pipeline", value_command, "logs/pipeline-daily-value.log", check=True)
             break
         except subprocess.CalledProcessError as error:
-            stderr = (error.stderr or "").lower()
-            if "locked" not in stderr:
-                if error.stderr:
-                    print(error.stderr, flush=True)
+            combined = ((error.stdout or "") + (error.stderr or "")).lower()
+            if "locked" not in combined:
+                if error.stdout:
+                    print(error.stdout, flush=True)
                 raise
             if attempt == 3:
-                if error.stderr:
-                    print(error.stderr, flush=True)
+                if error.stdout:
+                    print(error.stdout, flush=True)
                 raise
             # Wait longer on each retry. The value pipeline can hold the DB
             # for a long time, so the wait may exceed one hour in total.
@@ -656,83 +703,69 @@ def main() -> int:
     ]
     if latest_value_price_date:
         promote_command.extend(("--snapshot", latest_value_price_date))
-    subprocess.run(promote_command, cwd=ROOT, check=True)
+    _run_stage("Promote value rows", promote_command, "logs/pipeline-daily-value-promote.log", check=True)
     print("Value preview rows promoted for publication.", flush=True)
 
     # Refresh Growth inputs (Yahoo fundamentals) only when stale. --max-age-days
     # skips symbols whose cached snapshot is still fresh, so no network fetch
     # happens when data is already present.
     try:
-        subprocess.run(
-            [sys.executable, "-u", "-m", "market_analytics.yahoo_fundamentals", "--max-age-days", "7"],
-            cwd=ROOT,
-            check=True,
-        )
+        _run_stage("Growth inputs", [sys.executable, "-u", "-m", "market_analytics.yahoo_fundamentals", "--max-age-days", "7"],
+                   "logs/pipeline-daily-growth-inputs.log", check=True)
         print("Growth inputs refreshed (stale only).", flush=True)
     except (subprocess.CalledProcessError, OSError) as error:
         print(f"Growth input refresh failed ({error}); continuing with cached data.", flush=True)
 
-    subprocess.run(
-        [sys.executable, "-u", str(ROOT / "growth_ranking.py")],
-        cwd=ROOT,
-        check=True,
-    )
+    _run_stage("Growth ranking", [sys.executable, "-u", str(ROOT / "growth_ranking.py")],
+               "logs/pipeline-daily-growth-rank.log", check=True)
 
     # Download FII holdings (best-effort; NSE XBRL filings may not be available).
     try:
-        subprocess.run(
-            [sys.executable, "-u", str(ROOT / "market_analytics" / "momentum" / "download_fii_holdings.py")],
-            cwd=ROOT,
-            check=False,
-        )
+        _run_stage("FII holdings", [sys.executable, "-u", str(ROOT / "market_analytics" / "momentum" / "download_fii_holdings.py")],
+                   "logs/pipeline-daily-fii.log", check=False)
         print("FII holdings download attempted.", flush=True)
     except (subprocess.CalledProcessError, OSError) as error:
         print(f"FII holdings download failed ({error}); continuing.", flush=True)
 
     # Regenerate momentum signals (Buy/Sell/Hold) from the latest price data.
     try:
-        subprocess.run(
-            [sys.executable, "-u", str(ROOT / "market_analytics" / "momentum" / "generate_signals.py")],
-            cwd=ROOT,
-            check=True,
-        )
+        _run_stage("Momentum signals", [sys.executable, "-u", str(ROOT / "market_analytics" / "momentum" / "generate_signals.py")],
+                   "logs/pipeline-daily-signals.log", check=True)
         print("Momentum signals regenerated.", flush=True)
     except (subprocess.CalledProcessError, OSError) as error:
         print(f"Momentum signals generation failed ({error}); continuing.", flush=True)
 
     # Regenerate breakout stocks snapshot for the published page.
     try:
-        subprocess.run(
-            [sys.executable, "-u", "-m", "market_analytics.publishing.publish_breakout_stocks"],
-            cwd=ROOT,
-            check=True,
-        )
+        _run_stage("Breakout stocks", [sys.executable, "-u", "-m", "market_analytics.publishing.publish_breakout_stocks"],
+                   "logs/pipeline-daily-breakout.log", check=True)
         print("Breakout stocks snapshot regenerated.", flush=True)
     except (subprocess.CalledProcessError, OSError) as error:
         print(f"Breakout stocks regeneration failed ({error}); continuing.", flush=True)
 
     # Regenerate 52-week high snapshot for the published page.
     try:
-        subprocess.run(
-            [sys.executable, "-u", "-m", "market_analytics.publishing.publish_52w_high"],
-            cwd=ROOT,
-            check=True,
-        )
+        _run_stage("52-week high", [sys.executable, "-u", "-m", "market_analytics.publishing.publish_52w_high"],
+                   "logs/pipeline-daily-52wh.log", check=True)
         print("52-week high snapshot regenerated.", flush=True)
     except (subprocess.CalledProcessError, OSError) as error:
         print(f"52-week high regeneration failed ({error}); continuing.", flush=True)
 
     # Fetch concall transcripts triggered by new concall schedule announcements.
     try:
-        subprocess.run(
-            [sys.executable, "-u", str(ROOT / "scripts" / "fetch_concalls_from_news.py")],
-            cwd=ROOT,
-            check=True,
-        )
+        _run_stage("Concall fetch from news", [sys.executable, "-u", str(ROOT / "scripts" / "fetch_concalls_from_news.py")],
+                   "logs/pipeline-daily-concall-fetch.log", check=True)
         print("Concall fetch from news completed.", flush=True)
     except (subprocess.CalledProcessError, OSError) as error:
         print(f"Concall fetch from news failed ({error}); continuing.", flush=True)
 
+    _step_logs = {
+        "Search index": "logs/pipeline-daily-search-index.log",
+        "News tags": "logs/pipeline-daily-news-tags.log",
+        "Data quality": "logs/pipeline-daily-data-quality.log",
+        "Data manifest": "logs/pipeline-daily-manifest.log",
+        "News alerts": "logs/pipeline-daily-news-alerts.log",
+    }
     # Refresh the data quality table, the data manifest, and the alert log.
     for label, command in (
         (
@@ -761,7 +794,7 @@ def main() -> int:
         ),
     ):
         try:
-            subprocess.run(command, cwd=ROOT, check=True)
+            _run_stage(label, command, _step_logs.get(label, f"logs/pipeline-daily-{label.lower().replace(' ', '-')}.log"), check=True)
             print(f"{label} updated.", flush=True)
         except (subprocess.CalledProcessError, OSError) as error:
             print(f"{label} failed ({error}); continuing.", flush=True)
@@ -778,7 +811,7 @@ def main() -> int:
             flush=True,
         )
         return 3
-    subprocess.run([str(ROOT / "scripts" / "publish_ranks.sh")], cwd=ROOT, check=True)
+    _run_stage("Publish ranks", [str(ROOT / "scripts" / "publish_ranks.sh")], "logs/pipeline-daily-publish.log", check=True)
     record_run_status(status="success", published=True, momentum_snapshot=snapshot,
                       finished_at=datetime.now(INDIA_TZ).isoformat(), exit_code=0)
     print("Daily refresh and GitHub Pages publish completed.", flush=True)

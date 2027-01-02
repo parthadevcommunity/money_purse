@@ -1,0 +1,49 @@
+{
+  "growth": {
+    "title": "Growth",
+    "stages": [
+      {"name": "Fetch inputs", "cmd": ["python3", "-u", "-m", "market_analytics.yahoo_fundamentals", "--max-age-days", "7"], "log": "logs/pipeline-growth-fetch.log"},
+      {"name": "Rank", "cmd": ["python3", "-u", "growth_ranking.py"], "log": "logs/pipeline-growth-rank.log"},
+      {"name": "Publish", "cmd": ["python3", "-u", "-m", "market_analytics.publishing.publish_growth_ranks"], "log": "logs/pipeline-growth-publish.log"}
+    ]
+  },
+  "value": {
+    "title": "Value",
+    "stages": [
+      {"name": "Population pipeline", "cmd": ["python3", "-u", "-m", "market_analytics.value.population_pipeline", "--step", "all"], "log": "logs/pipeline-value-populate.log"},
+      {"name": "Promote rows", "cmd": ["python3", "-u", "-m", "market_analytics.value.promote_value_rows", "--apply"], "log": "logs/pipeline-value-promote.log"},
+      {"name": "Publish", "cmd": ["python3", "-u", "-m", "market_analytics.publishing.publish_value_ranks"], "log": "logs/pipeline-value-publish.log"}
+    ]
+  },
+  "momentum": {
+    "title": "Momentum",
+    "stages": [
+      {"name": "Scanner", "cmd": ["python3", "-u", "new_code_transcipt_load_only.py"], "log": "logs/pipeline-momentum-scan.log"},
+      {"name": "Signals", "cmd": ["python3", "-u", "market_analytics/momentum/generate_signals.py"], "log": "logs/pipeline-momentum-signals.log"},
+      {"name": "Publish breakout", "cmd": ["python3", "-u", "-m", "market_analytics.publishing.publish_breakout_stocks"], "log": "logs/pipeline-momentum-breakout.log"},
+      {"name": "Publish 52-week high", "cmd": ["python3", "-u", "-m", "market_analytics.publishing.publish_52w_high"], "log": "logs/pipeline-momentum-52wh.log"}
+    ]
+  },
+  "daily_refresh": {
+    "title": "Daily refresh",
+    "stages": [
+      {"name": "Momentum scanner", "cmd": ["python3", "-u", "new_code_transcipt_load_only.py"], "log": "logs/pipeline-daily-momentum-scan.log"},
+      {"name": "Market-cap backfill", "cmd": ["python3", "-u", "-c", "from market_analytics.market_cap_backfill import backfill_market_cap_categories; import json; print(json.dumps(backfill_market_cap_categories()))"], "log": "logs/pipeline-daily-marketcap.log"},
+      {"name": "Value pipeline", "cmd": ["python3", "-u", "-m", "market_analytics.value.population_pipeline", "--step", "all"], "log": "logs/pipeline-daily-value.log"},
+      {"name": "Promote value rows", "cmd": ["python3", "-u", "-m", "market_analytics.value.promote_value_rows", "--apply"], "log": "logs/pipeline-daily-value-promote.log"},
+      {"name": "Growth inputs", "cmd": ["python3", "-u", "-m", "market_analytics.yahoo_fundamentals", "--max-age-days", "7"], "log": "logs/pipeline-daily-growth-inputs.log"},
+      {"name": "Growth ranking", "cmd": ["python3", "-u", "growth_ranking.py"], "log": "logs/pipeline-daily-growth-rank.log"},
+      {"name": "FII holdings", "cmd": ["python3", "-u", "market_analytics/momentum/download_fii_holdings.py"], "log": "logs/pipeline-daily-fii.log"},
+      {"name": "Momentum signals", "cmd": ["python3", "-u", "market_analytics/momentum/generate_signals.py"], "log": "logs/pipeline-daily-signals.log"},
+      {"name": "Breakout stocks", "cmd": ["python3", "-u", "-m", "market_analytics.publishing.publish_breakout_stocks"], "log": "logs/pipeline-daily-breakout.log"},
+      {"name": "52-week high", "cmd": ["python3", "-u", "-m", "market_analytics.publishing.publish_52w_high"], "log": "logs/pipeline-daily-52wh.log"},
+      {"name": "Concall fetch from news", "cmd": ["python3", "-u", "scripts/fetch_concalls_from_news.py"], "log": "logs/pipeline-daily-concall-fetch.log"},
+      {"name": "Search index rebuild", "cmd": ["python3", "-u", "-m", "market_analytics.tools.nse_search_index", "--rebuild"], "log": "logs/pipeline-daily-search-index.log"},
+      {"name": "News tags retag", "cmd": ["python3", "-u", "-m", "market_analytics.tools.news_schema", "--retag"], "log": "logs/pipeline-daily-news-tags.log"},
+      {"name": "Data quality", "cmd": ["python3", "-u", "-m", "market_analytics.tools.quality_views", "--views", "--refresh"], "log": "logs/pipeline-daily-data-quality.log"},
+      {"name": "Data manifest", "cmd": ["python3", "-u", "-m", "market_analytics.tools.data_manifest"], "log": "logs/pipeline-daily-manifest.log"},
+      {"name": "News alerts", "cmd": ["python3", "-u", "-m", "market_analytics.tools.news_alerts", "--write", "--deliver"], "log": "logs/pipeline-daily-news-alerts.log"},
+      {"name": "Publish ranks", "cmd": ["python3", "-u", "scripts/publish_ranks.sh"], "log": "logs/pipeline-daily-publish.log"}
+    ]
+  }
+}

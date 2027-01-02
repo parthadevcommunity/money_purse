@@ -1,0 +1,76 @@
+{
+  "tag_daemon": {
+    "type": "manual",
+    "cmd": [
+      "python3",
+      "-u",
+      "scripts/run_news_llm_tag_daemon.py"
+    ],
+    "log": "logs/news_llm_tag_daemon.log"
+  },
+  "rag_summary": {
+    "type": "manual",
+    "cmd": [
+      "python3",
+      "-u",
+      "scripts/run_concall_rag_summary_all.py"
+    ],
+    "log": "logs/concall_rag_summary_all.log"
+  },
+  "rag_summary_parallel": {
+    "type": "manual",
+    "cmd": [
+      "python3",
+      "-u",
+      "scripts/run_concall_rag_summary_parallel.py",
+      "--workers",
+      "2"
+    ],
+    "log": "logs/concall_rag_summary_parallel.log"
+  },
+  "llm_batch": {
+    "type": "manual",
+    "cmd": [
+      "python3",
+      "-u",
+      "scripts/run_concall_llm_all.py"
+    ],
+    "log": "logs/concall_llm_all.log"
+  },
+  "parallel_llm": {
+    "type": "manual",
+    "cmd": [
+      "python3",
+      "-u",
+      "scripts/run_concall_llm_parallel.py",
+      "--workers",
+      "3"
+    ],
+    "log": "logs/concall_llm_parallel.log"
+  },
+  "news_poller_nse": {
+    "type": "launchd",
+    "label": "com.parthadevcommunity.moneypurse.poll-nse",
+    "plist": "com.parthadevcommunity.moneypurse.poll-nse.plist"
+  },
+  "news_poller_bse": {
+    "type": "launchd",
+    "label": "com.parthadevcommunity.moneypurse.poll-bse",
+    "plist": "com.parthadevcommunity.moneypurse.poll-bse.plist"
+  },
+  "news_poller_trendlyne": {
+    "type": "launchd",
+    "label": "com.parthadevcommunity.moneypurse.poll-trendlyne",
+    "plist": "com.parthadevcommunity.moneypurse.poll-trendlyne.plist"
+  },
+  "news_poller_telegram": {
+    "type": "launchd",
+    "label": "com.parthadevcommunity.moneypurse.poll-telegram",
+    "plist": "com.parthadevcommunity.moneypurse.poll-telegram.plist"
+  },
+  "news_poller_twitter": {
+    "type": "launchd",
+    "label": "com.parthadevcommunity.moneypurse.poll-twitter",
+    "plist": "com.parthadevcommunity.moneypurse.poll-twitter.plist"
+  }
+}

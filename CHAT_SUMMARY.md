@@ -631,3 +631,12 @@ Read this file at the start of a new session. It keeps the project context so th
 - Added docs/project-audit-2027-01-02.md: junk code, improvements, README gaps, RAG/LLM explanation, daemons and processes, UI features, verification work, Git Pages map, daily refresh, breakout, rank graphs, and the rank visibility bug.
 - No code changes. App and daemons left running.
 - Open: rank visibility bug not reproduced in a browser; untracked scripts uncommitted.
+
+## 2027-01-02 - Pipeline UI
+
+- Added config/pipelines.json (Growth, Value, Momentum, Daily refresh) with staged commands and per-stage logs.
+- Added market_analytics/pipelines.py and scripts/run_pipeline.py for running pipelines with per-stage tee logging.
+- Added /api/pipelines and /api/pipeline/run endpoints; pipeline stage logs registered in /api/log.
+- Added Pipelines section to Backend status view in web/nse_search.html (stage status, Run button, View log).
+- daily_refresh_publish.py now tees each subprocess to its own per-stage log file (functionality unchanged).
+- Verified: py_compile all changed files; /api/pipelines returns 4 pipelines; JS syntax OK.

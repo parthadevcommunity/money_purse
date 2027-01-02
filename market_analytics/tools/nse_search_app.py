@@ -328,8 +328,37 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 return
             starting = query.get("starting_cash", [""])[0].strip()
             starting = float(starting) if starting else paper_trade.STARTING_CASH
+            mode = query.get("mode", ["paper"])[0].strip() or "paper"
+            start_date = query.get("start_date", [""])[0].strip() or None
+            end_date = query.get("end_date", [""])[0].strip() or None
             try:
-                res = paper_trade.create_account(self.database_path, name, starting)
+                res = paper_trade.create_account(self.database_path, name, starting, mode, start_date, end_date)
+            except Exception as exc:
+                self._respond_json(json.dumps({"error": str(exc)}).encode(), 400)
+                return
+            self._respond_json(json.dumps(res).encode())
+            return
+        if route == "/api/paper/account/delete":
+            aid = query.get("account_id", [None])[0]
+            if not aid:
+                self._respond_json(json.dumps({"error": "account_id required"}).encode(), 400)
+                return
+            try:
+                res = paper_trade.delete_account(self.database_path, int(aid))
+            except Exception as exc:
+                self._respond_json(json.dumps({"error": str(exc)}).encode(), 400)
+                return
+            self._respond_json(json.dumps(res).encode())
+            return
+        if route == "/api/paper/ranks":
+            paper_trade.ensure_schema(self.database_path)
+            sym = query.get("symbol", [""])[0].strip().upper()
+            if not sym:
+                self._respond_json(json.dumps({"error": "symbol required"}).encode(), 400)
+                return
+            as_of = query.get("date", [None])[0]
+            try:
+                res = paper_trade.ranks(self.database_path, sym, as_of)
             except Exception as exc:
                 self._respond_json(json.dumps({"error": str(exc)}).encode(), 400)
                 return
@@ -399,6 +428,17 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             body = json.dumps({"symbols": [r[0] for r in rows]}).encode()
             self._respond_json(body)
             return
+        if route == "/api/paper/filter_options":
+            db = sqlite3.connect(self.database_path, timeout=30)
+            db.row_factory = sqlite3.Row
+            try:
+                sectors = [r[0] for r in db.execute("SELECT DISTINCT sector FROM stock_classifications WHERE sector IS NOT NULL AND TRIM(sector)<>'' ORDER BY sector").fetchall()]
+                caps = [r[0] for r in db.execute("SELECT DISTINCT category FROM market_cap_categories ORDER BY category").fetchall()]
+            finally:
+                db.close()
+            body = json.dumps({"sectors": sectors, "market_cap_categories": caps}).encode()
+            self._respond_json(body)
+            return
         if route == "/api/paper/buy":
             sym = query.get("symbol", [""])[0].strip().upper()
             try:
@@ -455,6 +495,83 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 self._respond_json(json.dumps({"error": str(exc)}).encode(), 400)
                 return
             self._respond_json(json.dumps(res).encode())
+            return
+
+        if route == "/api/paper/scan":
+            paper_trade.ensure_schema(self.database_path)
+            mode = (query.get("mode", ["paper"])[0] or "paper").lower()
+            start_date = query.get("start_date", [None])[0]
+            end_date = query.get("end_date", [None])[0] or query.get("as_of", [None])[0]
+            if mode == "backtest":
+                if not start_date or not end_date:
+                    self._respond_json(json.dumps({"error": "start_date and end_date required for backtest (YYYY-MM-DD)"}).encode(), 400)
+                    return
+            else:
+                if not end_date:
+                    import datetime as _dmod
+                    end_date = _dmod.date.today().isoformat()
+            if not end_date:
+                self._respond_json(json.dumps({"error": "end_date required (YYYY-MM-DD)"}).encode(), 400)
+                return
+            filters = {}
+            if start_date:
+                filters["start_date"] = start_date
+            def _qf(key, cast):
+                v = query.get(key, [None])[0]
+                if v is None or v == "":
+                    return None
+                try:
+                    return cast(v)
+                except Exception:
+                    return None
+            rsi_max = _qf("rsi_max", float)
+            if rsi_max is not None: filters["rsi_max"] = rsi_max
+            range_pos_max = _qf("range_pos_max", float)
+            if range_pos_max is not None: filters["range_pos_max"] = range_pos_max
+            mom10_max = _qf("mom10_max", float)
+            if mom10_max is not None: filters["mom10_max"] = mom10_max
+            mom6m_min = _qf("mom6m_min", float)
+            if mom6m_min is not None: filters["mom6m_min"] = mom6m_min
+            for key in ("require_ema50", "require_sma200"):
+                v = query.get(key, [None])[0]
+                if v is not None and v != "":
+                    filters[key] = v.lower() in ("1", "true", "yes")
+            for key in ("market_cap_category", "sector"):
+                v = query.get(key, [None])[0]
+                if v is not None and v != "" and v.lower() != "all":
+                    filters[key] = v
+            for key, cast in (("market_cap_min", float), ("market_cap_max", float), ("volume_min", float), ("avg_volume_min", float)):
+                v = _qf(key, cast)
+                if v is not None:
+                    filters[key] = v
+            for key in ("mom_rank_max", "value_rank_max", "growth_rank_max"):
+                v = _qf(key, int)
+                if v is not None:
+                    filters[key] = v
+            rd = query.get("rank_date", [None])[0]
+            if rd:
+                filters["rank_date"] = rd
+            try:
+                rows = paper_trade.scan_entry_signals(self.database_path, end_date, filters)
+            except Exception as exc:
+                self._respond_json(json.dumps({"error": str(exc)}).encode(), 400)
+                return
+            self._respond_json(json.dumps({"start_date": start_date, "end_date": end_date, "count": len(rows), "results": rows, "filters": filters}).encode())
+            return
+        if route == "/api/paper/sell_signals":
+            paper_trade.ensure_schema(self.database_path)
+            as_of = query.get("as_of", [None])[0]
+            if not as_of:
+                self._respond_json(json.dumps({"error": "as_of required (YYYY-MM-DD)"}).encode(), 400)
+                return
+            aid = query.get("account_id", [None])[0]
+            aid = int(aid) if aid else None
+            try:
+                rows = paper_trade.sell_signals(self.database_path, as_of, aid)
+            except Exception as exc:
+                self._respond_json(json.dumps({"error": str(exc)}).encode(), 400)
+                return
+            self._respond_json(json.dumps({"as_of": as_of, "results": rows}).encode())
             return
 
         if route == "/api/news/dates":
@@ -1341,6 +1458,26 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             self._respond_json(json.dumps({"ok": ok, "message": msg}).encode())
             return
 
+        if route == "/api/daemons/pause":
+            ok, msg = self._pause_all_daemons()
+            self._respond_json(json.dumps({"ok": ok, "message": msg, "paused": True}).encode())
+            return
+
+        if route == "/api/daemons/resume":
+            ok, msg = self._resume_all_daemons()
+            self._respond_json(json.dumps({"ok": ok, "message": msg, "paused": False}).encode())
+            return
+
+        if route == "/api/pipelines":
+            self._respond_json(json.dumps(self._pipeline_status()).encode())
+            return
+
+        if route == "/api/pipeline/run":
+            name = query.get("name", [""])[0].strip()
+            ok, msg = self._start_pipeline(name)
+            self._respond_json(json.dumps({"ok": ok, "message": msg}).encode())
+            return
+
         if route == "/api/log":
             name = query.get("name", [""])[0].strip()
             lines = int((query.get("lines") or ["50"])[0])
@@ -1357,6 +1494,17 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 "llm_batch": "logs/concall_llm_all.log",
                 "tag_daemon": "logs/news_llm_tag_daemon.log",
             }
+            # Add pipeline stage logs dynamically.
+            _defs = getattr(self, "_PIPELINE_DEFS", None)
+            if _defs is None:
+                _defs = _PIPELINE_DEFS if "_PIPELINE_DEFS" in globals() else {}
+            for _pk, _info in (_defs or {}).items():
+                for _st in _info.get("stages", []):
+                    _log_rel = _st.get("log")
+                    if _log_rel:
+                        _safe = _st["name"].replace(" ", "_").replace("/", "-")
+                        log_map[f"pipeline-{_pk}-{_safe}"] = _log_rel
+                        log_map[f"pipeline-{_pk}-{_st['name']}"] = _log_rel
             if name not in log_map:
                 self._respond_json(json.dumps({"error": "unknown log"}).encode(), status=400)
                 return
@@ -1913,6 +2061,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 return
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -2138,58 +2287,94 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             }
         return result
 
-    _DAEMON_DEFS = {
-        "tag_daemon": {
-            "type": "manual",
-            "cmd": ["python3", "-u", "scripts/run_news_llm_tag_daemon.py"],
-            "log": "logs/news_llm_tag_daemon.log",
-        },
-        "rag_summary": {
-            "type": "manual",
-            "cmd": ["python3", "-u", "scripts/run_concall_rag_summary_all.py"],
-            "log": "logs/concall_rag_summary_all.log",
-        },
-        "rag_summary_parallel": {
-            "type": "manual",
-            "cmd": ["python3", "-u", "scripts/run_concall_rag_summary_parallel.py", "--workers", "2"],
-            "log": "logs/concall_rag_summary_parallel.log",
-        },
-        "llm_batch": {
-            "type": "manual",
-            "cmd": ["python3", "-u", "scripts/run_concall_llm_all.py"],
-            "log": "logs/concall_llm_all.log",
-        },
-        "parallel_llm": {
-            "type": "manual",
-            "cmd": ["python3", "-u", "scripts/run_concall_llm_parallel.py", "--workers", "3"],
-            "log": "logs/concall_llm_parallel.log",
-        },
-        "news_poller_nse": {
-            "type": "launchd",
-            "label": "com.parthadevcommunity.moneypurse.poll-nse",
-            "plist": "com.parthadevcommunity.moneypurse.poll-nse.plist",
-        },
-        "news_poller_bse": {
-            "type": "launchd",
-            "label": "com.parthadevcommunity.moneypurse.poll-bse",
-            "plist": "com.parthadevcommunity.moneypurse.poll-bse.plist",
-        },
-        "news_poller_trendlyne": {
-            "type": "launchd",
-            "label": "com.parthadevcommunity.moneypurse.poll-trendlyne",
-            "plist": "com.parthadevcommunity.moneypurse.poll-trendlyne.plist",
-        },
-        "news_poller_telegram": {
-            "type": "launchd",
-            "label": "com.parthadevcommunity.moneypurse.poll-telegram",
-            "plist": "com.parthadevcommunity.moneypurse.poll-telegram.plist",
-        },
-        "news_poller_twitter": {
-            "type": "launchd",
-            "label": "com.parthadevcommunity.moneypurse.poll-twitter",
-            "plist": "com.parthadevcommunity.moneypurse.poll-twitter.plist",
-        },
-    }
+    import json as _json
+    import os as _os
+    _cfg_path = _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.dirname(__file__))), "config", "daemons.json")
+    try:
+        with open(_cfg_path) as _f:
+            _DAEMON_DEFS = _json.load(_f)
+    except (OSError, ValueError):
+        _DAEMON_DEFS = {}
+
+    # Load pipeline definitions (Growth, Value, Momentum, Daily refresh).
+    import json as _json2
+    import os as _os2
+    _pipe_path = _os2.path.join(
+        _os2.path.dirname(_os2.path.dirname(_os2.path.dirname(__file__))),
+        "config", "pipelines.json",
+    )
+    try:
+        with open(_pipe_path) as _f:
+            _PIPELINE_DEFS = _json2.load(_f)
+    except (OSError, ValueError):
+        _PIPELINE_DEFS = {}
+
+    def _daemon_pause_path(self):
+        from pathlib import Path
+        return ROOT / "reports" / "daemon_pause_state.json"
+
+    def _daemon_paused_state(self) -> dict:
+        import json
+        from pathlib import Path
+        p = self._daemon_pause_path()
+        if not p.exists():
+            return {"paused": False, "running_before": []}
+        try:
+            d = json.loads(p.read_text(encoding="utf-8"))
+            if not isinstance(d, dict):
+                return {"paused": False, "running_before": []}
+            d.setdefault("paused", False)
+            d.setdefault("running_before", [])
+            return d
+        except (OSError, ValueError):
+            return {"paused": False, "running_before": []}
+
+    def _pause_all_daemons(self) -> tuple[bool, str]:
+        import json
+        st = self._daemon_paused_state()
+        if st.get("paused"):
+            return True, "Already paused"
+        status = self._daemon_status()
+        running_names = [n for n, info in status.items() if info.get("running")]
+        stopped = []
+        for name in running_names:
+            try:
+                self._stop_daemon(name)
+                stopped.append(name)
+            except Exception:
+                pass
+        new_state = {
+            "paused": True,
+            "paused_at": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(timespec="seconds"),
+            "running_before": stopped,
+        }
+        try:
+            self._daemon_pause_path().parent.mkdir(parents=True, exist_ok=True)
+            self._daemon_pause_path().write_text(json.dumps(new_state, indent=2), encoding="utf-8")
+        except OSError:
+            pass
+        return True, f"Paused {len(stopped)} daemon(s)"
+
+    def _resume_all_daemons(self) -> tuple[bool, str]:
+        import json
+        st = self._daemon_paused_state()
+        if not st.get("paused"):
+            return True, "Not paused"
+        names = st.get("running_before", []) or []
+        # Clear paused flag first so _start_daemon is not blocked.
+        try:
+            self._daemon_pause_path().write_text(json.dumps({"paused": False, "running_before": []}, indent=2), encoding="utf-8")
+        except OSError:
+            pass
+        started = []
+        for name in names:
+            try:
+                ok, _ = self._start_daemon(name)
+                if ok:
+                    started.append(name)
+            except Exception:
+                pass
+        return True, f"Resumed {len(started)} daemon(s)"
 
     def _stop_daemon(self, name: str) -> tuple[bool, str]:
         import os
@@ -2243,6 +2428,8 @@ class NseSearchHandler(BaseHTTPRequestHandler):
         import subprocess
         import sys
 
+        if self._daemon_paused_state().get("paused"):
+            return False, "Paused: resume daemons first"
         if name not in self._DAEMON_DEFS:
             return False, f"Unknown daemon: {name}"
         d = self._DAEMON_DEFS[name]
@@ -2271,6 +2458,104 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 return True, f"Started {name} via screen"
             except (OSError, subprocess.SubprocessError) as e:
                 return False, str(e)
+
+    def _pipeline_status(self) -> dict:
+        """Return status of configured pipelines and their stages."""
+        import os
+        import subprocess
+        from pathlib import Path
+
+        defs = getattr(self, "_PIPELINE_DEFS", None)
+        if defs is None:
+            defs = _PIPELINE_DEFS if "_PIPELINE_DEFS" in globals() else {}
+        result = {}
+        for key, info in (defs or {}).items():
+            stages = []
+            for stage in info.get("stages", []):
+                name = stage["name"]
+                log_rel = stage.get("log", "")
+                log_path = ROOT / log_rel if log_rel else None
+                # Check if the stage command is currently running.
+                running = False
+                pid = None
+                # Build a distinctive signature from the command so module-based
+                # commands (python -m ...) are also detected.
+                signature = None
+                for part in stage.get("cmd", []):
+                    if "backfill_market_cap" in part:
+                        signature = "backfill_market_cap"
+                        break
+                    if part in ("python3", "python", "-u", "-m", "-c"):
+                        continue
+                    if part.startswith("-"):
+                        continue
+                    if "market_analytics" in part or ".py" in part or ".sh" in part or "_" in part:
+                        signature = part.split("/")[-1]
+                        break
+                if signature:
+                    try:
+                        out = subprocess.run(
+                            ["ps", "aux"], capture_output=True, text=True, timeout=5
+                        ).stdout
+                        for line in out.splitlines():
+                            if signature in line and "grep" not in line and "nse_search_app" not in line and "run_pipeline" not in line:
+                                # Exclude the screen/login wrapper lines; prefer the python process.
+                                if "python" in line.lower():
+                                    cols = line.split()
+                                    if len(cols) >= 2:
+                                        try:
+                                            pid = int(cols[1])
+                                            running = True
+                                            break
+                                        except ValueError:
+                                            pass
+                    except (OSError, subprocess.SubprocessError):
+                        pass
+                # Read last log line.
+                last_log = ""
+                if log_path and log_path.exists():
+                    try:
+                        with log_path.open("r", encoding="utf-8", errors="replace") as f:
+                            lines = f.readlines()
+                        if lines:
+                            last_log = lines[-1].strip()[:200]
+                    except OSError:
+                        pass
+                stages.append({
+                    "name": name,
+                    "running": running,
+                    "pid": pid,
+                    "log": log_rel,
+                    "last_log": last_log,
+                })
+            result[key] = {
+                "title": info.get("title", key),
+                "running": any(s["running"] for s in stages),
+                "stages": stages,
+            }
+        return result
+
+    def _start_pipeline(self, name: str) -> tuple[bool, str]:
+        import os
+        import subprocess
+        import sys
+
+        defs = getattr(self, "_PIPELINE_DEFS", None)
+        if defs is None:
+            defs = _PIPELINE_DEFS if "_PIPELINE_DEFS" in globals() else {}
+        if name not in (defs or {}):
+            return False, f"Unknown pipeline: {name}"
+        try:
+            screen_name = f"pipeline-{name}"
+            env = "export PATH=/Library/Frameworks/Python.framework/Versions/3.12/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin; export PYTHONPATH=" + str(ROOT)
+            cmd_str = env + " && cd " + str(ROOT) + " && " + sys.executable + " scripts/run_pipeline.py " + name + " >> logs/pipeline-" + name + "-run.log 2>&1"
+            subprocess.run(
+                ["screen", "-dmS", screen_name, "bash", "-c", cmd_str],
+                capture_output=True, text=True, timeout=10,
+            )
+            return True, f"Started pipeline {name} via screen"
+        except (OSError, subprocess.SubprocessError) as e:
+            return False, str(e)
 
     def _memory_usage(self) -> dict:
         """Return system and money_purse process memory usage."""
@@ -2378,6 +2663,8 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 "running": _refresh_pid(),
             },
             "daemons": self._daemon_status(),
+            "daemon_paused": self._daemon_paused_state().get("paused", False),
+            "paused_daemons": self._daemon_paused_state().get("running_before", []),
             "memory": self._memory_usage(),
             "backtest": {
                 "running": _backtest_pid(),

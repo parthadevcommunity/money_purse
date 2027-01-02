@@ -1116,9 +1116,10 @@ def run_scanner():
     results = []
     today_date = datetime.now(INDIA_TZ).date()
     if today_date.weekday() >= 5:
-        raise SystemExit(
+        print(
             f"Skipping Momentum scan: {today_date} is a weekend, not an NSE trading session."
         )
+        raise SystemExit(0)
     today = today_date.isoformat()
     price_db = open_price_database()
     try:

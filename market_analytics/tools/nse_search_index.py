@@ -8,6 +8,7 @@ canonical symbol, with a full-text index on company name for fast search.
 from __future__ import annotations
 
 import argparse
+import re
 import json
 import sqlite3
 import time
@@ -58,6 +59,55 @@ def _rebuild_fts(db: sqlite3.Connection) -> None:
     db.commit()
 
 
+_LEGAL_WORDS = ("limited", "ltd", "inc", "corp", "corporation", "company", "co", "llp")
+
+
+def _alias_variants(company: str, symbol: str) -> list[str]:
+    """Generate search/tag aliases from a company name.
+
+    Handles common variations: spaces, "Ltd" vs "Limited", short forms,
+    leading "The", and the ticker itself.
+    """
+    out: list[str] = []
+    if symbol:
+        out.append(symbol)
+    name = (company or "").strip()
+    if not name:
+        return out
+    out.append(name)
+    # Lower-case working copy.
+    low = name.lower()
+    # Without leading "The".
+    if low.startswith("the "):
+        out.append(name[4:].strip())
+    # Without legal suffix.
+    words = low.split()
+    core = [w for w in words if w.strip(".,") not in _LEGAL_WORDS]
+    if core and core != words:
+        out.append(" ".join(core).title())
+        # Also Title-Case original core words.
+    # Short form: first two meaningful words.
+    if len(core) >= 2:
+        out.append(" ".join(core[:2]).title())
+    if len(core) >= 1:
+        out.append(core[0].title())
+    # Collapse multiple spaces.
+    out.append(re.sub(r"\s+", " ", name).strip())
+    # Dedupe case-insensitively.
+    seen = set()
+    result = []
+    for a in out:
+        a = a.strip()
+        if not a:
+            continue
+        key = a.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        result.append(a)
+    return result
+
+
 def build_index(db: sqlite3.Connection) -> dict[str, int]:
     """Populate the index from value_stock_universe (and classifications)."""
     ensure_schema(db)
@@ -96,8 +146,14 @@ def build_index(db: sqlite3.Connection) -> dict[str, int]:
         if not sym:
             continue
         sec = sector or sector_by_symbol.get(sym)
-        # Common ticker aliases: normalise dotted/variant forms to the same symbol.
-        aliases = existing_aliases.get(sym, sym)
+        # Generate aliases covering name variations (spaces, Ltd vs Limited, short
+        # forms, leading "The"). Preserve any LLM/manual aliases already stored.
+        generated = ", ".join(_alias_variants(company or "", sym))
+        prev = existing_aliases.get(sym, "")
+        if prev and prev != sym:
+            aliases = prev + ", " + generated
+        else:
+            aliases = generated
         db.execute(
             """INSERT INTO nse_search_index(symbol, company, sector, aliases, partition, updated_at)
                VALUES(?,?,?,?,?,?)

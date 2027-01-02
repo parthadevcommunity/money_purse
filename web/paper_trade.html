@@ -32,6 +32,7 @@ th{color:#9ca3af}
     <strong>Account:</strong>
     <select id="accountSel" style="width:180px"></select>
     <button id="newAcctBtn" style="background:#374151">+ New account</button>
+    <button id="delAcctBtn" style="background:#7f1d1d">Delete account</button>
     <button id="resetBtn" style="background:#7f1d1d">Reset</button>
   </div>
   <div class="row">
@@ -52,8 +53,56 @@ th{color:#9ca3af}
     <input id="tradeDate" type="date" style="width:140px" title="Trade date (leave empty for today)">
     <button id="placeBtn">Place Order</button>
     <button id="priceBtn" style="background:#374151">Get Price</button>
+    <button id="rankBtn" style="background:#374151">Ranks</button>
   </div>
   <div id="orderMsg" style="font-size:12px;color:#9ca3af"></div>
+</div>
+
+<div class="card">
+  <h3 style="margin:0 0 8px;font-size:14px">Stock filter</h3>
+  <div class="row">
+    <span id="dateRangeWrap" style="display:none">
+      <label>Start date: <input id="startDate" type="date" style="width:140px"></label>
+      <label>End date: <input id="endDate" type="date" style="width:140px"></label>
+    </span>
+    <button id="scanBtn">Filter stocks</button>
+  </div>
+  <details style="margin-bottom:8px">
+    <summary style="cursor:pointer;color:#9ca3af;font-size:12px">Filters</summary>
+    <div class="row" style="margin-top:8px">
+      <label>RSI max <input id="fRsi" type="number" value="100" style="width:60px"></label>
+      <label>RangePos max <input id="fRange" type="number" value="100" style="width:60px"></label>
+      <label>Mom10 max <input id="fMom10" type="number" value="999" style="width:60px"></label>
+      <label>Mom6m min <input id="fMom6" type="number" value="-999" style="width:60px"></label>
+    </div>
+    <div class="row">
+      <label><input id="fEma" type="checkbox"> EMA50 (close above)</label>
+      <label><input id="fSma" type="checkbox"> SMA200 (close above)</label>
+    </div>
+    <div class="row">
+      <label>Market cap category <select id="fMcCat" style="width:120px"><option value="all">All</option></select></label>
+      <label>Min mkt cap (Cr) <input id="fMcMin" type="number" style="width:90px"></label>
+      <label>Max mkt cap (Cr) <input id="fMcMax" type="number" style="width:90px"></label>
+    </div>
+    <div class="row">
+      <label>Sector <select id="fSector" style="width:160px"><option value="all">All</option></select></label>
+      <label>Min volume <input id="fVolMin" type="number" style="width:90px"></label>
+      <label>Min avg vol (20d) <input id="fAvgVolMin" type="number" style="width:90px"></label>
+    </div>
+    <div class="row">
+      <label>Rank as-of date <input id="fRankDate" type="date" style="width:130px"></label>
+    </div>
+    <div class="row">
+      <label>Max Mom rank <input id="fMomRankMax" type="number" style="width:90px"></label>
+      <label>Max Value rank <input id="fValRankMax" type="number" style="width:90px"></label>
+      <label>Max Growth rank <input id="fGrowRankMax" type="number" style="width:90px"></label>
+    </div>
+    <div class="row">
+      <input id="symFilter" placeholder="Filter by symbol..." style="width:180px">
+    </div>
+  </details>
+  <div id="scanMsg" style="font-size:12px;color:#9ca3af;margin-bottom:8px"></div>
+  <div id="scanResults"></div>
 </div>
 
 <div class="card">
@@ -66,7 +115,24 @@ th{color:#9ca3af}
   <div id="orders"></div>
 </div>
 
+<div id="acctModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center;z-index:9999">
+  <div style="background:#111827;border:1px solid #374151;border-radius:8px;padding:16px;min-width:300px">
+    <h3 style="margin:0 0 10px">New account</h3>
+    <div style="margin-bottom:8px"><label>Name: <input id="acctName" type="text" style="width:200px"></label></div>
+    <div style="margin-bottom:8px"><label>Starting cash (INR): <input id="acctCash" type="number" value="500000" style="width:200px"></label></div>
+    <div style="margin-bottom:12px"><label>Mode: <select id="acctMode" style="width:200px"><option value="paper">Paper (current day)</option><option value="backtest">Backtest (date range)</option></select></label></div>
+    <div id="acctDateWrap" style="display:none;margin-bottom:12px">
+      <div style="margin-bottom:8px"><label>Start date: <input id="acctStart" type="date" style="width:200px"></label></div>
+      <div><label>End date: <input id="acctEnd" type="date" style="width:200px"></label></div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button id="acctCancel" type="button" style="background:#374151">Cancel</button>
+      <button id="acctCreate" type="button">Create</button>
+    </div>
+  </div>
+</div>
 <script>
+let scanRows=[]; let scanSortKey=null; let scanSortDir=1; let scanEnd='';
 async function api(path){const r=await fetch(path);return r.json();}
 
 function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
@@ -117,13 +183,43 @@ async function loadAccounts(){
   sel.innerHTML='';
   for(const a of (d||[])){
     const o=document.createElement('option');
-    o.value=a.id;o.textContent=a.name+' ('+a.virtual_money.toFixed(0)+')';
+    o.value=a.id;o.textContent=a.name+' ('+a.virtual_money.toFixed(0)+') ['+(a.mode||'paper')+']';
+    o.dataset.mode=a.mode||'paper';
+    o.dataset.start=a.start_date||'';
+    o.dataset.end=a.end_date||'';
     sel.appendChild(o);
   }
   if(prev) sel.value=prev;
 }
 
 function accountId(){return document.getElementById('accountSel').value;}
+function accountMode(){const o=document.getElementById('accountSel').selectedOptions[0];return o?(o.dataset.mode||'paper'):'paper';}
+function syncMode(){
+  const m=accountMode();
+  document.getElementById('dateRangeWrap').style.display=m==='backtest'?'inline':'none';
+}
+function syncAccountMode(){
+  const m=accountMode();
+  syncMode();
+  const td=document.getElementById('tradeDate');
+  if(td) td.style.display=m==='backtest'?'inline-block':'none';
+  const o=document.getElementById('accountSel').selectedOptions[0];
+  const sd=o?o.dataset.start:'';
+  const ed=o?o.dataset.end:'';
+  const startInput=document.getElementById('startDate');
+  const endInput=document.getElementById('endDate');
+  if(m==='backtest'){
+    if(sd) startInput.value=sd;
+    if(ed) endInput.value=ed;
+    startInput.disabled=true;
+    endInput.disabled=true;
+    if(td){ td.min=sd||''; td.max=ed||''; if(sd) td.value=sd; }
+  } else {
+    startInput.disabled=false;
+    endInput.disabled=false;
+    if(td){ td.removeAttribute('min'); td.removeAttribute('max'); }
+  }
+}
 
 async function refresh(){
   const aid=accountId();
@@ -200,15 +296,69 @@ document.getElementById('priceBtn').addEventListener('click',async()=>{
   document.getElementById('orderMsg').textContent=r.error||('LTP: '+(r.ltp||''));
 });
 
-document.getElementById('accountSel').addEventListener('change',refresh);
+document.getElementById('rankBtn').addEventListener('click',async()=>{
+  const sym=document.getElementById('symbol').value.trim().toUpperCase();
+  const td=document.getElementById('tradeDate').value;
+  if(!sym){document.getElementById('orderMsg').textContent='Symbol required';return;}
+  let url='/api/paper/ranks?symbol='+encodeURIComponent(sym);
+  if(td) url+='&date='+encodeURIComponent(td);
+  const r=await api(url);
+  if(r.error){document.getElementById('orderMsg').textContent=r.error;return;}
+  const parts=[];
+  const m=r.momentum||{};
+  if(m.v2) parts.push('Mom V2 rank '+m.v2.rank+' (score '+(m.v2.score==null?'':m.v2.score.toFixed(1))+') as of '+m.snapshot_date);
+  else if(m.v1) parts.push('Mom V1 rank '+m.v1.rank+' as of '+m.snapshot_date);
+  if(r.value) parts.push('Value rank '+r.value.rank+' (score '+r.value.score.toFixed(1)+') as of '+r.value.snapshot_date);
+  if(r.growth) parts.push('Growth rank '+r.growth.rank+' (score '+r.growth.score.toFixed(1)+') as of '+r.growth.snapshot_date);
+  document.getElementById('orderMsg').textContent=parts.length?parts.join(' | '):'No rank data';
+});
 
-document.getElementById('newAcctBtn').addEventListener('click',async()=>{
-  const name=prompt('Account name:');
-  if(!name)return;
-  const r=await api('/api/paper/account/create?name='+encodeURIComponent(name));
+document.getElementById('accountSel').addEventListener('change',()=>{syncAccountMode();refresh();});
+
+document.getElementById('newAcctBtn').addEventListener('click',()=>{
+  document.getElementById('acctName').value='';
+  document.getElementById('acctCash').value='500000';
+  document.getElementById('acctMode').value='paper';
+  document.getElementById('acctStart').value='';
+  document.getElementById('acctEnd').value='';
+  document.getElementById('acctDateWrap').style.display='none';
+  document.getElementById('acctModal').style.display='flex';
+});
+document.getElementById('acctMode').addEventListener('change',()=>{
+  const m=document.getElementById('acctMode').value;
+  document.getElementById('acctDateWrap').style.display=m==='backtest'?'block':'none';
+});
+document.getElementById('acctCancel').addEventListener('click',()=>{
+  document.getElementById('acctModal').style.display='none';
+});
+document.getElementById('acctCreate').addEventListener('click',async()=>{
+  const name=document.getElementById('acctName').value.trim();
+  if(!name){alert('Name required');return;}
+  const cash=document.getElementById('acctCash').value.trim();
+  const mode=document.getElementById('acctMode').value;
+  let url='/api/paper/account/create?name='+encodeURIComponent(name)+'&starting_cash='+encodeURIComponent(cash)+'&mode='+encodeURIComponent(mode);
+  if(mode==='backtest'){
+    const sd=document.getElementById('acctStart').value.trim();
+    const ed=document.getElementById('acctEnd').value.trim();
+    if(!sd||!ed){alert('Start and end date required for backtest');return;}
+    url+='&start_date='+encodeURIComponent(sd)+'&end_date='+encodeURIComponent(ed);
+  }
+  const r=await api(url);
   if(r.error){alert(r.error);return;}
+  document.getElementById('acctModal').style.display='none';
   await loadAccounts();
   document.getElementById('accountSel').value=r.id;
+  syncAccountMode();
+  refresh();
+});
+document.getElementById('delAcctBtn').addEventListener('click',async()=>{
+  const aid=accountId();
+  if(!aid){alert('No account selected');return;}
+  if(!confirm('Delete selected account and its data?'))return;
+  const r=await api('/api/paper/account/delete?account_id='+encodeURIComponent(aid));
+  if(r.error){alert(r.error);return;}
+  await loadAccounts();
+  syncAccountMode();
   refresh();
 });
 
@@ -234,7 +384,134 @@ document.getElementById('scenBtn').addEventListener('click',async()=>{
   loadAccounts();
 });
 
-loadAccounts().then(()=>{refresh();setInterval(refresh,15000);});
+function renderScanTable(){
+  const el=document.getElementById('scanResults');
+  if(!scanRows.length){el.innerHTML='<div class="empty">No stocks match</div>';return;}
+  const rows=[...scanRows];
+  if(scanSortKey){
+    rows.sort((a,b)=>{
+      let va=a[scanSortKey], vb=b[scanSortKey];
+      if(va==null) va=''; if(vb==null) vb='';
+      if(typeof va==='string') return scanSortDir*String(va).localeCompare(String(vb));
+      return scanSortDir*((va>vb)-(va<vb));
+    });
+  }
+  const cols=[
+    {k:'symbol',l:'Symbol'},
+    {k:'sector',l:'Sector'},
+    {k:'market_cap_category',l:'MCapCat'},
+    {k:'close',l:'Close'},
+    {k:'rsi14',l:'RSI'},
+    {k:'mom_rank',l:'MomRank'},
+    {k:'value_rank',l:'ValRank'},
+    {k:'growth_rank',l:'GrowRank'},
+    {k:'volume',l:'Vol'},
+    {k:'avg_volume20',l:'AvgVol20'}
+  ];
+  let html='<table><tr>';
+  for(const c of cols){
+    html+=`<th style="cursor:pointer" onclick="sortScan('${c.k}')">${c.l}${scanSortKey===c.k?(scanSortDir>0?' ▲':' ▼'):''}</th>`;
+  }
+  html+='<th>Action</th></tr>';
+  for(const x of rows){
+    html+=`<tr><td>${x.symbol}</td><td>${x.sector||''}</td><td>${x.market_cap_category||''}</td><td>${x.close}</td><td>${x.rsi14}</td><td>${x.mom_rank||''}</td><td>${x.value_rank||''}</td><td>${x.growth_rank||''}</td><td>${x.volume||''}</td><td>${x.avg_volume20||''}</td><td><button class="scanBuyBtn" data-sym="${x.symbol}" style="background:#059669;padding:2px 8px;font-size:12px">Buy</button></td></tr>`;
+  }
+  html+='</table>';
+  document.getElementById('scanResults').innerHTML=html;
+  for(const btn of document.querySelectorAll('.scanBuyBtn')){
+    btn.addEventListener('click', async()=>{
+      const sym=btn.dataset.sym;
+      const qty=prompt('Qty to buy for '+sym+':');
+      if(!qty) return;
+      const td=scanEnd||new Date().toISOString().slice(0,10);
+      const aid=accountId();
+      let url='/api/paper/buy?symbol='+encodeURIComponent(sym)+'&qty='+encodeURIComponent(qty)+'&account_id='+aid+'&trade_date='+encodeURIComponent(td);
+      const r=await fetch(url);const dd=await r.json();
+      document.getElementById('orderMsg').textContent=dd.error||JSON.stringify(dd);
+      refresh();
+    });
+  }
+}
+function sortScan(key){
+  if(scanSortKey===key) scanSortDir*=-1; else {scanSortKey=key; scanSortDir=1;}
+  renderScanTable();
+}
+
+async function runScan(){
+  const mode=accountMode();
+  let sd=''; let ed='';
+  if(mode==='backtest'){
+    sd=document.getElementById('startDate').value;
+    ed=document.getElementById('endDate').value;
+    if(!sd||!ed){document.getElementById('scanMsg').textContent='Start and end date required for backtest';return;}
+  } else {
+    ed=new Date().toISOString().slice(0,10);
+  }
+  document.getElementById('scanMsg').textContent='Filtering...';
+  const params=new URLSearchParams();
+  params.set('mode', mode);
+  if(sd) params.set('start_date', sd);
+  params.set('end_date', ed);
+  params.set('rsi_max', document.getElementById('fRsi').value);
+  params.set('range_pos_max', document.getElementById('fRange').value);
+  params.set('mom10_max', document.getElementById('fMom10').value);
+  params.set('mom6m_min', document.getElementById('fMom6').value);
+  params.set('require_ema50', document.getElementById('fEma').checked?'1':'0');
+  params.set('require_sma200', document.getElementById('fSma').checked?'1':'0');
+  const mcc=document.getElementById('fMcCat').value; if(mcc&&mcc!=='all') params.set('market_cap_category', mcc);
+  const mmin=document.getElementById('fMcMin').value; if(mmin) params.set('market_cap_min', mmin);
+  const mmax=document.getElementById('fMcMax').value; if(mmax) params.set('market_cap_max', mmax);
+  const sec=document.getElementById('fSector').value; if(sec&&sec!=='all') params.set('sector', sec);
+  const vmin=document.getElementById('fVolMin').value; if(vmin) params.set('volume_min', vmin);
+  const avmin=document.getElementById('fAvgVolMin').value; if(avmin) params.set('avg_volume_min', avmin);
+  const mr=document.getElementById('fMomRankMax').value; if(mr) params.set('mom_rank_max', mr);
+  const vr=document.getElementById('fValRankMax').value; if(vr) params.set('value_rank_max', vr);
+  const gr=document.getElementById('fGrowRankMax').value; if(gr) params.set('growth_rank_max', gr);
+  const rd=document.getElementById('fRankDate').value; if(rd) params.set('rank_date', rd);
+  try{
+    const r=await fetch('/api/paper/scan?'+params.toString());
+    const data=await r.json();
+    if(data.error){document.getElementById('scanMsg').textContent=data.error;return;}
+    const q=(document.getElementById('symFilter').value||'').trim().toUpperCase();
+    const rows=(data.results||[]).filter(x=>!q||x.symbol.includes(q));
+    scanRows=rows;
+    scanEnd=ed;
+    const rangeTxt = sd ? (sd+' to '+ed) : ('as of '+ed);
+    document.getElementById('scanMsg').textContent=rows.length+' stocks ('+rangeTxt+')'+(q?' (filtered)':'');
+    renderScanTable();
+  }catch(e){document.getElementById('scanMsg').textContent='Error: '+e;}
+}
+document.getElementById('scanBtn').addEventListener('click', runScan);
+
+// Sell signals for holdings
+async function loadSellSignals(){
+  const d=document.getElementById('endDate').value || new Date().toISOString().slice(0,10);
+  if(!d) return;
+  const aid=accountId();
+  try{
+    const r=await fetch('/api/paper/sell_signals?as_of='+encodeURIComponent(d)+'&account_id='+aid);
+    const data=await r.json();
+    if(data.error) return;
+    for(const x of (data.results||[])){
+      if(x.signal){
+        const msg='SELL signal: '+x.symbol+' ('+x.reasons.join(', ')+', held '+x.held_days+'d)';
+        console.log(msg);
+      }
+    }
+  }catch(e){}
+}
+
+async function loadFilterOptions(){
+  try{
+    const d=await api('/api/paper/filter_options');
+    const mc=document.getElementById('fMcCat');
+    for(const c of (d.market_cap_categories||[])){const o=document.createElement('option');o.value=c;o.textContent=c;mc.appendChild(o);}
+    const sec=document.getElementById('fSector');
+    for(const s of (d.sectors||[])){const o=document.createElement('option');o.value=s;o.textContent=s;sec.appendChild(o);}
+  }catch(e){}
+}
+loadFilterOptions();
+loadAccounts().then(()=>{const td=new Date().toISOString().slice(0,10);const el=document.getElementById('endDate');if(el&&!el.value) el.value=td;const el2=document.getElementById('startDate');if(el2&&!el2.value){const d=new Date();d.setDate(d.getDate()-90);el2.value=d.toISOString().slice(0,10);}syncAccountMode();refresh();setInterval(refresh,15000);});
 </script>
 </body>
 </html>

@@ -694,3 +694,26 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Checked: read README, CHAT_SUMMARY, git status, launchd jobs, ps, docs/index.html, graphs.html, nse_search.html modes, _DAEMON_DEFS, rank JSON. py_compile not needed (no code edits).
 - Open: rank visibility bug not reproduced in a browser; untracked scripts still uncommitted; many UI changes not browser-verified.
 - Next: run test suite, verify rank bug in browser, commit or remove untracked scripts, update README with site map and daemon instructions.
+## 2027-01-02 - Pipeline UI for Growth/Value/Momentum and daily refresh
+
+- Time: 09:32 IST
+- Changed: config/pipelines.json, market_analytics/pipelines.py, scripts/run_pipeline.py, market_analytics/tools/nse_search_app.py, web/nse_search.html, market_analytics/scheduling/daily_refresh_publish.py
+- Checked: py_compile all changed files; /api/pipelines returns 4 pipelines; JS syntax OK
+- Open: Daily refresh stages not browser-tested; LLM daemon still running
+- Next: Run one pipeline end to end via UI; verify per-stage logs appear
+
+## 2027-01-02 - Fix task-box click to view stage logs
+
+- Time: 11:38 IST
+- Changed: web/nse_search.html, market_analytics/tools/nse_search_app.py
+- Checked: py_compile nse_search_app.py; node --check extracted JS; /api/log returns lines for pipeline-growth-Fetch_inputs; UI restarted and /api/health ok
+- Open: User to hard-refresh and click a task box; verify LOADING indicator and log content appear
+- Next: Confirm click works in browser; if not, inspect browser console
+
+
+## 2027-01-02 15:58 IST
+- Goal: Add backtest start/end date selection during account creation.
+- Changed: market_analytics/tools/paper_trade.py (start_date/end_date columns + create_account validation), market_analytics/tools/nse_search_app.py (create route params), web/paper_trade.html (modal date inputs, toggle, pass dates, syncAccountMode sets filter dates).
+- Checked: py_compile; JS syntax; API created backtest account with dates; missing dates returns error; UI restarted; /api/health ok.
+- Open: User to verify modal dates in browser.
+- Next: Continue pending work.

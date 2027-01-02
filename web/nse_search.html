@@ -69,6 +69,14 @@
     .mon-dot { width:8px; height:8px; border-radius:50%; display:inline-block }
     .mon-dot.on { background:var(--ok); box-shadow:0 0 6px var(--ok) }
     .mon-dot.off { background:var(--bad) }
+    .task-box { background:#101a2d; border:1px solid var(--line); border-radius:8px; padding:8px 12px; min-width:110px; cursor:pointer; transition:transform .15s, border-color .15s; font:inherit; text-align:left; color:inherit }
+    .task-box:hover { transform:translateY(-2px); border-color:var(--accent) }
+    .task-box.running { border-left:3px solid var(--warn, #f59e0b); background:#1a2338 }
+    .task-box.done { border-left:3px solid var(--ok) }
+    .task-box.idle { border-left:3px solid var(--muted) }
+    .task-name { font-size:12px; font-weight:600; color:var(--accent) }
+    .task-status { font-size:10px; color:var(--muted); margin-top:2px }
+    .task-arrow { font-size:18px; color:var(--muted); padding:0 2px }
     .section-title { font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin:16px 0 8px; padding-bottom:4px; border-bottom:1px solid var(--line) }
     .mon-llm { background:linear-gradient(135deg,#0e1729,#152238); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:10px }
     .mon-llm .mon-llm-row { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px }
@@ -318,6 +326,8 @@ async function showSystem(silent){
   } catch(e){ res.innerHTML = '<div class="empty">Backend status failed.</div>'; return; }
   const db = d.database || {}, hist = d.momentum_history || {}, rows = d.table_rows || {};
   const daemons = d.daemons || {};
+  let pipelines = {};
+  try { const _pr = await fetch('/api/pipelines'); pipelines = await _pr.json(); } catch(_e) { pipelines = {}; }
   const mem = d.memory || {};
   const models = Object.entries(hist.models || {}).map(([model, x]) => `
       <div class="cell"><div class="k">Momentum ${escapeHtml(model)}</div><div class="v">${escapeHtml(x.rows)} rows</div><div class="k">${escapeHtml(x.first)} → ${escapeHtml(x.last)} · ${escapeHtml(x.days)} days</div></div>`).join('');
@@ -358,6 +368,11 @@ async function showSystem(silent){
         ${cell('Wired', (mem.wired_mb || 0) + ' MB')}
         ${cell('LLM RAM', (Object.values(daemons).reduce((s,d) => s + (d.rss_mb||0), 0)).toFixed(1) + ' MB')}
       </div></div>
+    <div class="status-line" style="margin:8px 0 12px 0">
+      Daemons: ${d.daemon_paused ? 'PAUSED' : 'running normally'}
+      <button id="pause-daemons" type="button" style="min-height:28px;padding:0 10px;margin-left:8px">${d.daemon_paused ? 'Resume all daemons' : 'Pause all daemons'}</button>
+      ${d.daemon_paused ? '<span style="font-size:11px;color:#9aabc7;margin-left:8px">Paused: ' + escapeHtml((d.paused_daemons||[]).join(', ')) + '</span>' : ''}
+    </div>
     <div class="section-title">LLM tasks (use Ollama) — LLM RAM: ${ (Object.values(daemons).reduce((s,d) => s + (d.rss_mb||0), 0)).toFixed(1)} MB</div>
       <div class="mon-grid">
         ${Object.entries(daemons).filter(([name]) => name === 'tag_daemon' || name === 'parallel_llm' || name === 'rag_summary' || name === 'llm_batch').map(([name, info]) => `<div class="mon-card ${info.running ? 'running' : 'stopped'}"><div class="mon-name"><span class="mon-dot ${info.running ? 'on' : 'off'}"></span>${escapeHtml(name)}</div><div class="mon-status">${info.running ? 'Running (pid ' + info.pid + ', ' + (info.rss_mb || 0) + ' MB, CPU ' + (info.cpu_pct || 0) + '%, up ' + (info.uptime || '-') + ')' : 'Stopped'}</div>${info.progress ? '<div class="mon-progress"><span style="font-size:11px;color:#60a5fa">Progress: ' + escapeHtml(info.progress) + '</span><div class="progress-bar"><div class="progress-fill" style="width:' + (info.progress.match(/\((\d+\.?\d*)%/)?.[1] || 0) + '%"></div></div></div>' : ''}${info.last_log ? '<div class="mon-meta">' + escapeHtml(info.last_log) + '</div>' : ''}<div class="mon-actions"><button class="daemon-btn" data-daemon="${escapeHtml(name)}" data-action="${info.running ? 'stop' : 'start'}">${info.running ? 'Stop' : 'Start'}</button>${name === 'parallel_llm' ? '<input type="number" id="worker-count" value="' + (info.workers || '') + '" placeholder="3" min="1" max="8" style="width:40px;min-height:26px;padding:0 4px"><button id="set-workers" type="button">Set workers</button>' : ''}${name === 'rag_summary' && info.workers ? '<span style="font-size:11px;color:#9aabc7;margin-left:8px">Workers: ' + info.workers + '</span>' : ''}</div></div>`).join('')}
@@ -366,6 +381,27 @@ async function showSystem(silent){
       <div class="mon-grid">
         ${Object.entries(daemons).filter(([name]) => name.startsWith('news_poller_') || name === 'alias_generator' || name === 'parse_batch' || name === 'fetch_batch').map(([name, info]) => `<div class="mon-card ${info.running ? 'running' : 'stopped'}"><div class="mon-name"><span class="mon-dot ${info.running ? 'on' : 'off'}"></span>${escapeHtml(name)}</div><div class="mon-status">${info.running ? 'Running (pid ' + info.pid + ', ' + (info.rss_mb || 0) + ' MB, CPU ' + (info.cpu_pct || 0) + '%, up ' + (info.uptime || '-') + ')' : 'Stopped'}</div>${info.last_log ? '<div class="mon-meta">' + escapeHtml(info.last_log) + '</div>' : ''}<div class="mon-actions"><button class="daemon-btn" data-daemon="${escapeHtml(name)}" data-action="${info.running ? 'stop' : 'start'}">${info.running ? 'Stop' : 'Start'}</button></div></div>`).join('')}
       </div>
+    <div class="section-title">Pipelines</div>
+      ${Object.entries(pipelines).map(([key, info]) => `
+      <div class="pipeline-flow" data-pipeline="${escapeHtml(key)}" style="margin-bottom:18px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span class="mon-dot ${info.running ? 'on' : 'off'}"></span>
+          <strong>${escapeHtml(info.title || key)}</strong>
+          <span style="font-size:12px;color:#9aabc7">${info.running ? 'Running' : (((info.stages||[]).length && (info.stages||[]).every(s=>s.last_log)) ? 'Completed' : ((info.stages||[]).some(s=>s.last_log) ? 'Partial' : 'Idle'))}</span>
+          <button class="pipeline-run-btn" data-pipeline="${escapeHtml(key)}" style="margin-left:auto">Run</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;overflow-x:auto;padding:8px 0">
+          ${(info.stages || []).map((s, i) => `
+            <button type="button" class="task-box ${s.running ? 'running' : (s.last_log ? 'done' : 'idle')}" data-pipeline="${escapeHtml(key)}" data-stage="${escapeHtml(s.name)}" title="${escapeHtml(s.last_log || s.name)}" onclick="viewPipelineLog('${escapeHtml(key)}','${escapeHtml(s.name)}')">
+              <div class="task-name">${escapeHtml(s.name)}</div>
+              <div class="task-status">${s.running ? 'Running' : (s.last_log ? 'Done' : 'Idle')}</div>
+            </button>
+            ${i < (info.stages.length - 1) ? '<div class="task-arrow">→</div>' : ''}
+          `).join('')}
+        </div>
+        <div style="font-size:11px;color:#9aabc7;margin-top:4px">Click a task box to view its log.</div>
+      </div>
+      `).join('')}
     <div class="section-title">Log viewer</div>
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap">
         <select id="log-name" style="min-height:30px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:#101a2d;color:var(--text)">
@@ -413,6 +449,18 @@ async function showSystem(silent){
     </div>`;
   const refreshButton = document.querySelector('#refresh-system');
   if(refreshButton) refreshButton.addEventListener('click', () => showSystem());
+  const pauseBtn = document.querySelector('#pause-daemons');
+  if(pauseBtn) pauseBtn.addEventListener('click', async () => {
+    pauseBtn.disabled = true;
+    pauseBtn.textContent = 'Working…';
+    const action = d.daemon_paused ? 'resume' : 'pause';
+    try {
+      const r = await fetch('/api/daemons/' + action);
+      const j = await r.json();
+      if(!j.ok) alert(j.message || 'Failed');
+    } catch(e){ alert('Error: ' + e); }
+    setTimeout(() => showSystem(), 1500);
+  });
   // Auto-refresh every 30 seconds.
   if(window._systemRefreshTimer) clearInterval(window._systemRefreshTimer);
   window._systemRefreshTimer = setInterval(() => {
@@ -452,6 +500,20 @@ async function showSystem(silent){
       if(d.ok) alert('RAG workers set to ' + d.workers + '. Restart rag_summary to apply.');
       else alert(d.message || 'Failed');
     } catch(e){ alert('Error: ' + e); }
+  });
+  // Pipeline run buttons
+  document.querySelectorAll('.pipeline-run-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const name = btn.getAttribute('data-pipeline');
+      btn.disabled = true;
+      btn.textContent = 'Starting…';
+      try {
+        const r = await fetch('/api/pipeline/run?name=' + encodeURIComponent(name));
+        const d = await r.json();
+        if(!d.ok) alert(d.message || 'Failed');
+      } catch(e){ alert('Error: ' + e); }
+      setTimeout(() => showSystem(), 1500);
+    });
   });
   // Log viewer
   async function loadLog(){
@@ -1023,14 +1085,48 @@ document.querySelector('#ask-samples').addEventListener('change', (e) => {
   updateAskFields();
   e.target.value = '';
 });
+window.viewPipelineLog = async function(key, stage){
+  const pre0 = document.querySelector('#log-content');
+  if(pre0) pre0.textContent = 'LOADING ' + key + ' / ' + stage + '...';
+  const lv = document.querySelector('#log-content');
+  if(lv) lv.scrollIntoView({behavior:'smooth', block:'nearest'});
+  const safe = stage.replace(/ /g, '_').replace(/\//g, '-');
+  const name = 'pipeline-' + key + '-' + safe;
+  const sel = document.querySelector('#log-name');
+  if(sel && !Array.from(sel.options).some(o => o.value === name)){
+    const opt = document.createElement('option');
+    opt.value = name; opt.textContent = name;
+    sel.appendChild(opt);
+  }
+  if(sel) sel.value = name;
+  // call loadLog if available
+  if(typeof loadLog === 'function') await loadLog();
+  else {
+    const pre = document.querySelector('#log-content');
+    try {
+      const r = await fetch('/api/log?name=' + encodeURIComponent(name) + '&lines=100');
+      const d = await r.json();
+      if(pre) pre.textContent = (d.lines || []).join('\n') || '(empty)';
+    } catch(e){ if(pre) pre.textContent = 'Error: ' + e; }
+  }
+};
 window.showBrief = showBrief;
 // Open a brief directly, for example http://127.0.0.1:8790/#RELIANCE
 const hashSymbol = decodeURIComponent(location.hash.replace('#','')).trim().toUpperCase();
-// Open the backend status directly: http://127.0.0.1:8790/#system
+// Open the backend status directly: http://127.0.0.1:8790/#SYSTEM
 if(hashSymbol === 'SYSTEM' || hashSymbol === 'BACKEND'){
   document.querySelector('#mode').value = 'system';
   document.querySelector('#q').placeholder = 'Backend status shows below…';
   document.querySelector('#date').style.display = 'none';
+  // Delegated click handler for task boxes (reliable even after innerHTML re-render)
+  document.addEventListener('click', function(e){
+    var box = e.target && e.target.closest ? e.target.closest('.task-box') : null;
+    if(!box) return;
+    var key = box.getAttribute('data-pipeline');
+    var stage = box.getAttribute('data-stage');
+    if(!key || !stage) return;
+    if(typeof window.viewPipelineLog === 'function') window.viewPipelineLog(key, stage);
+  });
   showSystem();
 } else if(hashSymbol){
   document.querySelector('#mode').value = 'brief';
