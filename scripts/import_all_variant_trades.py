@@ -23,10 +23,12 @@ for f in files:
     except Exception as exc:
         # name collision: append suffix
         aid = pt.create_account(db, name + "_2", mode="backtest", start_date=start, end_date=end)["id"]
+    per_trade = (500000.0 / len(trades)) * 0.99
     for t in trades:
+        qty = max(1, int(per_trade // t["entry_price"]))
         try:
-            pt.buy(db, t["symbol"], 1, account_id=aid, trade_date=t["entry_date"], strategy=name)
-            pt.sell(db, t["symbol"], 1, account_id=aid, trade_date=t["exit_date"], strategy=name)
+            pt.buy(db, t["symbol"], qty, account_id=aid, trade_date=t["entry_date"], strategy=name)
+            pt.sell(db, t["symbol"], qty, account_id=aid, trade_date=t["exit_date"], strategy=name)
         except Exception as exc:
             print("ERR", name, t["symbol"], exc)
     s = data.get("summary", {})
