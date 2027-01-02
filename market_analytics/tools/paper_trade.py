@@ -43,6 +43,14 @@ def ensure_schema(db_path):
                 c.commit()
         except Exception:
             pass
+        # Migrate: add strategy column to paper_orders if missing
+        try:
+            cols = [r[1] for r in c.execute("PRAGMA table_info(paper_orders)").fetchall()]
+            if cols and "strategy" not in cols:
+                c.execute("ALTER TABLE paper_orders ADD COLUMN strategy TEXT")
+                c.commit()
+        except Exception:
+            pass
         c.executescript("""
         CREATE TABLE IF NOT EXISTS paper_accounts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -63,6 +71,7 @@ def ensure_schema(db_path):
             order_type TEXT NOT NULL DEFAULT 'MKT',
             status TEXT NOT NULL DEFAULT 'EXECUTED',
             trade_date TEXT,
+            strategy TEXT,
             created_at TEXT NOT NULL,
             executed_at TEXT,
             FOREIGN KEY (account_id) REFERENCES paper_accounts(id)
@@ -331,7 +340,7 @@ def price(db_path, symbol, trade_date=None):
     return p
 
 
-def buy(db_path, symbol, qty, account_id=None, limit=None, trade_date=None, force=False):
+def buy(db_path, symbol, qty, account_id=None, limit=None, trade_date=None, force=False, strategy=None):
     symbol = symbol.upper()
     if qty <= 0:
         raise ValueError("Quantity must be above 0")
@@ -375,8 +384,8 @@ def buy(db_path, symbol, qty, account_id=None, limit=None, trade_date=None, forc
                 (account_id, symbol, qty, exec_price, now),
             )
         c.execute(
-            "INSERT INTO paper_orders (account_id, symbol, side, qty, price, order_type, status, trade_date, created_at, executed_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
-            (account_id, symbol, "BUY", qty, exec_price, "LIMIT" if limit else "MKT", "EXECUTED", td, now, now),
+            "INSERT INTO paper_orders (account_id, symbol, side, qty, price, order_type, status, trade_date, strategy, created_at, executed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (account_id, symbol, "BUY", qty, exec_price, "LIMIT" if limit else "MKT", "EXECUTED", td, strategy, now, now),
         )
         c.commit()
         return {"status": "EXECUTED", "side": "BUY", "symbol": symbol, "qty": qty, "price": exec_price, "tradeDate": td, "accountId": account_id}
@@ -384,7 +393,7 @@ def buy(db_path, symbol, qty, account_id=None, limit=None, trade_date=None, forc
         c.close()
 
 
-def sell(db_path, symbol, qty, account_id=None, limit=None, trade_date=None, force=False):
+def sell(db_path, symbol, qty, account_id=None, limit=None, trade_date=None, force=False, strategy=None):
     symbol = symbol.upper()
     if qty <= 0:
         raise ValueError("Quantity must be above 0")
@@ -412,8 +421,8 @@ def sell(db_path, symbol, qty, account_id=None, limit=None, trade_date=None, for
         else:
             c.execute("DELETE FROM paper_holdings WHERE account_id=? AND symbol=?", (account_id, symbol))
         c.execute(
-            "INSERT INTO paper_orders (account_id, symbol, side, qty, price, order_type, status, trade_date, created_at, executed_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
-            (account_id, symbol, "SELL", qty, exec_price, "LIMIT" if limit else "MKT", "EXECUTED", td, now, now),
+            "INSERT INTO paper_orders (account_id, symbol, side, qty, price, order_type, status, trade_date, strategy, created_at, executed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (account_id, symbol, "SELL", qty, exec_price, "LIMIT" if limit else "MKT", "EXECUTED", td, strategy, now, now),
         )
         c.commit()
         return {"status": "EXECUTED", "side": "SELL", "symbol": symbol, "qty": qty, "price": exec_price, "tradeDate": td, "accountId": account_id}

@@ -289,9 +289,9 @@ async function refresh(){
   }
 
   const o=await api('/api/paper/orders?account_id='+aid+'&limit=50');
-  let ohtml='<table><tr><th>Time</th><th>Side</th><th>Symbol</th><th>Qty</th><th>Price</th><th>Date</th><th>Status</th></tr>';
+  let ohtml='<table><tr><th>Time</th><th>Side</th><th>Symbol</th><th>Qty</th><th>Price</th><th>Date</th><th>Strategy</th><th>Status</th></tr>';
   for(const row of o){
-    ohtml+=`<tr><td>${(row.created_at||'').slice(0,19)}</td><td class="${row.side==='BUY'?'pos':'neg'}">${row.side}</td><td>${row.symbol}</td><td>${row.qty}</td><td>${row.price.toFixed(2)}</td><td>${row.trade_date||''}</td><td>${row.status}</td></tr>`;
+    ohtml+=`<tr><td>${(row.created_at||'').slice(0,19)}</td><td class="${row.side==='BUY'?'pos':'neg'}">${row.side}</td><td>${row.symbol}</td><td>${row.qty}</td><td>${row.price.toFixed(2)}</td><td>${row.trade_date||''}</td><td>${row.strategy||''}</td><td>${row.status}</td></tr>`;
   }
   ohtml+='</table>';
   if(o.length===0) ohtml='<div class="empty">No orders</div>';

@@ -7,6 +7,7 @@ The goal is simple: no work and no conversation is lost.
 ## 0. Ask before you act
 
 - Ask the user before you edit files, run jobs, delete data, or push.
+- Always state the plan first. Do not start work until the user confirms.
 - State the plan and wait for a yes. Do nothing until the user confirms.
 
 ## 1. Start of every session

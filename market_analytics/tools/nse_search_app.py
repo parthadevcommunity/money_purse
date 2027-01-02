@@ -364,6 +364,32 @@ class NseSearchHandler(BaseHTTPRequestHandler):
                 return
             self._respond_json(json.dumps(res).encode())
             return
+        if route == "/api/paper/backtest_variant":
+            import subprocess
+            import sys
+            from pathlib import Path
+            root = Path(self.database_path).resolve().parent
+            key = query.get("key", [None])[0]
+            cmd = [sys.executable, str(root / "market_analytics" / "momentum" / "run_all_variants.py")]
+            if key:
+                cmd += ["--keys", key]
+            try:
+                proc = subprocess.run(cmd, cwd=str(root), capture_output=True, text=True, timeout=590)
+            except subprocess.TimeoutExpired:
+                self._respond_json(json.dumps({"error": "timeout", "message": "backtest still running"}).encode(), 202)
+                return
+            result = {"returncode": proc.returncode, "stdout": proc.stdout[-3000:], "stderr": proc.stderr[-1000:]}
+            if key:
+                outpath = root / "docs" / "strategy-trades" / (key + "_trades.json")
+                if outpath.exists():
+                    try:
+                        data = json.loads(outpath.read_text())
+                        result["summary"] = data.get("summary")
+                        result["trade_count"] = data.get("trade_count")
+                    except Exception as exc:
+                        result["parse_error"] = str(exc)
+            self._respond_json(json.dumps(result).encode())
+            return
         if route == "/api/paper/holdings":
             paper_trade.ensure_schema(self.database_path)
             aid = query.get("account_id", [None])[0]
@@ -450,8 +476,9 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             aid_raw = query.get("account_id", [""])[0].strip()
             aid = int(aid_raw) if aid_raw else None
             td = query.get("trade_date", [None])[0]
+            strat = query.get("strategy", [None])[0]
             try:
-                res = paper_trade.buy(self.database_path, sym, qty, account_id=aid, limit=limit, trade_date=td)
+                res = paper_trade.buy(self.database_path, sym, qty, account_id=aid, limit=limit, trade_date=td, strategy=strat)
             except (ValueError, Exception) as exc:
                 self._respond_json(json.dumps({"error": str(exc)}).encode(), 400)
                 return
@@ -468,8 +495,9 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             aid_raw = query.get("account_id", [""])[0].strip()
             aid = int(aid_raw) if aid_raw else None
             td = query.get("trade_date", [None])[0]
+            strat = query.get("strategy", [None])[0]
             try:
-                res = paper_trade.sell(self.database_path, sym, qty, account_id=aid, limit=limit, trade_date=td)
+                res = paper_trade.sell(self.database_path, sym, qty, account_id=aid, limit=limit, trade_date=td, strategy=strat)
             except (ValueError, Exception) as exc:
                 self._respond_json(json.dumps({"error": str(exc)}).encode(), 400)
                 return
