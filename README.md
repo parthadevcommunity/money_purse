@@ -114,6 +114,10 @@ needs and fixes: `docs/local-llm-setup.md`.
 raw files, logs, and RAG index are not in Git. Copy `nse_stock_prices.sqlite3`
 from another machine or rebuild the tables with the commands below.
 
+## Site map and feature index
+
+See `docs/site-map.md` for the full GitHub Pages site map, the local app feature index, key endpoints, and daemon start/stop commands.
+
 ## Local web app
 
 Start the main web app:
@@ -508,3 +512,58 @@ The CSV/XLSX exports under `outputs/` are local reports, not the GitHub Pages da
 Generated rank exports are written under `outputs/` and excluded from Git. The local dashboard HTML is kept under `web/`; published static pages remain under `docs/`.
 
 The CLI `--help` checks and the commands explicitly marked `--dry-run`, `--local-only`, or `--check-only` are safe previews. Price-history extension/retry, rank recalculation, the full scanner, data refreshes, and the publishing/install scripts do not all provide dry-run modes; they can write to SQLite, fetch remote data, change the LaunchAgent, or push Git commits. Review their effects before running them.
+
+
+## Project summary
+
+Money Purse is a research tool for NSE stocks. It has Momentum, Growth, and Value rankings. It captures news and alerts. It stores concall transcripts and supports search and Q&A. It has a local web app with a question box that uses a local LLM. It publishes a static site in `docs/` on GitHub Pages.
+
+## RAG and the local LLM
+
+RAG means retrieval-augmented generation. The app answers questions over concall transcripts. It splits transcripts into chunks, stores them in SQLite and ChromaDB, and embeds them with Ollama `nomic-embed-text`. On a question it finds the most relevant chunks and sends only those to the model with a prompt that asks for a cited answer. It returns the answer plus source quotes, symbols, quarters, and URLs.
+
+A RAG summary is a per-company, per-quarter summary stored in `concall_rag_summary`. The daemon `scripts/run_concall_rag_summary_all.py` builds one summary per (symbol, quarter). It is resumable and skips done pairs.
+
+The local LLM (`qwen3:8b` by default) is used for:
+- Database ask: turns a question into one read-only SQL SELECT, runs it, and summarizes the rows.
+- Concall AI: extracts Q&A labels, commitments, topic stance, and a summary from a transcript.
+- RAG ask: answers a question from retrieved chunks with citations.
+- Comparison: compares two stocks from saved rows.
+- News tagging daemon: tags untagged news rows with NSE symbols.
+
+Model override: `OLLAMA_MODEL`. Host override: `OLLAMA_HOST` (default `http://127.0.0.1:11434`).
+
+## Daemons and processes
+
+Manual daemons (start from the app UI or terminal):
+- tag_daemon: `scripts/run_news_llm_tag_daemon.py`, log `logs/news_llm_tag_daemon.log`.
+- rag_summary: `scripts/run_concall_rag_summary_all.py`, log `logs/concall_rag_summary_all.log`.
+- rag_summary_parallel: `scripts/run_concall_rag_summary_parallel.py`, log `logs/concall_rag_summary_parallel.log`.
+- llm_batch: `scripts/run_concall_llm_all.py`, log `logs/concall_llm_all.log`.
+- parallel_llm: `scripts/run_concall_llm_parallel.py`, log `logs/concall_llm_parallel.log`.
+
+Launchd daemons (macOS, auto-start): 5 news pollers (nse, bse, trendlyne, telegram, twitter), daily refresh, nse-search app, and two legacy news jobs. See `docs/site-map.md`.
+
+Start/stop:
+- Launchd: `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/<plist>` to start; `launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/<plist>` to stop.
+- Manual: run the script with `>> logs/<name>.log 2>&1 &`; stop with `pkill -f <script>.py`.
+- Ollama: `ollama serve` to start; `pkill -f "ollama serve"` to stop.
+- Web app: `python3 nse_search_app.py` to start; `pkill -f nse_search_app.py` to stop.
+
+Check processes:
+- `ps aux | grep -E "news_poller|nse_search_app|ollama|run_concall" | grep -v grep`
+- `launchctl list | grep moneypurse`
+- Logs: `tail -f logs/<name>.log`
+- App UI: Backend status page and `/ask-loop`.
+
+## Verification
+
+- Python edits: `python3 -m py_compile <file>`.
+- Tests: `python3 -m unittest discover -s tests`.
+- Data edits: one focused SQL query, show the result.
+- LLM: `python3 scripts/verify_local_llm.py`.
+- News: `python3 -m unittest tests.test_news_sort tests.test_news_tags`.
+
+## Site map
+
+See `docs/site-map.md` for the full GitHub Pages site map, local app feature index, key endpoints, and daemon commands.

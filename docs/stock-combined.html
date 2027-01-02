@@ -43,7 +43,8 @@ async function load(){
   if(G&&V&&M)return;
   const [gr,vr,mr]=await Promise.all([fetch('stock-growth-history.json',{cache:'no-store'}),fetch('stock-value-history.json',{cache:'no-store'}),fetch('stock-momentum-history.json',{cache:'no-store'})]);
   if(!gr.ok||!vr.ok||!mr.ok)throw new Error('History not published');
-  G=await gr.json();V=await vr.json();M=await mr.json();
+  G=await gr.json();V=await vr.json();const mraw=await mr.json();
+  if(mraw.d&&mraw.s){const stocks={};for(const [sym,arr] of Object.entries(mraw.s)){stocks[sym]={company:arr[0],sector:arr[1],market_cap:arr[2],points:arr[3].map(p=>({date:mraw.d[p[0]],rank:p[1],score:p[2],close:p[3],day_change:p[4]}))};}M={snapshot_dates:mraw.d,stocks};}else{M=mraw;}
   const opts=[...new Set([...Object.keys(G.stocks||{}),...Object.keys(V.stocks||{}),...Object.keys(M.stocks||{})])].sort();
   $('#stock-options').innerHTML=opts.map(s=>`<option value="${esc(s)}"></option>`).join('');
 }

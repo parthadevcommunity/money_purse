@@ -625,3 +625,9 @@ Read this file at the start of a new session. It keeps the project context so th
 - Added retry in `_summarize` when model returns empty.
 - Updated `docs/pending-work.md` Phase F section.
 - Checked: py_compile passed. Could not run db_ask (Ollama slow/unavailable in this session).
+
+## 2027-01-02 - Project scan and audit
+
+- Added docs/project-audit-2027-01-02.md: junk code, improvements, README gaps, RAG/LLM explanation, daemons and processes, UI features, verification work, Git Pages map, daily refresh, breakout, rank graphs, and the rank visibility bug.
+- No code changes. App and daemons left running.
+- Open: rank visibility bug not reproduced in a browser; untracked scripts uncommitted.

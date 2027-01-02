@@ -686,3 +686,11 @@ Convert this file to DOCX with `python3 scripts/md_to_docx.py docs/conversation-
 - Open: None
 - Next: None
 
+
+## 2027-01-02 - Project scan and audit report
+
+- Goal: scan the project and report junk code, improvements, documentation gaps, RAG/LLM/daemons/processes, UI features, verification work, Git Pages, daily refresh, breakout, rank graphs, and the rank visibility bug.
+- Changed: added docs/project-audit-2027-01-02.md (comprehensive audit). No code changes.
+- Checked: read README, CHAT_SUMMARY, git status, launchd jobs, ps, docs/index.html, graphs.html, nse_search.html modes, _DAEMON_DEFS, rank JSON. py_compile not needed (no code edits).
+- Open: rank visibility bug not reproduced in a browser; untracked scripts still uncommitted; many UI changes not browser-verified.
+- Next: run test suite, verify rank bug in browser, commit or remove untracked scripts, update README with site map and daemon instructions.

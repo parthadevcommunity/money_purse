@@ -449,17 +449,25 @@ def export_rank_history() -> int:
         json.dumps({"snapshots": breadth_history}, ensure_ascii=False, separators=(",", ":")) + "\n",
         encoding="utf-8",
     )
+    _dates = [row[0] for row in snapshots]
+    _date_to_i = {dt: i for i, dt in enumerate(_dates)}
     (PUBLIC_DIR / "stock-momentum-history.json").write_text(
         json.dumps(
             {
-                "snapshot_dates": [row[0] for row in snapshots],
-                "stocks": {
-                    symbol: {
-                        "company": info["company"],
-                        "sector": info["sector"],
-                        "market_cap": info["market_cap"],
-                        "points": sorted(info["points"], key=lambda point: point["date"]),
-                    }
+                "d": _dates,
+                "s": {
+                    symbol: [
+                        info["company"],
+                        info["sector"],
+                        info["market_cap"],
+                        sorted(
+                            [
+                                [_date_to_i[p["date"]], p["rank"], p["score"], p["close"], p["day_change"]]
+                                for p in info["points"]
+                            ],
+                            key=lambda point: point[0],
+                        ),
+                    ]
                     for symbol, info in sorted(stock_history.items())
                 },
             },

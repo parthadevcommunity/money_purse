@@ -160,6 +160,11 @@ class NseSearchHandler(BaseHTTPRequestHandler):
         route = urlparse(self.path).path
         query = parse_qs(urlparse(self.path).query)
 
+        # Health check for monitoring and Docker.
+        if route == "/api/health":
+            self._respond_json(b'{"status":"ok"}')
+            return
+
         # Portfolio management endpoints.
         if route == "/api/portfolio":
             db = sqlite3.connect(self.database_path, timeout=30)
