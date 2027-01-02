@@ -430,6 +430,41 @@ def sell(db_path, symbol, qty, account_id=None, limit=None, trade_date=None, for
         c.close()
 
 
+def realized_pnl(db_path, account_id=None):
+    if account_id is None:
+        account_id = _default_account_id(db_path)
+    ensure_schema(db_path)
+    c = _conn(db_path)
+    try:
+        rows = c.execute(
+            "SELECT symbol, side, qty, price, trade_date, created_at FROM paper_orders WHERE account_id=? ORDER BY created_at",
+            (account_id,),
+        ).fetchall()
+    finally:
+        c.close()
+    # Match buys and sells per symbol in chronological order.
+    lots = {}
+    realized = 0.0
+    for r in rows:
+        sym = r["symbol"]
+        qty = r["qty"]
+        price = r["price"]
+        side = r["side"]
+        if side == "BUY":
+            lots.setdefault(sym, []).append([qty, price])
+        elif side == "SELL":
+            remaining = qty
+            while remaining > 0 and lots.get(sym):
+                lot = lots[sym][0]
+                take = min(remaining, lot[0])
+                realized += take * (price - lot[1])
+                lot[0] -= take
+                remaining -= take
+                if lot[0] <= 0:
+                    lots[sym].pop(0)
+    return {"accountId": account_id, "realizedPnl": round(realized, 2)}
+
+
 def pnl(db_path, account_id=None, as_of_date=None):
     if account_id is None:
         account_id = _default_account_id(db_path)

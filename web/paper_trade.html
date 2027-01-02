@@ -256,13 +256,15 @@ async function refresh(){
   const aid=accountId();
   const acc=await api('/api/paper/account?account_id='+aid);
   const pnl=await api('/api/paper/pnl?account_id='+aid);
+  const rpnl=await api('/api/paper/realized_pnl?account_id='+aid);
   document.getElementById('cash').textContent='Cash: '+(acc.cash||0).toLocaleString('en-IN',{maximumFractionDigits:2});
   document.getElementById('holdingsValue').textContent='Holdings: '+(pnl.holdingsValue||0).toLocaleString('en-IN',{maximumFractionDigits:2});
   document.getElementById('totalValue').textContent='Total: '+(pnl.totalValue||0).toLocaleString('en-IN',{maximumFractionDigits:2});
-  const p=pnl.unrealizedPnl||0;
+  const upnl=pnl.unrealizedPnl||0;
+  const rpn=rpnl.realizedPnl||0;
   const pe=document.getElementById('pnl');
-  pe.textContent='P&L: '+p.toLocaleString('en-IN',{maximumFractionDigits:2});
-  pe.className=p>=0?'pos':'neg';
+  pe.textContent='Unrealized P&L: '+upnl.toLocaleString('en-IN',{maximumFractionDigits:2})+' | Realized P&L: '+rpn.toLocaleString('en-IN',{maximumFractionDigits:2});
+  pe.className=(upnl+rpn)>=0?'pos':'neg';
 
   const h=await api('/api/paper/holdings?account_id='+aid);
   let html='<table><tr><th>Symbol</th><th>Qty</th><th>Avg Price</th><th>LTP</th><th>P&L</th><th>Action</th></tr>';

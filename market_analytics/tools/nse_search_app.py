@@ -426,6 +426,13 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             body = json.dumps(paper_trade.pnl(self.database_path, aid, td)).encode()
             self._respond_json(body)
             return
+        if route == "/api/paper/realized_pnl":
+            paper_trade.ensure_schema(self.database_path)
+            aid = query.get("account_id", [None])[0]
+            aid = int(aid) if aid else None
+            body = json.dumps(paper_trade.realized_pnl(self.database_path, aid)).encode()
+            self._respond_json(body)
+            return
         if route == "/api/paper/reset":
             paper_trade.ensure_schema(self.database_path)
             aid = query.get("account_id", [None])[0]
