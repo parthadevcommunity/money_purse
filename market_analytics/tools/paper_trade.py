@@ -724,6 +724,11 @@ def scan_entry_signals(db_path, as_of_date, filters=None):
     sector = filters.get("sector")
     volume_min = filters.get("volume_min")
     avg_volume_min = filters.get("avg_volume_min")
+    growth_screen = filters.get("growth_screen")
+    if isinstance(growth_screen, str):
+        growth_screen = growth_screen.lower() in ("1", "true", "yes")
+    else:
+        growth_screen = bool(growth_screen)
     mom_rank_max = filters.get("mom_rank_max")
     value_rank_max = filters.get("value_rank_max")
     growth_rank_max = filters.get("growth_rank_max")
@@ -789,6 +794,35 @@ def scan_entry_signals(db_path, as_of_date, filters=None):
         if avg_volume_min is not None:
             if ind.get("avg_volume20") is None or ind["avg_volume20"] < avg_volume_min:
                 continue
+        if growth_screen:
+            if ind.get("market_cap_category") in (None, "", "Small Cap"):
+                continue
+            c2 = _conn(db_path)
+            try:
+                grow = c2.execute(
+                    "SELECT revenue_growth, eps_growth, roe, eligible FROM growth_scores WHERE symbol=? AND snapshot_date<=? ORDER BY snapshot_date DESC LIMIT 1",
+                    (ind["symbol"].upper(), as_of_date),
+                ).fetchone()
+                if grow is None or grow["eligible"] != 1:
+                    continue
+                if grow["revenue_growth"] is None or grow["revenue_growth"] < 15:
+                    continue
+                if grow["eps_growth"] is None or grow["eps_growth"] < 10:
+                    continue
+                if grow["roe"] is None or grow["roe"] < 15:
+                    continue
+                n = c2.execute(
+                    "SELECT COUNT(*) n FROM daily_prices WHERE symbol=? AND trade_date<=?",
+                    (ind["symbol"].upper(), as_of_date),
+                ).fetchone()["n"]
+                if n < 252:
+                    continue
+                if ind.get("sma200") is None or ind["close"] <= ind["sma200"]:
+                    continue
+                if ind.get("mom6m_pct") is None or ind["mom6m_pct"] < 10:
+                    continue
+            finally:
+                c2.close()
         r = rank_map.get(ind["symbol"].upper(), {})
         ind["mom_rank"] = r.get("mom_rank")
         ind["mom_score"] = r.get("mom_score")

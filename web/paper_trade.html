@@ -67,6 +67,28 @@ th{color:#9ca3af}
     </span>
     <button id="scanBtn">Filter stocks</button>
   </div>
+  <div class="row">
+    <label>Universe <select id="uBase" style="width:150px"><option value="base">Base universe</option><option value="none">No universe filter</option></select></label>
+    <label>Entry <select id="eBase" style="width:150px"><option value="base">Base entry</option><option value="strict">Strict entry</option><option value="ema50">EMA50 entry</option></select></label>
+    <label>Exit <select id="xBase" style="width:150px"><option value="base">Base exit</option><option value="noearly">No early exit</option></select></label>
+    <button id="applyBasesBtn" style="background:#374151">Apply bases</button>
+  </div>
+  <div class="row">
+    <label>Variant <select id="variantSel" style="width:220px">
+      <option value="">Select a variant</option>
+      <option value="base">Base (20-day stop)</option>
+      <option value="notime">No time stop</option>
+      <option value="holdyear">Hold min year</option>
+      <option value="dyn20">Dynamic universe (20-day stop)</option>
+      <option value="dynno">Dynamic universe (no time stop)</option>
+      <option value="dyn1y3y">1y min / 3y max (no early exit)</option>
+      <option value="strict">Strict entry</option>
+      <option value="ema50">EMA50 entry</option>
+      <option value="ema50min756">EMA50 min 756d</option>
+    </select></label>
+    <button id="applyVariantBtn" style="background:#374151">Apply variant</button>
+    <span id="variantHold" style="font-size:12px;color:#9ca3af"></span>
+  </div>
   <details style="margin-bottom:8px">
     <summary style="cursor:pointer;color:#9ca3af;font-size:12px">Filters</summary>
     <div class="row" style="margin-top:8px">
@@ -78,6 +100,7 @@ th{color:#9ca3af}
     <div class="row">
       <label><input id="fEma" type="checkbox"> EMA50 (close above)</label>
       <label><input id="fSma" type="checkbox"> SMA200 (close above)</label>
+      <label><input id="fGrowthScreen" type="checkbox"> Growth screen (variant universe)</label>
     </div>
     <div class="row">
       <label>Market cap category <select id="fMcCat" style="width:120px"><option value="all">All</option></select></label>
@@ -458,6 +481,7 @@ async function runScan(){
   params.set('mom6m_min', document.getElementById('fMom6').value);
   params.set('require_ema50', document.getElementById('fEma').checked?'1':'0');
   params.set('require_sma200', document.getElementById('fSma').checked?'1':'0');
+  params.set('growth_screen', document.getElementById('fGrowthScreen').checked?'1':'0');
   const mcc=document.getElementById('fMcCat').value; if(mcc&&mcc!=='all') params.set('market_cap_category', mcc);
   const mmin=document.getElementById('fMcMin').value; if(mmin) params.set('market_cap_min', mmin);
   const mmax=document.getElementById('fMcMax').value; if(mmax) params.set('market_cap_max', mmax);
@@ -510,6 +534,37 @@ async function loadFilterOptions(){
     for(const s of (d.sectors||[])){const o=document.createElement('option');o.value=s;o.textContent=s;sec.appendChild(o);}
   }catch(e){}
 }
+function applyBases(){
+  const u=document.getElementById('uBase').value;
+  const e=document.getElementById('eBase').value;
+  if(u==='base'){document.getElementById('fMcMin').value='';document.getElementById('fMom6').value=10;document.getElementById('fSma').checked=true;}
+  else {document.getElementById('fMcMin').value='';document.getElementById('fMom6').value=-999;document.getElementById('fSma').checked=false;}
+  if(e==='base'){document.getElementById('fRsi').value=45;document.getElementById('fRange').value=30;document.getElementById('fMom10').value=0;document.getElementById('fEma').checked=false;}
+  else if(e==='strict'){document.getElementById('fRsi').value=40;document.getElementById('fRange').value=20;document.getElementById('fMom10').value=0;document.getElementById('fEma').checked=false;}
+  else if(e==='ema50'){document.getElementById('fRsi').value=45;document.getElementById('fRange').value=30;document.getElementById('fMom10').value=0;document.getElementById('fEma').checked=true;}
+}
+document.getElementById('applyBasesBtn').addEventListener('click', applyBases);
+const VARIANT_MAP = {
+  base: {u:'base', e:'base', hold:'max hold 20 days'},
+  notime: {u:'base', e:'base', hold:'no max hold'},
+  holdyear: {u:'base', e:'base', hold:'min hold 252 days, no max hold'},
+  dyn20: {u:'base', e:'base', hold:'listing gate 252 days, max hold 20 days'},
+  dynno: {u:'base', e:'base', hold:'listing gate 252 days, no max hold'},
+  dyn1y3y: {u:'base', e:'base', hold:'min 252 days, max 756 days, no early exit'},
+  strict: {u:'base', e:'strict', hold:'strict entry (RSI<40, range<20)'},
+  ema50: {u:'base', e:'ema50', hold:'EMA50 entry'},
+  ema50min756: {u:'base', e:'ema50', hold:'min 756 days, max 1095 days'}
+};
+function applyVariant(){
+  const v=VARIANT_MAP[document.getElementById('variantSel').value];
+  if(!v) return;
+  document.getElementById('uBase').value=v.u;
+  document.getElementById('eBase').value=v.e;
+  applyBases();
+  document.getElementById('variantHold').textContent=v.hold;
+}
+document.getElementById('applyVariantBtn').addEventListener('click', applyVariant);
+document.getElementById('variantSel').addEventListener('change', applyVariant);
 loadFilterOptions();
 loadAccounts().then(()=>{const td=new Date().toISOString().slice(0,10);const el=document.getElementById('endDate');if(el&&!el.value) el.value=td;const el2=document.getElementById('startDate');if(el2&&!el2.value){const d=new Date();d.setDate(d.getDate()-90);el2.value=d.toISOString().slice(0,10);}syncAccountMode();refresh();setInterval(refresh,15000);});
 </script>

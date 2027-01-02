@@ -532,7 +532,7 @@ class NseSearchHandler(BaseHTTPRequestHandler):
             if mom10_max is not None: filters["mom10_max"] = mom10_max
             mom6m_min = _qf("mom6m_min", float)
             if mom6m_min is not None: filters["mom6m_min"] = mom6m_min
-            for key in ("require_ema50", "require_sma200"):
+            for key in ("require_ema50", "require_sma200", "growth_screen"):
                 v = query.get(key, [None])[0]
                 if v is not None and v != "":
                     filters[key] = v.lower() in ("1", "true", "yes")
