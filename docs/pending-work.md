@@ -346,6 +346,30 @@ Still open:
 - Alert score normalization by symbol count.
 - Digest posts excluded from alerts.
 
+## News tag verification (NEW 2027-01-02)
+
+Status: pending LLM verification.
+
+In this session the following news rows were tagged:
+- 68 rows auto-tagged by SymbolTagger (improved aliases).
+- 465 telegram rows tagged by company-name substring match.
+- 62 twitter rows tagged by company-name substring match.
+- 1 trendlyne row tagged by company-name substring match.
+- 4 rows tagged manually (MCLOUD, INA, JISLJALEQS, MAHABANK).
+- ~669 rows cleared as having no stock mention.
+
+These auto/bulk tags need LLM verification. Rows tagged by substring
+match may be wrong when a company name appears in a generic context.
+
+Pending list for verification:
+- Query: SELECT table_name, post_id, symbols FROM news_tag_feedback
+  WHERE source='bulk_auto' ORDER BY id;
+- Manual tags already recorded in news_tag_feedback (source='manual').
+
+Action: run the LLM tag daemon with --once and compare its output to
+the stored symbols. Mismatches should be re-tagged via
+scripts/record_news_tag.py.
+
 ## Phase F - Model tuning (DONE 2027-01-01)
 
 Status: prompt fixes applied. Eval not run (Ollama busy).
