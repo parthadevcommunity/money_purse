@@ -163,6 +163,7 @@ th{color:#9ca3af}
 </div>
 <script>
 let scanRows=[]; let scanSortKey=null; let scanSortDir=1; let scanEnd='';
+let orderSortKey=null; let orderSortDir=1;
 async function api(path){const r=await fetch(path);return r.json();}
 
 function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
@@ -289,10 +290,26 @@ async function refresh(){
   }
 
   const o=await api('/api/paper/orders?account_id='+aid+'&limit=50');
-  let ohtml='<table><tr><th>Time</th><th>Side</th><th>Symbol</th><th>Qty</th><th>Price</th><th>Date</th><th>Strategy</th><th>Status</th></tr>';
-  for(const row of o){
+  const rows=[...o];
+  if(orderSortKey){
+    rows.sort((a,b)=>{
+      let va=a[orderSortKey], vb=b[orderSortKey];
+      if(va==null) va=''; if(vb==null) vb='';
+      if(typeof va==='string') return orderSortDir*String(va).localeCompare(String(vb));
+      return orderSortDir*((va>vb)-(va<vb));
+    });
+  }
+  let ohtml='<table><tr>';
+  const ocols=[{k:'created_at',l:'Time'},{k:'side',l:'Side'},{k:'symbol',l:'Symbol'},{k:'qty',l:'Qty'},{k:'price',l:'Price'},{k:'trade_date',l:'Date'},{k:'strategy',l:'Strategy'},{k:'status',l:'Status'}];
+  for(const c of ocols){
+    ohtml+=`<th style="cursor:pointer" onclick="sortOrders('${c.k}')">${c.l}${orderSortKey===c.k?(orderSortDir>0?' ▲':' ▼'):''}</th>`;
+  }
+  ohtml+='</tr>';
+  for(const row of rows){
     ohtml+=`<tr><td>${(row.created_at||'').slice(0,19)}</td><td class="${row.side==='BUY'?'pos':'neg'}">${row.side}</td><td>${row.symbol}</td><td>${row.qty}</td><td>${row.price.toFixed(2)}</td><td>${row.trade_date||''}</td><td>${row.strategy||''}</td><td>${row.status}</td></tr>`;
   }
+  ohtml+='</table>';
+  if(rows.length===0) ohtml='<div class="empty">No orders</div>';
   ohtml+='</table>';
   if(o.length===0) ohtml='<div class="empty">No orders</div>';
   document.getElementById('orders').innerHTML=ohtml;
@@ -461,6 +478,10 @@ function renderScanTable(){
       refresh();
     });
   }
+}
+function sortOrders(key){
+  if(orderSortKey===key) orderSortDir*=-1; else {orderSortKey=key; orderSortDir=1;}
+  refresh();
 }
 function sortScan(key){
   if(scanSortKey===key) scanSortDir*=-1; else {scanSortKey=key; scanSortDir=1;}
